@@ -22,3 +22,5 @@ const TXT_CARAVAN_WHY = { turno: 'Só no turno do Líder.', cidade: 'Só a parti
   rota: 'Não há estrada até lá.', ponto: 'Sem ações do líder.', ouro: 'Ouro insuficiente.' };
 // Painel do ator no mapa mundi: guardas e cidades que ela abastece.
 const TXT_CARAVAN_GUARDS = 'Guardas', TXT_CARAVAN_FEEDS = 'Abastece';
+// Livro > cidade: situação de um recurso que a cidade produz (necessidade 0) e o que é suprido por uma caravana sua (mesma cor do "✔").
+const TXT_BOOK_PRODUCES = 'produz', TXT_BOOK_CARAVAN_FED = 'suprido pela caravana';
