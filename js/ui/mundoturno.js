@@ -43,7 +43,7 @@ function wm3TurnActors() {
   }
   for (const t of wtFightTiles()) {   // batalha no tile (encontro ou saque de caravana): duas espadas cruzadas sobre os bonecos
     const s = wm3Sprite(128, 128, (c, w, h) => { c.font = '96px "Segoe UI Emoji", "Apple Color Emoji", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('⚔️', w / 2, h / 2) }), p = wm3Anchor(t);
-    s.scale.set(7, 7, 1); s.renderOrder = 41; s.position.set(p.x, p.y + 8, p.z); g.add(s);
+    s.scale.set(CVN.fightIconSize, CVN.fightIconSize, 1); s.renderOrder = 41; s.position.set(p.x, p.y + CVN.fightIconUp, p.z); g.add(s);
   }
   sc.add(g); wm3TurnState.grp = g;
 }

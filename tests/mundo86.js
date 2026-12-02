@@ -53,7 +53,7 @@ srv.listen(0, '127.0.0.1', async () => {
     const r = await page.evaluate(() => { const G2 = wtGraph(); wtSkip(G2); const a = wtCaravanList('player').length; wtSkip(G2); return { a, b: wtCaravanList('player').length, log: wtX().log.join('|') } });
     const p0 = await open('caravana=emb&ouro=3000');
     const al = await p0.evaluate(() => { const G2 = wtGraph(); const ic0 = wtFightTiles().size; wtSkip(G2); wm3TurnSync(); const w = wtCaravanList('player')[0];
-      return { ic0, warn: w.warn, pop: (document.getElementById('wm3alert') || {}).style && document.getElementById('wm3alert').style.display, txt: (document.getElementById('wm3alert') || {}).innerText, al: wtCaravanAlerts().length, book: caravanAlertsHtml().includes('cvview'), tile: w.tile } });
+      return { ic0, warn: w.warn, pop: (document.getElementById('wm3alert') || {}).style && document.getElementById('wm3alert').style.display, txt: (document.getElementById('wm3alert') || {}).innerText, al: wtCaravanAlerts().length, book: STATE.rd.now.some(t => t.includes('cvview')), tile: w.tile } });
     ok(al.ic0 === 1 && al.warn === 2 && al.pop === 'block' && /Bandidos/.test(al.txt) && al.al === 1 && al.book, 'emboscada: ícone de batalha no tile, aviso na ação seguinte (tela e livro) com botão', JSON.stringify(al));
     const go = await p0.evaluate(t => { wm3CaravanGoto(t); return WM.sel }, al.tile); ok(go === al.tile, 'emboscada: o botão leva a câmera e seleciona o tile'); await p0.close();
     ok(r.a === 1 && r.b === 0 && /bandidos/.test(r.log), 'emboscada: a 1ª ação ainda não saqueia, a 2ª sim (diário do turno)', JSON.stringify(r));

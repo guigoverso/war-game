@@ -18,7 +18,9 @@ function tileCaravansSpawn() {
     const nx = a.route[a.ri + a.dir] !== undefined ? a.route[a.ri + a.dir] : a.route[a.ri - a.dir], pv = a.route[a.ri - a.dir] !== undefined && nx !== a.route[a.ri - a.dir] ? a.route[a.ri - a.dir] : nx;
     const A = tileCaravanOpening(win, pv), B = tileCaravanOpening(win, nx), C = win.size / 2;
     if (!A && !B) continue;
-    const ax = A ? A.x : C, az = A ? A.z : C, bx = B ? B.x : C, bz = B ? B.z : C, s = roadSpot(ax, az, bx, bz, CVN.localAt);
+    let ax = A ? A.x : C, az = A ? A.z : C, bx = B ? B.x : C, bz = B ? B.z : C, t = CVN.localAt;
+    if (w.enc && w.enc.tile === a.tile && typeof tbFieldCenter === 'function') { const F = tbFieldCenter(); ax = bx = F.x; az = bz = F.z; t = 0 }   // em batalha: o ponto da estrada mais perto de onde ela acontece
+    const s = roadSpot(ax, az, bx, bz, t);
     const car = makeCaravan(tileCaravanHome(), s.x, s.z, s.yaw); car.tileActor = a.id;
     if (wtHostileAt(a.tile) || (w.enc && w.enc.tile === a.tile)) tileCaravanFallen(car);   // sob ataque: só um guarda de pé
     WORLD.tileCars.push(car);

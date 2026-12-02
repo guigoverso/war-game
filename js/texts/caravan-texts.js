@@ -27,3 +27,5 @@ const TXT_BOOK_PRODUCES = 'produz', TXT_BOOK_CARAVAN_FED = 'suprido pela caravan
 // Aviso na tela (mapa mundi) e no livro (Resumo): a caravana do jogador está sendo atacada, e onde. Botão: leva a câmera ao tile.
 const txtCaravanAlert = (de, onde) => '🏴 Bandidos caíram sobre a caravana de ' + de + ', perto de ' + onde + '.';
 const TXT_CARAVAN_GOTO = 'Ver o lugar', TXT_CARAVAN_ALERT_OK = 'Fechar';
+// Relatório da rodada atual (livro, Resumo): o mesmo aviso, com o botão que leva a câmera do mapa mundi ao tile (tratado em book.js, data-a=cvview).
+const txtCaravanAlertBook = (de, onde, tile) => txtCaravanAlert(de, onde) + ' <button class="ldmini" data-a="cvview" data-t="' + tile + '">' + TXT_CARAVAN_GOTO + '</button>';

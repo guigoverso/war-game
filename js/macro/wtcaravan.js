@@ -67,7 +67,7 @@ function wtAmbushTick(G, rg) {
     if ((w.enc && a.tile === w.enc.tile) || w.inTile === a.tile) continue;
     const h = wtHostileAt(a.tile); if (!h) { a.amb = 0; a.warn = 0; continue }
     a.amb = (a.amb || 0) + 1;
-    if (a.amb === 1 && a.own === 'player') a.warn = 1;   // aviso para o jogador na ação seguinte ao contato (a interface mostra e põe 2)
+    if (a.amb === 1 && a.own === 'player') { a.warn = 1; rdNow(txtCaravanAlertBook(wtName(G, a.city), wtName(G, a.tile), a.tile)) }   // também no relatório da rodada atual (com o botão)   // aviso para o jogador na ação seguinte ao contato (a interface mostra e põe 2)
     if (a.amb < CVN.ambushActions) continue;
     const nome = wtName(G, a.tile), de = wtName(G, a.city), mine = a.own === 'player';
     if (h.str * (1 + (rg.next() - 0.5) * 2 * WT.autoNoise) >= a.str) {
