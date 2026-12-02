@@ -37,7 +37,7 @@ const wtMine = (G, id) => { const n = G.nodes[id], o = tileOwner(wtKey(id), null
 const wtActorsAt = id => wtX().actors.filter(a => a.tile === id);
 const wtHostileAt = id => wtActorsAt(id).find(a => a.kind === 'bandit') || null;
 const wtActive = () => batGet(wtX().act);
-// Menor caminho em ações (Dijkstra). noSea (padrão) ignora arestas de mar. Devolve {acoes, mar, ids:[aresta...], from:[ponto...], nodes:[ponto...]} ou null.
+// Menor caminho em ações (Dijkstra). noSea (padrão) ignora arestas de mar; 'road' só usa estradas. Devolve {acoes, mar, ids:[aresta...], from:[ponto...], nodes:[ponto...]} ou null.
 function wtPath(G, from, to, noSea) {
   const N = G.nodes.length, d = new Array(N).fill(Infinity), pv = new Array(N).fill(-1), pe = new Array(N).fill(-1), done = new Array(N).fill(false);
   d[from] = 0;
@@ -46,7 +46,7 @@ function wtPath(G, from, to, noSea) {
     if (u < 0 || u === to) break;
     done[u] = true;
     for (const x of G.adj[u]) {
-      const e = G.edges[x.e]; if (noSea !== false && e.kind === 'mar') continue;
+      const e = G.edges[x.e]; if (noSea === 'road' ? e.kind !== 'estrada' : noSea !== false && e.kind === 'mar') continue;   // 'road': só estrada (caravanas)
       const w = d[u] + wtEdgeCost(e) + (e.kind === 'mar' ? 0.01 : 0);
       if (w < d[x.to]) { d[x.to] = w; pv[x.to] = u; pe[x.to] = e.id }
     }
@@ -67,11 +67,11 @@ function wtInit(G) {
   const home = G.inicio ? G.inicio.id : (G.nodes.find(n => !n.mar) || G.nodes[0]).id, hop = wgHops(G, [home]);
   const far = rg.shuffle(land.filter(n => hop[n.id] >= 3 && hop[n.id] < Infinity));
   for (const n of far.slice(0, WT.bandits)) w.actors.push({ id: ++w.seq, kind: 'bandit', tile: n.id, str: rg.int(WT.str[0], WT.str[1]), stay: 0 });
-  const C = G.nodes.filter(n => n.tema === 'cidade');   // cada caravana liga uma cidade à mais barata das outras que alcança por terra
+  const C = G.nodes.filter(n => n.tema === 'cidade' && !wtMine(G, n.id));   // caravanas NPC (decoração até a 8.10): de cidades que não são suas, por estrada; a sua você cria no turno do Líder
   for (let i = 0; i < C.length && w.actors.filter(a => a.kind === 'caravan').length < WT.caravans; i++) {
     let best = null;
-    for (const o of C) { if (o === C[i]) continue; const p = wtPath(G, C[i].id, o.id); if (p && (!best || p.acoes < best.acoes)) best = p }
-    if (best) w.actors.push({ id: ++w.seq, kind: 'caravan', tile: C[i].id, str: WT.caravanStr, route: best.nodes, ri: 0, dir: 1, stay: 0, cargo: rg.pick(WT.cargo) });
+    for (const o of C) { if (o === C[i]) continue; const p = wtPath(G, C[i].id, o.id, 'road'); if (p && (!best || p.acoes < best.acoes)) best = p }
+    if (best) w.actors.push({ id: ++w.seq, kind: 'caravan', own: 'npc', city: C[i].id, tile: C[i].id, str: WT.caravanStr, amb: 0, route: best.nodes, ri: 0, dir: 1, stay: 0, cargo: rg.pick(WT.cargo) });
   }
   w.init = true;
 }
@@ -143,16 +143,18 @@ function wtSetEnc(G, actor, bat, mover, cerco) {
 // Um passo de cada ator (bandido caça o batalhão do jogador que estiver à vista; senão vaga; caravana segue a rota e volta). Devolve true se houve encontro.
 function wtNpcStep(G) {
   const w = wtX(), rg = wtRng(G), mine = batList('player');
+  wtAmbushTick(G, rg);   // caravanas com bandidos no tile: conta a emboscada (macro/wtcaravan.js)
   for (const a of w.actors.slice()) {
     if (!w.actors.includes(a) || (w.enc && a.id === w.enc.actor)) continue;   // quem está no encontro pendente espera a luta
     if (a.kind === 'caravan') {
-      const r = a.route; if (a.ri + a.dir < 0 || a.ri + a.dir >= r.length) a.dir = -a.dir;
-      const f0 = a.tile; a.ri += a.dir; a.tile = r[a.ri]; wtMoveLog.push({ id: a.id, from: f0, to: a.tile, e: wgEdgeOf(G, f0, a.tile).id });
-      if (wtHostileAt(a.tile)) { w.actors.splice(w.actors.indexOf(a), 1); wtLog(txtWtCaravanLost(wtName(G, a.tile))) }
+      if (w.enc && a.tile === w.enc.tile) continue;   // a luta do encontro vem antes
+      const st = wtCaravanStep(G, a); if (st) wtMoveLog.push(st);
       continue;
     }
     let next = -1;
-    const seen = wtSee(G, a.tile, mine);   // batalhão do jogador à vista: primeiro salto do caminho até ele
+    if (wtActorsAt(a.tile).some(c => c.kind === 'caravan')) continue;   // saqueando uma caravana: fica até o saque (wtAmbushTick) ou o jogador chegar
+    let seen = wtSee(G, a.tile, mine);   // batalhão do jogador à vista: primeiro salto do caminho até ele
+    if (seen === null) seen = wtSeeTiles(G, a.tile, wtCaravanTiles(G));   // sem batalhão à vista: caravana à vista
     if (wtTollTile(G, a.tile) && wtOwnerOf(G, a.tile) === 'bandit') continue;   // bando que segura a passagem fica estacionado lá (não persegue)
     if (seen === null && wtBanditTake(G, a, rg)) continue;   // num tile de pedágio que não é deles: ficam 2 a 3 ações e o tomam (macro/toll.js)
     if (seen !== null) next = seen;
@@ -168,15 +170,14 @@ function wtNpcStep(G) {
     wtMoveLog.push({ id: a.id, from: a.tile, to: next, e: wgEdgeOf(G, a.tile, next).id }); a.tile = next;
     const bat = mine.find(b => wtNode(b.tile) === next);
     if (bat && !w.enc) { wtSetEnc(G, a, bat, 'npc'); return true }   // com um encontro pendente não nasce outro
-    const car = wtActorsAt(next).find(c => c.kind === 'caravan');
-    if (car) { w.actors.splice(w.actors.indexOf(car), 1); wtLog(txtWtCaravanLost(wtName(G, next))) }
   }
   return false;
 }
-// Busca em largura por terra até WT.sight saltos: devolve o primeiro salto rumo ao batalhão mais próximo, ou null.
-function wtSee(G, from, bats) {
-  if (!bats.length) return null;
-  const goal = new Set(bats.map(b => wtNode(b.tile))), prev = new Map([[from, -1]]); let fr = [from];
+// Busca em largura por terra até WT.sight saltos: devolve o primeiro salto rumo ao batalhão (ou tile alvo) mais próximo, ou null.
+function wtSee(G, from, bats) { return bats.length ? wtSeeTiles(G, from, new Set(bats.map(b => wtNode(b.tile)))) : null }
+function wtSeeTiles(G, from, goal) {
+  if (!goal.size) return null;
+  const prev = new Map([[from, -1]]); let fr = [from];
   for (let d = 0; d < WT.sight; d++) {
     const nx = [];
     for (const u of fr) for (const x of wgLandAdj(G, u)) {

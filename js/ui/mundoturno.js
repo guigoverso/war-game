@@ -7,7 +7,7 @@ const wm3TurnTile = n => tileName(WM.built.G, WM.built.G.nodes[n]);
 
 // Ao abrir o mapa: garante o mundo (atores), começa o turno do Comandante se ainda era o do Líder (no jogo, só fora do escritório) e põe o boneco no batalhão ativo.
 function wm3TurnOpen(B) {
-  const w = wtX(); wtInit(B.G); wm3SpeedSet(+localStorage.getItem('wm3speed') || WT.speedDefault);
+  const w = wtX(); WM.cv = null; wtInit(B.G); wm3SpeedSet(+localStorage.getItem('wm3speed') || WT.speedDefault);
   if (w.turn === 'leader' && (WM.standalone || typeof STATE.phase === 'undefined' || STATE.phase !== 'leader')) wtCommanderBegin(B.G);
   const b = wtEnsureBat(B.G); WM.at = b ? wtNode(b.tile) : B.G.inicio.id;
   B.token.visible = !!b; wm3TokenPlace(WM.at); wm3TurnActors(); wm3TurnHud();
@@ -32,7 +32,7 @@ function wm3TurnActors() {
   const B = WM.built, w = wtX(), sc = B.scene; if (wm3TurnState.grp) sc.remove(wm3TurnState.grp);
   const g = new THREE.Group(), by = {}; wm3TurnState.mesh = {};
   const add = (tile, pri, mk, id) => (by[tile] || (by[tile] = [])).push({ pri, mk, id });
-  for (const a of w.actors) add(a.tile, a.kind === 'bandit' ? 2 : 3, () => a.kind === 'bandit' ? wm3Figure(wm3TurnColor('bandit')) : wm3Cart(wm3FlagColor(B.G.nodes[a.route[0]])), a.id);
+  for (const a of w.actors) add(a.tile, a.kind === 'bandit' ? 2 : 3, () => a.kind === 'bandit' ? wm3Figure(wm3TurnColor('bandit')) : wm3Cart(a.own === 'player' ? wm3TurnColor('player') : wm3FlagColor(B.G.nodes[a.route[0]])), a.id);
   for (const b of batList()) if (b.id !== w.act) add(wtNode(b.tile), b.dono === 'player' ? 1 : 2, () => wm3Figure(wm3TurnColor(b.dono)), 0);
   for (const t of Object.keys(by)) {
     const L = by[t].sort((x, y) => x.pri - y.pri), tok = WM.at === +t && wtActive() ? 1 : 0;
@@ -174,7 +174,7 @@ function wm3LeadHud() {
   const el = WM.turnEl, G2 = WM.built.G, L = batList('player'), sel = WM.sel;
   let h = '<div><b>' + txtWtLeadTitle(L.length, batCountMax(wtLvl())) + '</b></div>';
   L.forEach((b, i) => { h += '<div class="wm3-sub">' + txtWtLeadRow(i + 1, batTotal(b), wm3TurnTile(wtNode(b.tile))) + '</div>' });
-  h += wm3AnnexBtn(G2, sel);
+  h += wm3CaravanHud(G2, sel) + wm3AnnexBtn(G2, sel);
   if (sel >= 0 && wtMine(G2, sel)) {
     const c = wtCreateCheck(G2, sel), here = batAt(wtKey(sel)).filter(b => b.dono === 'player');
     h += '<button data-a="lcreate"' + (c.why ? ' disabled' : '') + '>' + txtWtLeadCreate(c.cost, c.pt ? ECON.act.battalion : 0) + '</button>';
@@ -185,6 +185,34 @@ function wm3LeadHud() {
     }
   }
   el.innerHTML = h; el.style.display = 'block';
+}
+// Caravanas no modo Líder (etapa 8.6): lista as suas (com recolher) e, com uma cidade sua sem caravana selecionada, "Marcar rota": o próximo clique numa cidade
+// escolhe o destino (a estrada aparece em dourado) e o botão confirma (1 ponto + ouro). WM.cv = {from, to}.
+function wm3CaravanHud(G2, sel) {
+  const L = wtCaravanList('player'), cv = WM.cv, can = sel >= 0 && G2.nodes[sel].tema === 'cidade' && wtMine(G2, sel) && !wtCaravanOf(sel);
+  if (!L.length && !cv && !can) return '';
+  let h = '<div style="margin-top:6px"><b>' + txtCaravanTitle(L.length) + '</b></div>';
+  for (const a of L) h += '<div class="wm3-sub">' + txtCaravanRow(wm3TurnTile(a.city), wm3TurnTile(a.route[a.route.length - 1])) + '</div><button data-a="cvdel:' + a.id + '">' + txtCaravanDel(wm3TurnTile(a.city)) + '</button>';
+  if (cv) {
+    if (cv.to < 0) h += '<div class="wm3-sub">' + TXT_CARAVAN_PICK + '</div>';
+    else { const c = wtCaravanCheck(G2, cv.from, cv.to); h += c.why ? '<div class="wm3-sub">' + TXT_CARAVAN_WHY[c.why] + '</div>' : '<button data-a="cvgo">' + txtCaravanGo(c.gold, ECON.act.caravan) + '</button>' }
+    h += '<button data-a="cvno">' + TXT_CARAVAN_CANCEL + '</button>';
+  } else if (can) h += '<button data-a="cvstart">' + TXT_CARAVAN_START + '</button>';
+  return h;
+}
+// Clique no tile durante a marcação da rota: escolhe o destino e mostra a estrada.
+function wm3CaravanPick(id) {
+  const B = WM.built, cv = WM.cv; if (!cv || id < 0 || id === cv.from) return;
+  cv.to = id; wm3Select(id); wm3ShowPath(wtPath(B.G, cv.from, id, 'road'));
+}
+// Botões da caixa de caravanas: cvstart, cvno, cvgo, cvdel:<id>.
+function wm3CaravanAct(a) {
+  const G2 = WM.built.G;
+  if (a === 'cvstart') WM.cv = { from: WM.sel, to: -1 };
+  else if (a === 'cvno') { WM.cv = null; wm3ShowPath(null) }
+  else if (a === 'cvgo') { const cv = WM.cv; WM.cv = null; wm3ShowPath(null); if (cv) wtCaravanCreate(G2, cv.from, cv.to); wm3TurnSync() }
+  else { wtCaravanDisband(G2, +a.slice(6)); wm3TurnSync() }
+  wm3Select(WM.sel >= 0 ? WM.sel : -1);
 }
 // Clique de um botão do modo Líder: criar no tile selecionado ou doar (n = 0: todos).
 function wm3LeadAct(a) {
@@ -209,6 +237,7 @@ function wm3Annex(on) {
 function wm3TurnClick(a) {
   const G2 = WM.built.G; if (WM.walk || WM.seq) return;
   if (a === 'lcreate' || (a && a.startsWith('ldon:'))) { wm3LeadAct(a); return }
+  if (a && /^cv(start|no|go|del:)/.test(a)) { wm3CaravanAct(a); return }
   if (a === 'annex' || a === 'detach') { wm3Annex(a === 'annex'); return }
   if (a === 'enter') { wm3EnterTile(); return }
   else if (a === 'fight') { wm3Fight(); return }
@@ -259,8 +288,9 @@ function wm3EntOwner(dono) {
   const f = typeof facOf === 'function' ? facOf(dono) : null;
   return { name: f && f.name || String(dono), css: css(wm3TurnColor(dono)) };
 }
-// Dono de uma caravana = facção da cidade de onde ela saiu (provisório, como os donos do mapa).
+// Dono de uma caravana: o jogador (a que ele criou) ou a facção da cidade de onde ela saiu (provisório, como os donos do mapa; 8.10 dá donos às NPC).
 function wm3CaravanOwner(a) {
+  if (a.own === 'player') return wm3EntOwner('player');
   const n = WM.built.G.nodes[a.route[0]], i = wm3OwnerIdx(n);
   return { name: wm3OwnerName(n) || TXT_WM3_YOURS, css: '#' + wm3FlagColor(n).toString(16).padStart(6, '0'), i };
 }
@@ -274,7 +304,8 @@ function wm3EntInfo(e, i) {
   }
   if (e.k === 'bandit') return txtWtEntInfo({ titulo: 'Bando de bandidos', dono: wm3EntOwner('bandit'), linhas: [['🪖', 'Homens', e.a.str], ['📍', 'Em', nm(e.a.tile)]] });
   const a = e.a, r = a.route, from = a.dir > 0 ? r[0] : r[r.length - 1], to = a.dir > 0 ? r[r.length - 1] : r[0];
-  return txtWtEntInfo({ titulo: 'Caravana', dono: wm3CaravanOwner(a), linhas: [['🏙️', 'Saiu de', nm(from)], ['🧭', 'Rumo a', nm(to)], ['📦', 'Levando', TXT_WT_CARGO[a.cargo] || '—']] });
+  return txtWtEntInfo({ titulo: 'Caravana', dono: wm3CaravanOwner(a), linhas: [['🏙️', 'Saiu de', nm(from)], ['🧭', 'Rumo a', nm(to)], ['📦', 'Levando', TXT_WT_CARGO[a.cargo] || '—']]
+    .concat(a.own === 'player' ? [['🛡️', TXT_CARAVAN_GUARDS, a.str], ['🏙️', TXT_CARAVAN_FEEDS, wtCaravanCities(G2, a).map(nm).join(', ')]] : []) });
 }
 // Caixa pequena de escolhas ao lado do mouse. items = [{t: texto, on: função}]; escolher um item executa e fecha a caixa.
 function wm3Pop(mx, my, items) {
@@ -357,6 +388,7 @@ function mundoAfterStart(entering) {
   if (!mapMundoOn()) return false;
   const w = wtX(); if (w.spawn) { w.spawn = false; mundoPlaceEntry(w.entry >= 0 ? w.entry : null) }
   if (WORLD.home && !WORLD.home.vila) whSupplyFromStore(WORLD.home);   // entrou na cidade sua: os suprimentos saem do armazém único (tileeconomy.js)
+  tileCaravansSpawn();   // caravana do mapa mundi que está no tile: carroça na estrada (local/tilecaravan.js)
   mundoLoadHide();
   if (w.enc && w.inTile !== null && w.inTile === (WORLD.win && WORLD.win.node)) { closePanel(); tbStart(); return true }   // encontro pendente com o comandante no tile: a luta começa (também ao carregar um save)
   const map = STATE.phase === 'commander' && w.turn === 'commander' && w.inTile === null && !!wtGraph();

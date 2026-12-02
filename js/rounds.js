@@ -23,10 +23,10 @@ function endRound(city){
       const e=ec(c),carry2={};delete e.debt;   // recursos não geram dívida
       let short=false,over=false;const overRes=[];
       for(const r of NEEDS){
-        const need=needOf(c,r),cover=G.alwaysSupplied?need:storedOf(c,r),sh=Math.max(0,need-cover);   // (modo criativo: sempre supridas)
+        const fed=cityFed(c),need=needOf(c,r),cover=G.alwaysSupplied||fed?need:storedOf(c,r),sh=Math.max(0,need-cover);   // (modo criativo: sempre supridas; caravana sua na rota: suprida, 8.6)
         if(gotOf(c,r)>Math.max(0,need-carryOf(c,r))){over=true;overRes.push(r)}   // entregou acima da meta: gera bônus (cidade próspera)
         if(sh>0){short=true;debuf[r]=true;if(M)miss.push({nome:c.name,res:r,n:sh});else rep.push('⚠ '+c.name+': faltaram '+sh+' de '+resName(r).toLowerCase()+' (debuff nesta rodada; a necessidade continua a mesma).')}
-        consumeSupply(c,r,Math.min(need,cover));   // o que a cidade precisa é consumido (destruído); a necessidade da rodada seguinte é a mesma
+        if(!fed||G.alwaysSupplied)consumeSupply(c,r,Math.min(need,cover));   // caravana abastece: a reserva do armazém não é gasta   // o que a cidade precisa é consumido (destruído); a necessidade da rodada seguinte é a mesma
         const left=storedOf(c,r);if(left>0)carry2[r]=left;   // o que sobrou nos slots conta como já entregue na rodada seguinte (bônus e "+N da rodada anterior")
       }
       e.got={};e.carry=carry2;

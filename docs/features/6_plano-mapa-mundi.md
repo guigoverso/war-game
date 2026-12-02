@@ -144,6 +144,7 @@ Hoje o rótulo do tile é só o tema ("Fazenda", "Fortaleza"). Passa a ter um **
 - Arquivos: `pois*.js`, `poigame.js`, `poilego*.js`, `tilecompose.js`, `svcshop.js`, `worldturn.js` (cobrança ao cruzar), `poi-modifiers.js`.
 
 ### 8.6 Caravanas (M) — C1
+> **CÓDIGO PRONTO em 2026-12-02** (falta o teste na tela; resumo em `docs/MAPA.md`, "Etapa 8.6"; cenários `caravana-*` em `cenarios-mundo.html`). Limites: NPC sem caravana de verdade nem comércio (8.10); suprimento só para a cidade do mapa local carregado; pedágio não cobra caravana (já era assim em `toll.js`).
 - Caravana como ator do grafo, criada no modo Líder (1 ponto, marca a rota), 1 por cidade; suprimento das cidades da rota enquanto existir; emboscada com 2 ações para saquear (sem o jogador, por número); representação na estrada ao entrar no tile; caravana não paga pedágio.
 - Arquivos: `caravans.js`, `worldturn.js`, `mundo3d.js`/`mundoturno.js`. Depende da 8.4 (suprimento) e da 8.5 (pedágio no mesmo `worldturn.js`).
 

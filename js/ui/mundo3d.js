@@ -1004,6 +1004,7 @@ window.addEventListener('mouseup', e => {
   // Botão direito: lista o que há no tile (ou, no vazio sem nada selecionado, oferece encerrar as ações).
   if (d.b === 2) { if (id < 0) { wm3EndMenu(e.clientX, e.clientY); return } wm3EntMenu(e.clientX, e.clientY, id); return }
   // Botão esquerdo: com o batalhão selecionado, o tile dele abre o menu e qualquer outro tile manda ele marchar; sem seleção, só mostra a informação do tile.
+  if (WM.cv && wtX().turn === 'leader') { wm3CaravanPick(id); return }   // marcando a rota de uma caravana (mundoturno.js)
   if (id < 0) { wm3Select(-1); return }
   if (WM.armed) { if (id === WM.at) { wm3Select(-1); wm3MenuOpen() } else wm3Go(id) } else wm3Select(id);
 });

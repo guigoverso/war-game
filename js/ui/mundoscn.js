@@ -38,6 +38,10 @@ const MUNDO_SCN = [
   { id: 'santuario', t: 'Santuário: dízimo no altar', d: 'Santuário seu e vida pela metade: [E] no altar cura uma parte pelo dízimo (sem buffs nem debuffs no preço).', q: 'poi=sanctuary&dono=player&vida=40' },
   { id: 'entreposto', t: 'Entreposto: Comprar / Vender', d: 'Entreposto seu: o menu pergunta Comprar ou Vender; ele só paga até o ouro que tem na rodada.', q: 'poi=post&dono=player&ouro=1000' },
   { id: 'taverna', t: 'Taverna: Comprar / Vender e cura', d: 'Taverna sua: menu com Comprar (comida e remédios), Vender itens e o quarto.', q: 'poi=tavern&dono=player&ouro=1000' },
+  { id: 'caravana-rota', t: 'Caravana sua pronta (rota e suprimento)', d: 'Uma caravana sua já anda entre a capital e a cidade mais perto, por estrada (uma ação = um tile). Encerre o turno: a capital não passa falta de suprimento. Clique nela no mapa mundi para ver a rota.', q: 'caravana=1&ouro=3000' },
+  { id: 'caravana-sem', t: 'Sem caravana (compare a falta)', d: 'Mesma partida, sem caravana: ao encerrar o turno a capital passa falta de suprimento (livro). Depois, no escritório (M), marque a rota de uma caravana: selecione a capital > Marcar rota > clique na cidade de destino > Mandar a caravana.', q: 'caravana=sem&ouro=3000' },
+  { id: 'caravana-emboscada', t: 'Emboscada à caravana', d: 'Um bando de 10 está com a caravana no tile ao lado do seu batalhão. Marche para lá e lute (a caravana espera), ou encerre ações e veja o saque sair em 2 ações (diário no livro).', q: 'caravana=emb&ouro=3000' },
+  { id: 'caravana-no-tile', t: 'Carroça na estrada ao entrar no tile', d: 'O batalhão está no mesmo tile da caravana. Botão direito no tile > Entrar: a carroça com guardas fica parada na estrada, virada para onde vai.', q: 'caravana=junto&ouro=3000' },
   { id: 'cidade-2', t: 'Entrar numa segunda cidade sua', d: 'A cidade NPC mais perto já é sua, com o armazém abastecido: ao entrar, os suprimentos dela saem do armazém único. Botão direito no tile > Entrar.', q: 'cidade=1&armazem=1&nivel=5' },
 ];
 const MUNDO_SCN_BASE = 'mundo=1&auto=1&mute=1&seed=11&';
@@ -139,7 +143,7 @@ function mundoScnDie(secs) {
 
 // Cenários da economia por tile (8.4; parâmetros no topo do arquivo). Monta a partida no turno do Comandante, rodada 1, com os tiles anexados e o armazém pedidos.
 function mundoScnEcon(q) {
-  if (!['terras', 'vila', 'cidade', 'armazem', 'ouro', 'nivel', 'indep'].some(k => q.has(k)) || wtX().init) return false;
+  if (!['terras', 'vila', 'cidade', 'armazem', 'ouro', 'nivel', 'indep', 'caravana'].some(k => q.has(k)) || wtX().init) return false;
   const G2 = wtGraph(), home = G2.inicio.id, H = G2.nodes[home], land = G2.nodes.filter(n => !n.mar && !n.home);
   const dist = n => Math.hypot(n.x - H.x, n.z - H.z);
   G.introBook = false; STATE.phase = 'commander'; STATE.round = 1; STATE.rd.lvl = +q.get('nivel') || 1; STATE.rd.actions = maxActions();
@@ -153,6 +157,20 @@ function mundoScnEcon(q) {
   const sh = shOf(), arm = q.get('armazem');
   if (arm === 'cheio') for (let i = 0; i < WH_SLOTS; i++) sh.store[i] = { id: 'tora', n: TILE_ECON.storeStack };
   else if (arm) for (const [id, n] of [['tora', 30], ['minerio', 20], ['carne', 25], ['couro', 10]]) storeAddTo(sh, id, n);
-  wtInit(G2); wtX().actors = []; wtX().turn = 'leader'; wtCommanderBegin(G2); wtEnsureBat(G2);
+  wtInit(G2); wtX().actors = []; wtX().turn = 'leader'; wtCommanderBegin(G2); const b = wtEnsureBat(G2);
+  if (q.has('caravana')) mundoScnCaravan(G2, q.get('caravana'), home, dist, b);
   return true;
+}
+// Cenários da 8.6 (caravana=...): a cidade de estrada mais perto da capital vira o destino de uma caravana sua já criada (pula o custo). caravana=1 só a rota pronta;
+// emb = um bando de 10 no mesmo tile que a caravana, a um passo do batalhão (interceptar ou deixar saquear); junto = o batalhão já está no tile da carroça (para entrar e ver
+// a carroça na estrada); sem = nenhuma caravana (para comparar a falta de suprimento ao encerrar o turno).
+function mundoScnCaravan(G2, mode, home, dist, b) {
+  if (mode === 'sem') return;
+  const dst = G2.nodes.filter(n => n.tema === 'cidade' && n.id !== home && wtPath(G2, home, n.id, 'road')).sort((a, c) => dist(a) - dist(c))[0]; if (!dst) return;
+  const rt = wtPath(G2, home, dst.id, 'road'), w = wtX(), mid = rt.nodes[1];
+  const a = { id: ++w.seq, kind: 'caravan', own: 'player', city: home, tile: home, route: rt.nodes, ri: 0, dir: 1, stay: 0, str: CVN.guards, cargo: 'food', amb: 0 };
+  w.actors.push(a);
+  if (mode === 'emb' || mode === 'junto') { a.tile = mid; a.ri = 1 }
+  if (mode === 'emb') w.actors.push({ id: ++w.seq, kind: 'bandit', tile: mid, str: 10, stay: 0 });
+  if (mode === 'junto') { b.tile = wtKey(mid); b.de = home }
 }
