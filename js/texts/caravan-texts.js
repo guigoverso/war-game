@@ -24,3 +24,6 @@ const TXT_CARAVAN_WHY = { turno: 'Só no turno do Líder.', cidade: 'Só a parti
 const TXT_CARAVAN_GUARDS = 'Guardas', TXT_CARAVAN_FEEDS = 'Abastece';
 // Livro > cidade: situação de um recurso que a cidade produz (necessidade 0) e o que é suprido por uma caravana sua (mesma cor do "✔").
 const TXT_BOOK_PRODUCES = 'produz', TXT_BOOK_CARAVAN_FED = 'suprido pela caravana';
+// Aviso na tela (mapa mundi) e no livro (Resumo): a caravana do jogador está sendo atacada, e onde. Botão: leva a câmera ao tile.
+const txtCaravanAlert = (de, onde) => '🏴 Bandidos caíram sobre a caravana de ' + de + ', perto de ' + onde + '.';
+const TXT_CARAVAN_GOTO = 'Ver o lugar', TXT_CARAVAN_ALERT_OK = 'Fechar';

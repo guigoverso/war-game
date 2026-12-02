@@ -38,7 +38,7 @@ function bookPages(){
   if(LB.tab==='resumo'){
     const turn=STATE.round<1?'Preparação (nenhuma decisão necessária)':isLeader()?'Turno do líder':'Turno do comandante';
     const port=playerPort(),hasWorldPort=WORLD.cities.some(c=>ec(c).type==='port');
-    const L='<h3>Rodada '+STATE.round+'</h3><p>'+turn+'</p>'+(isLeader()?'<p>Ações do líder: '+actionsHtml()+'</p>':'')+polBookHtml()
+    const L='<h3>Rodada '+STATE.round+'</h3><p>'+turn+'</p>'+caravanAlertsHtml()+(isLeader()?'<p>Ações do líder: '+actionsHtml()+'</p>':'')+polBookHtml()
       +'<h4>Seu ouro</h4>'+stockHtml()
       +'<h4>Cidades dominadas</h4>'+pcs.map(c=>'<p style="margin:3px 0"><b>'+(c.home?'🏛 ':'')+c.name+'</b> — '+typeLabel(c)+'<br><small>abundância: '+abundHtml(c)+'<br>precisa: '+needsLine(c)+'<br>humor: '+moodHtml(c)+' • no armazém: '+NEEDS.map(r=>resIcon(r)+storedOf(c,r)).join(' ')+' • '+(cityMet(c)?'<span class="ldok">✔ suprida</span>':'<span class="ldbad">⚠ faltam recursos</span>')+'</small></p>').join('');
     const R='<h3>Caravanas ativas</h3>'+(rd.routes.length?'<ul class="ldul">'+rd.routes.map(r=>'<li>'+routeName(r)+'</li>').join('')+'</ul>':'<p>Nenhuma caravana.</p>')
@@ -152,6 +152,7 @@ function bookClick(e){
   if(t.id==='ldclose'){closePanel();return}
   if(LB.top==='inv'||LB.top==='map')return;   // botões da bolsa têm seus próprios tratadores; o mapa só tem o canvas
   const c=WORLD.cities[LB.city];
+  if(a==='cvview'){wm3CaravanGoto(+t.dataset.t);return}   // caravana atacada: câmera até o tile (mundoturno.js)
   if(a==='polopen'){showPolicy();return}
   if(a==='polview'){const lg=STATE.pol.log[STATE.pol.log.length-1];if(lg)showPolicy(lg);return}
   else if(a==='city'){LB.city=+t.dataset.id}
@@ -184,3 +185,9 @@ function bookClick(e){
   renderBook();
 }
 document.addEventListener('click',e=>{if(e.target.closest('#ldbook'))bookClick(e)});
+
+// Resumo: aviso de caravana sua sob ataque, com o botão que leva a câmera do mapa mundi até o lugar (mundo novo; macro/wtcaravan.js).
+function caravanAlertsHtml(){
+  if(!mapMundoOn()||!wtGraph())return '';
+  return wtCaravanAlerts().map(a=>'<p class="ldwarn">'+txtCaravanAlert(tileName(wtGraph(),wtGraph().nodes[a.city]),tileName(wtGraph(),wtGraph().nodes[a.tile]))+' <button class="ldmini" data-a="cvview" data-t="'+a.tile+'">'+TXT_CARAVAN_GOTO+'</button></p>').join('');
+}

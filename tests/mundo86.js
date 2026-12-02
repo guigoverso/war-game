@@ -51,6 +51,11 @@ srv.listen(0, '127.0.0.1', async () => {
   if (want('emboscada')) {
     const page = await open('caravana=emb&ouro=3000');
     const r = await page.evaluate(() => { const G2 = wtGraph(); wtSkip(G2); const a = wtCaravanList('player').length; wtSkip(G2); return { a, b: wtCaravanList('player').length, log: wtX().log.join('|') } });
+    const p0 = await open('caravana=emb&ouro=3000');
+    const al = await p0.evaluate(() => { const G2 = wtGraph(); const ic0 = wtFightTiles().size; wtSkip(G2); wm3TurnSync(); const w = wtCaravanList('player')[0];
+      return { ic0, warn: w.warn, pop: (document.getElementById('wm3alert') || {}).style && document.getElementById('wm3alert').style.display, txt: (document.getElementById('wm3alert') || {}).innerText, al: wtCaravanAlerts().length, book: caravanAlertsHtml().includes('cvview'), tile: w.tile } });
+    ok(al.ic0 === 1 && al.warn === 2 && al.pop === 'block' && /Bandidos/.test(al.txt) && al.al === 1 && al.book, 'emboscada: ícone de batalha no tile, aviso na ação seguinte (tela e livro) com botão', JSON.stringify(al));
+    const go = await p0.evaluate(t => { wm3CaravanGoto(t); return WM.sel }, al.tile); ok(go === al.tile, 'emboscada: o botão leva a câmera e seleciona o tile'); await p0.close();
     ok(r.a === 1 && r.b === 0 && /bandidos/.test(r.log), 'emboscada: a 1ª ação ainda não saqueia, a 2ª sim (diário do turno)', JSON.stringify(r));
     await page.close();
     const p2 = await open('caravana=emb&ouro=3000');
@@ -64,6 +69,13 @@ srv.listen(0, '127.0.0.1', async () => {
     await page.waitForFunction(() => typeof G !== 'undefined' && G.running && wtX().inTile !== null && WORLD.win && typeof WORLD.win.node === 'number', null, { timeout: T }); await page.waitForTimeout(2500);
     const t = await page.evaluate(() => ({ tc: (WORLD.tileCars || []).length, cv: CARAVANS.length, g: CARAVANS[0] ? CARAVANS[0].guards.length : 0, near: CARAVANS[0] ? Math.round(Math.hypot(CARAVANS[0].x - P.x, CARAVANS[0].z - P.z)) : -1 }));
     ok(t.tc === 1 && t.cv >= 1 && t.g > 0, 'tile: ao entrar, a carroça com guardas aparece na estrada do tile', JSON.stringify(t));
+    await page.close();
+    const p2 = await open('caravana=emb&ouro=3000');
+    await p2.evaluate(() => { wtMove(wtGraph(), wtCaravanList('player')[0].tile); wm3Fight() });
+    await p2.waitForFunction(() => typeof G !== 'undefined' && G.running && wtX().inTile !== null && WORLD.win && typeof WORLD.win.node === 'number', null, { timeout: T }); await p2.waitForTimeout(3000);
+    const f = await p2.evaluate(() => ({ tc: (WORLD.tileCars || []).length, dead: CARAVANS[0] ? CARAVANS[0].guards.filter(g => !g.alive).length : -1, enc: !!wtX().enc, bat: typeof BATTLE !== 'undefined' && !!BATTLE.mode }));
+    ok(f.tc === 1 && f.dead >= 1 && f.enc, 'batalha: a carroça com guardas caídos aparece no tile da batalha', JSON.stringify(f));
+    await p2.close(); const page2 = null;
     await page.close();
   }
   console.log(errs.length ? 'ERROS NO CONSOLE:\n' + errs.slice(0, 8).join('\n') : 'sem erros no console');

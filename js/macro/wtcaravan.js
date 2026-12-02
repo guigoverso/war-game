@@ -48,22 +48,32 @@ function wtCaravanDisband(G, id) {
 function wtCaravanStep(G, a) {
   if (wtHostileAt(a.tile)) return null;
   const r = a.route; if (a.ri + a.dir < 0 || a.ri + a.dir >= r.length) a.dir = -a.dir;
-  const f0 = a.tile; a.ri += a.dir; a.tile = r[a.ri]; a.amb = 0;
+  const f0 = a.tile; a.ri += a.dir; a.tile = r[a.ri]; a.amb = 0; a.warn = 0;
   return { id: a.id, from: f0, to: a.tile, e: wgEdgeOf(G, f0, a.tile).id };
 }
+// Tiles em batalha (para o ícone das espadas no mapa mundi): o do encontro pendente e os com bandidos sobre uma caravana.
+function wtFightTiles() {
+  const w = wtX(), s = new Set(); if (w.enc) s.add(w.enc.tile);
+  for (const a of wtCaravanList()) if (wtHostileAt(a.tile)) s.add(a.tile);
+  return s;
+}
+// Caravanas suas sob ataque agora (bandidos no tile e a ação de contato já passou): [{id, tile, city, warn}]. O livro e o aviso do mapa mundi usam.
+const wtCaravanAlerts = () => wtCaravanList('player').filter(a => a.amb >= 1 && wtHostileAt(a.tile)).map(a => ({ id: a.id, tile: a.tile, city: a.city, warn: a.warn }));
 // Início de cada passo dos NPCs: as caravanas com bandidos no tile contam uma ação de emboscada; ao completar CVN.ambushActions o saque se resolve por número
 // (bando contra os guardas, com o acaso de WT.autoNoise): o bando leva a caravana ou é rechaçado. Quem está no encontro pendente ou com o comandante dentro espera a luta.
 function wtAmbushTick(G, rg) {
   const w = wtX();
   for (const a of wtCaravanList()) {
     if ((w.enc && a.tile === w.enc.tile) || w.inTile === a.tile) continue;
-    const h = wtHostileAt(a.tile); if (!h) { a.amb = 0; continue }
-    a.amb = (a.amb || 0) + 1; if (a.amb < CVN.ambushActions) continue;
+    const h = wtHostileAt(a.tile); if (!h) { a.amb = 0; a.warn = 0; continue }
+    a.amb = (a.amb || 0) + 1;
+    if (a.amb === 1 && a.own === 'player') a.warn = 1;   // aviso para o jogador na ação seguinte ao contato (a interface mostra e põe 2)
+    if (a.amb < CVN.ambushActions) continue;
     const nome = wtName(G, a.tile), de = wtName(G, a.city), mine = a.own === 'player';
     if (h.str * (1 + (rg.next() - 0.5) * 2 * WT.autoNoise) >= a.str) {
       w.actors.splice(w.actors.indexOf(a), 1); wtLog(mine ? txtCaravanSacked(de, nome) : txtWtCaravanLost(nome));
     } else {
-      w.actors.splice(w.actors.indexOf(h), 1); a.amb = 0; if (mine) wtLog(txtCaravanSaved(de, nome));
+      w.actors.splice(w.actors.indexOf(h), 1); a.amb = 0; a.warn = 0; if (mine) wtLog(txtCaravanSaved(de, nome));
     }
   }
 }

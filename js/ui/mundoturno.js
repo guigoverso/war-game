@@ -41,7 +41,30 @@ function wm3TurnActors() {
       if (e.id) wm3TurnState.mesh[e.id] = o;
     });
   }
+  for (const t of wtFightTiles()) {   // batalha no tile (encontro ou saque de caravana): duas espadas cruzadas sobre os bonecos
+    const s = wm3Sprite(128, 128, (c, w, h) => { c.font = '96px "Segoe UI Emoji", "Apple Color Emoji", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('⚔️', w / 2, h / 2) }), p = wm3Anchor(t);
+    s.scale.set(7, 7, 1); s.renderOrder = 41; s.position.set(p.x, p.y + 8, p.z); g.add(s);
+  }
   sc.add(g); wm3TurnState.grp = g;
+}
+// Aviso de caravana atacada (etapa 8.6): na ação seguinte ao contato, uma caixa diz qual caravana e onde, com o botão que leva a câmera até o tile. Cada caravana avisa uma vez (warn 1 -> 2).
+function wm3CaravanAlert() {
+  const G2 = WM.built && WM.built.G, L = wtCaravanList('player').filter(a => a.warn === 1); if (!G2 || !WM.open || !L.length) return;
+  wm3TurnHudMake(); let el = document.getElementById('wm3alert');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'wm3alert'; WM.hud.el.appendChild(el);
+    el.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);pointer-events:auto;background:rgba(40,16,10,.97);border:2px solid #c0502a;border-radius:10px;padding:10px 14px;z-index:45;font:14px Georgia,serif;color:#f4ecd8;max-width:420px;text-align:center';
+    el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; el.style.display = 'none'; if (b.dataset.t) wm3CaravanGoto(+b.dataset.t) });
+  }
+  const bs = 'margin:6px 4px 0;cursor:pointer;padding:5px 12px;border:2px solid #c9a24a;border-radius:8px;background:#3a2810;color:#f4ecd8;font:bold 13px Georgia,serif';
+  el.innerHTML = L.map(a => '<div>' + txtCaravanAlert(wm3TurnTile(a.city), wm3TurnTile(a.tile)) + '</div><button style="' + bs + '" data-t="' + a.tile + '">' + TXT_CARAVAN_GOTO + '</button>').join('') + '<button style="' + bs + '">' + TXT_CARAVAN_ALERT_OK + '</button>';
+  el.style.display = 'block'; for (const a of L) a.warn = 2;
+}
+// Leva a câmera do mapa mundi até o tile (abre o mapa mundi se estiver fechado, como no livro) e o seleciona.
+function wm3CaravanGoto(tile) {
+  if (G.panel && G.panel !== 'mundo3d') closePanel();   // vindo do livro
+  if (!WM.open) wm3Open();
+  const B = WM.built, p = B.T.pos[tile]; WM.follow = false; WM.tx = p.x; WM.tz = p.z; WM.dist = Math.min(WM.dist, 70); wm3Select(tile);
 }
 // ---- marcha em sequência: um passo do batalhão (uma ação) e logo os NPCs dão o deles, tudo andando na tela ----
 // WM.seq = {steps:[{from,node,edge,npc:[{id,from,to,e}]}], i, tw}. Chamado por wm3Go (e por "Encerrar ações", que só tem passos de NPC).
@@ -154,7 +177,7 @@ function wm3TurnHudMake() {
   el.addEventListener('click', e => { const b = e.target.closest('button'); if (b) wm3TurnClick(b.dataset.a) });
 }
 function wm3TurnHud() {
-  wm3TurnHudMake();
+  wm3TurnHudMake(); if (!WM.seq && !WM.walk) wm3CaravanAlert();
   const el = WM.turnEl, w = wtX(); if (w.turn === 'leader') { wm3LeadHud(); return }
   let h = '<div>' + txtWtActions(w.left, w.pool) + '</div>';
   if (w.enc) {   // encontro: lutar de verdade no tile (jogo do mundo novo); o atalho por número só no modo criativo (ou no mapa mundi solto)

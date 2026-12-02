@@ -19,6 +19,13 @@ function tileCaravansSpawn() {
     const A = tileCaravanOpening(win, pv), B = tileCaravanOpening(win, nx), C = win.size / 2;
     if (!A && !B) continue;
     const ax = A ? A.x : C, az = A ? A.z : C, bx = B ? B.x : C, bz = B ? B.z : C, s = roadSpot(ax, az, bx, bz, CVN.localAt);
-    const car = makeCaravan(tileCaravanHome(), s.x, s.z, s.yaw); car.tileActor = a.id; WORLD.tileCars.push(car);
+    const car = makeCaravan(tileCaravanHome(), s.x, s.z, s.yaw); car.tileActor = a.id;
+    if (wtHostileAt(a.tile) || (w.enc && w.enc.tile === a.tile)) tileCaravanFallen(car);   // sob ataque: só um guarda de pé
+    WORLD.tileCars.push(car);
   }
+}
+// Caravana em batalha: os guardas (menos um) caídos ao lado da carroça, e `ambush` impede que levantem sozinhos (updateCaravanGuards, caravans.js) e que a carroça seja saqueada pelo jogo antigo.
+function tileCaravanFallen(car) {
+  car.ambush = true;
+  car.guards.slice(0, Math.max(0, car.guards.length - 1)).forEach(g => { g.alive = false; g.hp = 0; g.deadT = 1 });
 }
