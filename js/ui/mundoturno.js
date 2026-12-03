@@ -190,7 +190,7 @@ function wm3TurnHud() {
     if (G.creative || !wm3RoundOn()) h += '<button data-a="auto">' + TXT_WT_ENC_AUTO + '</button>';
   }
   else if (w.inTile !== null) h += '<div class="wm3-sub">' + txtWtInTile(wm3TurnTile(w.inTile)) + '</div><button data-a="leave">' + TXT_WT_LEAVE + '</button>';
-  h += wm3AnnexBtn(WM.built.G, WM.sel);
+  h += wm3CaravanLocked(WM.built.G, WM.sel) + wm3AnnexBtn(WM.built.G, WM.sel);
   el.innerHTML = h; el.style.display = 'block';
 }
 // ---- modo Líder (etapa 8.2): o mapa mundi no turno do Líder (escritório) só mostra, cria e doa batalhões; nada anda ----
@@ -220,10 +220,15 @@ function wm3CaravanHud(G2, sel) {
   for (const a of L) h += '<div class="wm3-sub">' + txtCaravanRow(wm3TurnTile(a.city), wm3TurnTile(a.route[a.route.length - 1])) + '</div><button data-a="cvdel:' + a.id + '">' + txtCaravanDel(wm3TurnTile(a.city)) + '</button>';
   if (cv) {
     if (cv.to < 0) h += '<div class="wm3-sub">' + TXT_CARAVAN_PICK + '</div>';
-    else { const c = wtCaravanCheck(G2, cv.from, cv.to); h += c.why ? '<div class="wm3-sub">' + TXT_CARAVAN_WHY[c.why] + '</div>' : '<button data-a="cvgo">' + txtCaravanGo(c.gold, ECON.act.caravan) + '</button>' }
+    else { const c = wtCaravanCheck(G2, cv.from, cv.to); h += '<div class="wm3-sub">' + txtCaravanCost(c.gold, ECON.act.caravan) + '</div>' + (c.why ? '<div class="wm3-sub">' + TXT_CARAVAN_WHY[c.why] + '</div>' : '<button data-a="cvgo">' + TXT_CARAVAN_SEND + '</button>') }
     h += '<button data-a="cvno">' + TXT_CARAVAN_CANCEL + '</button>';
   } else if (can) h += '<button data-a="cvstart">' + TXT_CARAVAN_START + '</button>';
   return h;
+}
+// Fora do turno do Líder, "Marcar rota" aparece desabilitado numa cidade sua sem caravana e, ao passar o mouse, diz de quem é a ação.
+function wm3CaravanLocked(G2, sel) {
+  if (!wm3RoundOn() || sel < 0 || G2.nodes[sel].tema !== 'cidade' || !wtMine(G2, sel) || wtCaravanOf(sel)) return '';
+  return '<button disabled title="' + TXT_CARAVAN_WHY.turno + '">' + TXT_CARAVAN_START + '</button>';
 }
 // Clique no tile durante a marcação da rota: escolhe o destino e mostra a estrada.
 function wm3CaravanPick(id) {

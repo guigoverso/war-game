@@ -704,7 +704,7 @@ function wm3Select(id) {
   if (id >= 0) { const p = B.T.pos[id]; B.selRing.position.set(p.x, B.nodeY[id] + 0.2, p.z); B.selRing.scale.setScalar(wm3Half(B.G.nodes[id]) / 6.2 * 1.25) }
   wm3ShowPath(WM.armed && id >= 0 && id !== WM.at ? wm3Path(B.G, WM.at, id) : null);
   WM.hud.info.innerHTML = wm3Info(id); WM.hud.info.style.display = id >= 0 ? '' : 'none';
-  if (wtX().turn === 'leader' || (G.creative && wm3RoundOn())) wm3TurnHud();   // modo Líder (e o botão criativo de anexar): os botões dependem do tile selecionado
+  if (wtX().turn === 'leader' || wm3RoundOn()) wm3TurnHud();   // modo Líder (e o botão criativo de anexar): os botões dependem do tile selecionado
 }
 // Com o batalhão selecionado, um clique no tile: ele marcha (wtMove gasta as ações e os NPCs andam) e o boneco anda pela trilha até onde chegou.
 // Recusa (sem ações, sem caminho) fica em silêncio: o contador de ações basta.
