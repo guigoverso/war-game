@@ -3,8 +3,24 @@
 > Modelo de `docs/briefs/<N>_<slug>/Tn-nome.md`. Deve ser autossuficiente: a IA não precisa ler o resumo inteiro.
 
 **Feature:** `docs/features/<N>_<slug>.md`
-**Objetivo (1 frase):** o que fica pronto ao final desta tarefa.
+**Objetivo (1 frase):** o que fica pronto ao final desta tarefa, em linguagem de jogo.
 **Estado:** pendente | em andamento | feita (AAAA-MM-DD) | testada na tela
+
+## Para quem não lê código
+**O que muda no jogo:** descrição em palavras de jogo, sem nomes de função.
+
+**Onde ver:** menu, tecla, lugar do mapa ou cenário (ex.: `?cenario=batalha`).
+
+**Como testar na tela:**
+1. Ação (o que apertar ou clicar). Resultado esperado.
+2. Ação. Resultado esperado.
+3. Ação. Resultado esperado.
+
+**Sinais de erro:** o que o usuário veria se algo estivesse errado (ex.: "o soldado some", "o ouro não desconta").
+
+**O que a IA confere sozinha:**
+- `node tests/...`: confere que <frase em português>.
+- `node tests/smoke.js`: confere que o jogo abre sem erro e que os sistemas principais carregam.
 
 ## Ler só isto
 - Este briefing.
@@ -16,9 +32,13 @@
 - Arquivos fora da lista abaixo, salvo se um teste falhar por causa deles.
 
 ## Arquivos e funções
-- `arquivo.js`: função `nome` (linha aprox. N). O que muda, em uma frase.
-- `js/modifiers/<categoria>-modifiers.js`: constante `NOME` (novo), valor padrão X.
+Cada linha tem o arquivo, a função (com linha aproximada) e o que ela faz no jogo, em linguagem simples.
+- `arquivo.js`, função `nome` (linha aprox. N): o que muda. Faz: <o que ela faz no jogo>.
+- `js/modifiers/<categoria>-modifiers.js`: constante `NOME` (nova), valor padrão X. Controla: <o que controla no jogo>.
 - `js/texts/<categoria>-texts.js`: textos novos, a aprovar antes de criar.
+
+## Premissas
+- Decisões tomadas sem pergunta, com a data. Ex.: "Se a cidade não tiver muro, a regra não se aplica (decidido em AAAA-MM-DD)."
 
 ## Fora do escopo
 - O que NÃO mexer nesta tarefa, mesmo se parecer errado. Se achar algo, anote em "Pendências encontradas" e não corrija.
@@ -26,25 +46,25 @@
 ## Notificações novas
 - Nenhuma. (Ou: gatilho e mensagem, aguardando aprovação.)
 
-## Testes
-Automáticos (rodar nesta ordem):
-1. `node tests/...` (esperado: saída X)
-2. `node tests/smoke.js` (esperado: OK)
-
-Na tela (com `?mundo=1` ou o cenário indicado):
-1. Passo, e o que deve acontecer.
-2. Passo, e o que deve acontecer.
+## Testes automáticos
+Rodar nesta ordem. A saída esperada está entre parênteses.
+1. `node tests/...` (saída esperada: X)
+2. `node tests/smoke.js` (saída esperada: OK)
 
 ## Critério de pronto
 - [ ] Testes automáticos passam.
 - [ ] Passos na tela passam (confirmados pelo usuário).
-- [ ] Jogo padrão (sem o parâmetro) continua igual.
-- [ ] Sem arquivos inteiros alterados no `git diff --stat`.
+- [ ] Jogo padrão (sem o parâmetro de teste) continua igual.
+- [ ] Só os arquivos da lista acima foram alterados.
 
 ## Ao terminar
 - Atualizar a linha desta tarefa no resumo da feature e o estado acima.
 - Atualizar `docs/MAPA.md` só nas seções que mudaram.
-- Rodar `/fechar-tarefa` (ele faz o commit após a confirmação do usuário).
+- Escrever o "Resumo para o usuário" abaixo, em linguagem de jogo.
+- Rodar `/fechar-tarefa` (faz o commit após a confirmação do usuário).
+
+## Resumo para o usuário
+(preenchido ao terminar: o que mudou no jogo, onde ver, o que foi testado e como, o que ficou pendente)
 
 ## Pendências encontradas
 - (preenchido durante a execução, sem corrigir fora do escopo)

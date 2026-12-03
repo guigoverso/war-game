@@ -24,10 +24,15 @@ Rode, em ordem, os comandos da seção "Testes" do briefing. Para cada um, regis
 - Se o estado salvo mudou: `SAVE_VERSION` e `migrateSave` atualizados.
 - Se houve regra nova: descrita na seção da fase em `docs/fase-4-testes.md` (regra e como testar).
 
-**Parada 1:** mostre os resultados dos testes e os arquivos alterados. Pergunte: "Os testes passaram e os arquivos estão certos. Os testes na tela também passaram?"
+**Parada 1:** mostre em linguagem de jogo, sem nomes de arquivo nem de função:
+- cada teste automático, com a frase "O que a IA conferiu sozinha" do briefing e se passou;
+- o que foi alterado no jogo, usando a parte "Faz:" de cada arquivo listado no briefing;
+- se algum arquivo fora da lista foi tocado, e por quê.
+
+Pergunte: "Os testes automáticos passaram e as alterações estão dentro do previsto. Pode seguir para os testes na tela?"
 
 ### 4. Testes na tela
-Só o usuário pode confirmar. Liste os passos de teste na tela do briefing, com o que deve acontecer, e peça para ele marcar cada um como OK ou falhou. Se algum falhar, a tarefa volta para "em andamento" e a correção é uma nova rodada de implementação.
+Só o usuário pode confirmar. Use a seção "Como testar na tela" do briefing, sem reescrever. Para cada passo, peça OK ou falhou, e leve em conta os "Sinais de erro". Se algum falhar, a tarefa volta para "em andamento" e a correção é uma nova rodada de implementação, com um briefing de correção curto (só o que falhou).
 
 Sem confirmação explícita de todos os passos, não vá para o passo 5.
 
@@ -38,9 +43,9 @@ Sem confirmação explícita de todos os passos, não vá para o passo 5.
 - **`docs/ESTADO.md`:** só se esta for a última tarefa da feature. Nesse caso, atualize o resumo com uma linha. O restante fica para o `/encerrar-sessao`.
 - **Feature concluída:** se todas as tarefas estiverem "testada", mude o status da feature para "concluída (AAAA-MM-DD)" e pergunte se quer arquivar os briefings (não apague; só mantenha).
 
-### 6. Resumo para o usuário (linguagem simples)
-Escreva em 4 a 6 linhas:
-- o que mudou no jogo, sem termos de código;
+### 6. Resumo para o usuário (linguagem de jogo)
+Escreva em 4 a 6 linhas, sem termos de código, e copie o mesmo texto para a seção "Resumo para o usuário" do briefing:
+- o que mudou no jogo;
 - onde ver a mudança (cenário ou passo);
 - o que foi testado e como;
 - o que ficou pendente ou foi notado fora do escopo.
