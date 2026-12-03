@@ -8,7 +8,7 @@ Especificação: `docs/features/8_tiles-e-vilas.md` (fonte da verdade). Este arq
 ## Princípios (iguais aos do plano 6)
 - Cada sessão termina com: `node tests/smoke.js` OK, teste na tela pelo usuário, `docs/MAPA.md` e `docs/ESTADO.md` atualizados, commit.
 - Números em `js/modifiers/map-modifiers.js` e textos em `js/texts/map-texts.js` (ou categorias novas `tile-`), como pede o `CLAUDE.md`. Notificação nova só com aprovação.
-- Nenhum tile depende do grafo (etapa 5): o **tema** do tile vem por parâmetro de URL (`?cenario=tile&tema=fazenda`) até o grafo existir. Na etapa 5 o grafo passa a escolher o tema (por adequação ao terreno; ver `6_plano-mapa-mundi.md`, etapa 5).
+- Nenhum tile depende do grafo (etapa 5): o **tema** do tile vem por parâmetro de URL (`?cenario=tile&tema=fazenda`) até o grafo existir. Na etapa 5 o grafo passa a escolher o tema (por adequação ao terreno; ver `6_plano-mapa-mundi/historico-etapas-5-7.md`, etapa 5).
 - Tamanho: **P** (uma sessão curta), **M** (uma sessão), **G** (várias).
 
 ## Sessões

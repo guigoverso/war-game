@@ -380,7 +380,7 @@ Grade perfeita descartada. Proposta:
 - **[VALIDADO]** O cenário `?cenario=batalha` funciona (o usuário testou). Correções feitas no caminho: `WORLD.home` (comentário no meio da linha) e guerra declarada antes do ataque (sem guerra, atacar é "crime" e os soldados não vêm).
 - **[A IMPLEMENTAR]** **Cidades em blocos com formatos variados:** hoje a cidade (quadrado de meia-largura `half`) tem muitos lotes vazios; passa a ser montada em blocos (quarteirões) e com pegadas mais variadas que o quadrado (L, T, cruz, oval, irregular), muro e portões acompanhando. Etapa 1B do plano.
 - **[A IMPLEMENTAR]** **Ordem de movimento dos soldados:** o jogador clica num ponto e os soldados se movem até lá. Etapa 1A do plano.
-- **[PLANO]** Ordem de implementação em `docs/features/6_plano-mapa-mundi.md` (etapas 0 a 11, mundo novo atrás de `?mundo=1`).
+- **[PLANO]** Ordem de implementação em `docs/features/6_plano-mapa-mundi/README.md` (etapas 0 a 11, mundo novo atrás de `?mundo=1`).
 
 ## Perguntas abertas (ordem de importância)
 > Rodada 14: pendentes: tecla da ordem dos soldados e se vale para todos ou por grupo; as pendências de rodadas anteriores continuam.
@@ -424,7 +424,7 @@ Grade perfeita descartada. Proposta:
 - **[IMPLEMENTADO]** `js/macro/graph.js`: pontos, Delaunay, trilhas (árvore + extras), estradas entre cidades, ponte = aresta com vão de água 28 a 96 blocos, temas, ilha inicial/porto, aberturas, `wgPack/wgUnpack`. Fora do escopo desta rodada: salvar no `STATE`, ligar ao mapa local, desenho 3D (etapa 6).
 
 ## Rodada 16 (2026-11-26): etapa 8, decisões fechadas (sessões 0A e 0B)
-Fonte detalhada: `docs/features/13_etapa-8-migracao-mecanicas.md` (uma seção por mecânica, com as notas do usuário). Aqui fica o resumo do que vale; em caso de dúvida, o doc 13 manda. Ordem de implementação: `6_plano-mapa-mundi.md`, etapa 8.
+Fonte detalhada: `docs/features/13_etapa-8-migracao-mecanicas.md` (uma seção por mecânica, com as notas do usuário). Aqui fica o resumo do que vale; em caso de dúvida, o doc 13 manda. Ordem de implementação: `6_plano-mapa-mundi/README.md`.
 
 ### Laço do jogo
 - **[DECIDIDO]** Rodada igual à de hoje (começa no turno do Líder). **Fim único:** `endRound` e `wtEnd` viram o mesmo fim de rodada. **Rodada 0:** sem declarar guerra e pool de **4 ações**; depois 6/8/10/12/15 pelo nível da facção. O ritmo do mundo escala com o pool (NPC anda 1 tile por ação; o jogador pode andar mais).

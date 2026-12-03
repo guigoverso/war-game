@@ -1,6 +1,6 @@
 # Tiles, vilas e cidades maiores (feature 8, especificação da etapa 4)
 
-Plano: `docs/features/6_plano-mapa-mundi.md` (etapa 4). Mecânicas gerais: `docs/features/5_mapa-mundi.md`. **Só especificação: nenhum código de jogo até a aprovação.**
+Plano: `docs/features/6_plano-mapa-mundi/historico-etapas-0-4.md` (etapa 4). Mecânicas gerais: `docs/features/5_mapa-mundi.md`. **Só especificação: nenhum código de jogo até a aprovação.**
 Convenção: **[DECIDIDO]** confirmado pelo usuário; **[PROPOSTA]** sugestão da IA; **[ABERTO]** pergunta.
 
 ## Rodada 1 (2026-11-23)

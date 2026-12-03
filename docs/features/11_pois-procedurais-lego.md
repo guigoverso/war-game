@@ -109,7 +109,7 @@ Cada um, uma sessão; todos na `mapa-mundi-update`.
 Cada sessão termina com `/encerrar-sessao` (ESTADO.md, commit e push), que é a ponte entre elas.
 Dependências: L1 antes de tudo; L2/L3 podem andar juntas depois; a 4F (estado do tile) não depende deste plano, mas `WORLD.tileWar` e a lista de POIs precisam sobreviver (a receita guarda só a **semente**, não as peças).
 - 4G. Revisão e fechamento (P) — **SESSÃO NOVA, depois dos POIs lego (decidido em 2026-11-24)**
-Roda o smoke, joga um tile de cada tema, confere o tempo de geração e atualiza `docs/MAPA.md`, `docs/ESTADO.md` e `docs/features/6_plano-mapa-mundi.md`.
+Roda o smoke, joga um tile de cada tema, confere o tempo de geração e atualiza `docs/MAPA.md`, `docs/ESTADO.md` e `docs/features/6_plano-mapa-mundi/README.md`.
 
 ## 7c. L0 — Inventário (FEITO 2026-11-24; só leitura de `pois.js`, `poigame.js`, `city.js`, `poilego.js`)
 **20 construtores** em `POI_BUILD` (14 permanentes + 6 de guerra) e **4 decorações dormentes** em `DORM_BUILD` (`pois.js:612`: fogueira, jardim, poço, marco). As dormentes **já são micro-POIs** (só cenário, sem dono, 1 função de ~5 linhas, raios em `WAR_DORMANT`): servem de modelo para o L3.

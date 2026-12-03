@@ -2,9 +2,9 @@
 
 Documento de **levantamento e validação**. Cada seção é uma mecânica do jogo: o que ela é **hoje**, o que o mapa mundi **provavelmente muda** (previsão da IA, para o usuário revisar), o que já foi **decidido** e o que está **em aberto**. Nada aqui é implementação: o código só começa depois da sessão 0B (ver "Sessões" no fim).
 
-Fontes: `docs/features/5_mapa-mundi.md` (decisões e tabela de impacto), `6_plano-mapa-mundi.md`, `12_batalha-no-tile.md`, `docs/ESTADO.md`, `docs/fase-6-guerra.md`, `docs/MAPA.md`. **É rascunho da IA**: onde a descrição do "hoje" estiver errada ou incompleta, o usuário corrige na validação.
+Fontes: `docs/features/5_mapa-mundi.md` (decisões e tabela de impacto), `6_plano-mapa-mundi/` (plano do mapa mundi), `12_batalha-no-tile.md`, `docs/ESTADO.md`, `docs/fase-6-guerra.md`, `docs/MAPA.md`. **É rascunho da IA**: onde a descrição do "hoje" estiver errada ou incompleta, o usuário corrige na validação.
 
-> **Status (2026-11-26): sessões 0A e 0B concluídas.** Todas as seções A a G têm veredito e decisões nas linhas "Notas". Resumo das decisões na **rodada 16 de `5_mapa-mundi.md`**; ordem final **8.1 a 8.12 em `6_plano-mapa-mundi.md`** (etapa 8). Próximo: sessão 8.1.
+> **Status (2026-11-26): sessões 0A e 0B concluídas.** Todas as seções A a G têm veredito e decisões nas linhas "Notas". Resumo das decisões na **rodada 16 de `5_mapa-mundi.md`**; ordem final **8.1 a 8.12 em `6_plano-mapa-mundi/README.md`**. Próximo: sessão 8.1.
 
 ## Como o usuário valida (sessão 0A)
 Em cada seção há uma linha **Veredito**. Marque uma:
@@ -272,4 +272,4 @@ Pronto e testado em Node: grafo (`macro/graph.js`), nomes (`tilename.js`), estad
 
 # Sessões
 
-Sessões 0, 0A e 0B feitas. **A ordem final (8.1 a 8.12), com a tabela "Sessões" (mesma ou nova e por quê), está em `docs/features/6_plano-mapa-mundi.md`, etapa 8.** Ela substitui a tabela provisória que ficava aqui (8.1 a 8.10).
+Sessões 0, 0A e 0B feitas. **A ordem final (8.1 a 8.12), com a tabela "Sessões" (mesma ou nova e por quê), está em `docs/features/6_plano-mapa-mundi/README.md`.** Ela substitui a tabela provisória que ficava aqui (8.1 a 8.10).
