@@ -2,20 +2,20 @@
 // ---------- Textos: caravanas do mapa mundi (etapa 8.6). RASCUNHO a aprovar: diário do turno (vai para o relatório da rodada) e rótulos do modo Líder ----------
 
 // Diário do turno / relatório da rodada: o Líder mandou a caravana sair (origem e destino).
-const txtCaravanBorn = (de, para) => '🛒 Uma caravana deixou ' + de + ' rumo a ' + para + ', com os guardas da casa.';
+const txtCaravanBorn = (de, para) => faI('carroca') + ' Uma caravana deixou ' + de + ' rumo a ' + para + ', com os guardas da casa.';
 // Diário: o Líder desfez a caravana.
-const txtCaravanDisband = de => '🛒 A caravana de ' + de + ' foi recolhida e os guardas voltaram para casa.';
+const txtCaravanDisband = de => faI('carroca') + ' A caravana de ' + de + ' foi recolhida e os guardas voltaram para casa.';
 // Diário: bandidos tomaram a caravana do jogador (nome do tile onde foi pega).
-const txtCaravanSacked = (de, onde) => '🏴 A caravana de ' + de + ' caiu nas mãos de bandidos perto de ' + onde + '. Nada voltou.';
+const txtCaravanSacked = (de, onde) => faI('caveira') + ' A caravana de ' + de + ' caiu nas mãos de bandidos perto de ' + onde + '. Nada voltou.';
 // Diário: os guardas rechaçaram os bandidos.
-const txtCaravanSaved = (de, onde) => '🛒 Os guardas da caravana de ' + de + ' botaram os bandidos para correr perto de ' + onde + '.';
+const txtCaravanSaved = (de, onde) => faI('carroca') + ' Os guardas da caravana de ' + de + ' botaram os bandidos para correr perto de ' + onde + '.';
 // Caixa do modo Líder: título da lista, linha de cada caravana e botões (marcar rota, confirmar, cancelar, desfazer).
-const txtCaravanTitle = n => '🛒 Caravanas (' + n + ')';
+const txtCaravanTitle = n => faI('carroca') + ' Caravanas (' + n + ')';
 const txtCaravanRow = (de, para) => de + ' ⇄ ' + para;
-const TXT_CARAVAN_START = '🛒 Marcar rota de caravana';
+const TXT_CARAVAN_START = faI('carroca') + ' Marcar rota de caravana';
 const TXT_CARAVAN_PICK = 'Escolha a cidade de destino (clique no tile).';
 const TXT_CARAVAN_CANCEL = 'Cancelar';
-const txtCaravanGo = (gold, pt) => '🛒 Mandar a caravana (◉' + gold + (pt ? ' + ' + pt + ' ação do líder' : '') + ')';
+const txtCaravanGo = (gold, pt) => faI('carroca') + ' Mandar a caravana (◉' + gold + (pt ? ' + ' + pt + ' ação do líder' : '') + ')';
 const txtCaravanDel = de => 'Recolher a caravana de ' + de;
 // Motivo de a rota não valer (mostrado no lugar do botão de confirmar).
 const TXT_CARAVAN_WHY = { turno: 'Só no turno do Líder.', cidade: 'Só a partir de uma cidade sua.', uma: 'Essa cidade já tem a sua caravana.', destino: 'Escolha outra cidade.',
@@ -25,7 +25,7 @@ const TXT_CARAVAN_GUARDS = 'Guardas', TXT_CARAVAN_FEEDS = 'Abastece';
 // Livro > cidade: situação de um recurso que a cidade produz (necessidade 0) e o que é suprido por uma caravana sua (mesma cor do "✔").
 const TXT_BOOK_PRODUCES = 'produz', TXT_BOOK_CARAVAN_FED = 'suprido pela caravana';
 // Aviso na tela (mapa mundi) e no livro (Resumo): a caravana do jogador está sendo atacada, e onde. Botão: leva a câmera ao tile.
-const txtCaravanAlert = (de, onde) => '🏴 Bandidos caíram sobre a caravana de ' + de + ', perto de ' + onde + '.';
+const txtCaravanAlert = (de, onde) => faI('caveira') + ' Bandidos caíram sobre a caravana de ' + de + ', perto de ' + onde + '.';
 const TXT_CARAVAN_GOTO = 'Ver o lugar', TXT_CARAVAN_ALERT_OK = 'Fechar';
 // Relatório da rodada atual (livro, Resumo): o mesmo aviso, com o botão que leva a câmera do mapa mundi ao tile (tratado em book.js, data-a=cvview).
 const txtCaravanAlertBook = (de, onde, tile) => txtCaravanAlert(de, onde) + ' <button class="ldmini" data-a="cvview" data-t="' + tile + '">' + TXT_CARAVAN_GOTO + '</button>';

@@ -13,7 +13,7 @@ const CVN = {
   // Guardas da caravana criada pelo jogador (força na emboscada contra um bando; não saem de nenhum batalhão). Padrão: 3
   guards: 3,
   // Altura do ícone das espadas (batalha no tile) acima do tile no mapa mundi, em unidades do mapa (maior = mais alto). Recarregue a página. Padrão: 8
-  fightIconUp: 8,
+  fightIconUp: 12,
   // Tamanho do ícone das espadas no mapa mundi (lado, em unidades do mapa). Padrão: 7
   fightIconSize: 7
 };

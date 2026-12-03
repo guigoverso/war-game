@@ -42,10 +42,12 @@ function wm3TurnActors() {
     });
   }
   for (const t of wtFightTiles()) {   // batalha no tile (encontro ou saque de caravana): duas espadas cruzadas sobre os bonecos
-    const s = wm3Sprite(128, 128, (c, w, h) => { c.font = '96px "Segoe UI Emoji", "Apple Color Emoji", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('⚔️', w / 2, h / 2) }), p = wm3Anchor(t);
+    const s = wm3Sprite(128, 128, (c, w, h) => { c.font = FA_FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 8; c.strokeStyle = '#2a0a06'; c.fillStyle = '#ffe9c0';
+      c.strokeText(FA_GLYPH.espadas, w / 2, h / 2); c.fillText(FA_GLYPH.espadas, w / 2, h / 2) }), p = wm3Anchor(t);
     s.scale.set(CVN.fightIconSize, CVN.fightIconSize, 1); s.renderOrder = 41; s.position.set(p.x, p.y + CVN.fightIconUp, p.z); g.add(s);
   }
   sc.add(g); wm3TurnState.grp = g;
+  if (wtFightTiles().size && !wm3TurnState.fa) { wm3TurnState.fa = true; document.fonts.load(FA_FONT).then(() => { if (WM.open && WM.built) wm3TurnActors() }) }   // a fonte dos ícones pode chegar depois: redesenha uma vez
 }
 // Aviso de caravana atacada (etapa 8.6): na ação seguinte ao contato, uma caixa diz qual caravana e onde, com o botão que leva a câmera até o tile. Cada caravana avisa uma vez (warn 1 -> 2).
 function wm3CaravanAlert() {
@@ -328,7 +330,7 @@ function wm3EntInfo(e, i) {
   if (e.k === 'bandit') return txtWtEntInfo({ titulo: 'Bando de bandidos', dono: wm3EntOwner('bandit'), linhas: [['🪖', 'Homens', e.a.str], ['📍', 'Em', nm(e.a.tile)]] });
   const a = e.a, r = a.route, from = a.dir > 0 ? r[0] : r[r.length - 1], to = a.dir > 0 ? r[r.length - 1] : r[0];
   return txtWtEntInfo({ titulo: 'Caravana', dono: wm3CaravanOwner(a), linhas: [['🏙️', 'Saiu de', nm(from)], ['🧭', 'Rumo a', nm(to)], ['📦', 'Levando', TXT_WT_CARGO[a.cargo] || '—']]
-    .concat(a.own === 'player' ? [['🛡️', TXT_CARAVAN_GUARDS, a.str], ['🏙️', TXT_CARAVAN_FEEDS, wtCaravanCities(G2, a).map(nm).join(', ')]] : []) });
+    .concat(a.own === 'player' ? [[faI('escudo'), TXT_CARAVAN_GUARDS, a.str], ['🏙️', TXT_CARAVAN_FEEDS, wtCaravanCities(G2, a).map(nm).join(', ')]] : []) });
 }
 // Caixa pequena de escolhas ao lado do mouse. items = [{t: texto, on: função}]; escolher um item executa e fecha a caixa.
 function wm3Pop(mx, my, items) {
