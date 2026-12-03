@@ -46,12 +46,16 @@ function wm3TurnActors() {
       c.strokeText(FA_GLYPH.espadas, w / 2, h / 2); c.fillText(FA_GLYPH.espadas, w / 2, h / 2) }), p = wm3Anchor(t);
     s.scale.set(CVN.fightIconSize, CVN.fightIconSize, 1); s.renderOrder = 41; s.position.set(p.x, p.y + CVN.fightIconUp, p.z); g.add(s);
   }
+  for (const t of wtFireList(B.G)) {   // cidade em chamas depois do saque da raid (etapa 8.7)
+    const s = wm3Sprite(128, 128, (c, w, h) => { c.font = '88px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🔥', w / 2, h / 2) }), p = wm3Anchor(t);
+    s.scale.set(CVN.fightIconSize, CVN.fightIconSize, 1); s.renderOrder = 41; s.position.set(p.x, p.y + CVN.fightIconUp * 0.8, p.z); g.add(s);
+  }
   sc.add(g); wm3TurnState.grp = g;
   if (wtFightTiles().size && !wm3TurnState.fa) { wm3TurnState.fa = true; document.fonts.load(FA_FONT).then(() => { if (WM.open && WM.built) wm3TurnActors() }) }   // a fonte dos ícones pode chegar depois: redesenha uma vez
 }
 // Aviso de caravana atacada (etapa 8.6): na ação seguinte ao contato, uma caixa diz qual caravana e onde, com o botão que leva a câmera até o tile. Cada caravana avisa uma vez (warn 1 -> 2).
 function wm3CaravanAlert() {
-  const G2 = WM.built && WM.built.G, L = wtCaravanList('player').filter(a => a.warn === 1); if (!G2 || !WM.open || !L.length) return;
+  const G2 = WM.built && WM.built.G, L = wtCaravanList('player').filter(a => a.warn === 1), R = wtRaidAlerts(); if (!G2 || !WM.open || !(L.length || R.length)) return;
   wm3TurnHudMake(); let el = document.getElementById('wm3alert');
   if (!el) {
     el = document.createElement('div'); el.id = 'wm3alert'; WM.hud.el.appendChild(el);
@@ -59,8 +63,10 @@ function wm3CaravanAlert() {
     el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; el.style.display = 'none'; if (b.dataset.t) wm3CaravanGoto(+b.dataset.t) });
   }
   const bs = 'margin:6px 4px 0;cursor:pointer;padding:5px 12px;border:2px solid #c9a24a;border-radius:8px;background:#3a2810;color:#f4ecd8;font:bold 13px Georgia,serif';
-  el.innerHTML = L.map(a => '<div>' + txtCaravanAlert(wm3TurnTile(a.city), wm3TurnTile(a.tile)) + '</div><button style="' + bs + '" data-t="' + a.tile + '">' + TXT_CARAVAN_GOTO + '</button>').join('') + '<button style="' + bs + '">' + TXT_CARAVAN_ALERT_OK + '</button>';
-  el.style.display = 'block'; for (const a of L) a.warn = 2;
+  el.innerHTML = L.map(a => '<div>' + txtCaravanAlert(wm3TurnTile(a.city), wm3TurnTile(a.tile)) + '</div><button style="' + bs + '" data-t="' + a.tile + '">' + TXT_CARAVAN_GOTO + '</button>').join('')
+    + R.map(a => '<div>' + txtRaidAlert(wm3TurnTile(a.tile)) + '</div><button style="' + bs + '" data-t="' + a.tile + '">' + TXT_RAID_GOTO + '</button>').join('')   // raid (etapa 8.7): um aviso por ataque
+    + '<button style="' + bs + '">' + TXT_CARAVAN_ALERT_OK + '</button>';
+  el.style.display = 'block'; for (const a of L) a.warn = 2; for (const x of R) wtX().actors.find(a => a.id === x.id).raid.warn = 2;
 }
 // Leva a câmera do mapa mundi até o tile (abre o mapa mundi se estiver fechado, como no livro) e o seleciona.
 function wm3CaravanGoto(tile) {
@@ -254,7 +260,8 @@ function wm3LeadAct(a) {
 // Atalho criativo (8.4): anexa ou desanexa o tile selecionado do jogador (modo criativo, jogo do mundo novo). O botão aparece na caixa de Ações e na do Líder.
 function wm3AnnexBtn(G2, sel) {
   if (!G.creative || !wm3RoundOn() || sel < 0 || G2.nodes[sel].mar || G2.nodes[sel].home) return '';
-  const dom = wtDominable(G2, sel) && wtOwnerOf(G2, sel) !== 'bandit' ? '<button data-a="banddom">' + TXT_RAID_DOMINATE + '</button>' : '';   // etapa 8.7
+  const dom = (wtDominable(G2, sel) && wtOwnerOf(G2, sel) !== 'bandit' ? '<button data-a="banddom">' + TXT_RAID_DOMINATE + '</button>' : '')
+    + (wtRaidGoalOk(G2, sel) ? '<button data-a="raidinv">' + TXT_RAID_INVOKE + '</button>' : '');   // etapa 8.7
   return '<button data-a="' + (wtOwnerOf(G2, sel) === 'player' ? 'detach' : 'annex') + '">' + (wtOwnerOf(G2, sel) === 'player' ? TXT_WT_DETACH : TXT_WT_ANNEX) + '</button>' + dom;
 }
 // Anexa/desanexa o tile selecionado e refaz o mapa mundi para as bandeiras mudarem. O mapa local carregado segue como está até a próxima entrada.
@@ -269,6 +276,7 @@ function wm3TurnClick(a) {
   const G2 = WM.built.G; if (WM.walk || WM.seq) return;
   if (a === 'lcreate' || (a && a.startsWith('ldon:'))) { wm3LeadAct(a); return }
   if (a && /^cv(start|no|go|del:)/.test(a)) { wm3CaravanAct(a); return }
+  if (a === 'raidinv') { wtRaidSpawn(G2, WM.sel, wtRng(G2)); wm3TurnSync(); wm3Select(WM.sel); return }   // etapa 8.7: invocar raid (criativo)
   if (a === 'annex' || a === 'detach' || a === 'banddom') { wm3Annex(a === 'annex', a === 'banddom'); return }
   if (a === 'enter') { wm3EnterTile(); return }
   else if (a === 'fight') { wm3Fight(); return }

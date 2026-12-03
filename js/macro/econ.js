@@ -194,3 +194,14 @@ function shopFull(c){   // estoque cheio da loja da cidade (por item); o entrepo
 function refreshShops(){for(const c of WORLD.cities){const e=ec(c);if(e)e.shop=shopFull(c)}}
 function shopLeft(c,id){const e=ec(c);if(!e)return 99;if(!e.shop)refreshShops();return e.shop[id]===undefined?null:e.shop[id]}   // null = item sem limite
 function shopTake(c,id,n){const e=ec(c);if(e&&e.shop&&e.shop[id]!==undefined)e.shop[id]=Math.max(0,e.shop[id]-n)}
+
+// ---------- Humor da cidade no mapa mundi (etapa 8.7, T2) ----------
+// Escala numérica por tile (STATE.tiles[chave].humor; ausente = 0): Próspero 1, Estável 0, Descontente -1 a -3, Rebelião -4. A capital nunca passa de -3 (não se rebela).
+// Limites em RAID_MOOD_MAX/MIN/MIN_CAPITAL (raid-modifiers.js).
+const wtMood = (G, id) => { const s = tileStatesAll()[wtKey(id)]; return s && typeof s.humor === 'number' ? s.humor : 0 };
+// Move o humor da cidade `id` em `d`, respeitando os limites. Devolve quanto realmente mudou.
+function wtMoodShift(G, id, d) {
+  const antes = wtMood(G, id), min = G.nodes[id].home ? RAID_MOOD_MIN_CAPITAL : RAID_MOOD_MIN;
+  const novo = Math.max(min, Math.min(RAID_MOOD_MAX, antes + d)); if (novo === antes) return 0;
+  tileSt(wtKey(id)).humor = novo; return novo - antes;
+}

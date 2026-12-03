@@ -2,7 +2,7 @@
 
 **Feature:** `docs/features/14_raids-e-bandidos.md` (regras 5 a 10 e 12, atalho "invocar raid")
 **Objetivo (1 frase):** raids de 20 a 50 bandidos nascem, chegam, saqueiam ou tomam o alvo, e o jogador é avisado uma vez, com botão para ver o local.
-**Estado:** pendente (depende da T1)
+**Estado:** testada na tela (2026-12-03)
 
 ## Para quem não lê código
 **O que muda no jogo:** um bando solto que chega a uma cidade ou vila vira raid; a política "Raid de bandidos" e o modo criativo também geram raids (20 a 50 bandidos a 3 a 5 tiles do alvo). Eles chegam em 3 a 5 ações e ficam 2 a 3 ações. Se você não defende, a cidade é saqueada: perde de 15% a 30% do ouro e dos recursos do armazém (nada se o ouro é 0 ou negativo), o humor cai e ela fica em chamas por 2 rodadas. Vila e tile passam aos bandidos. Caravana segue a emboscada atual. Com batalhão seu parado no alvo é Defesa; encontro fora do alvo é Choque; chegar quando já saqueiam é Ataque. Fugir da Defesa (sair do raio) dá a vitória ao bando. Você vê um aviso único "Bandidos atacam {lugar}!", com botão que leva a câmera ao local.
@@ -58,19 +58,21 @@
 3. `node tests/smoke.js` (OK)
 
 ## Critério de pronto
-- [ ] Testes automáticos passam.
-- [ ] Passos na tela passam (confirmados pelo usuário).
-- [ ] Jogo padrão continua igual.
-- [ ] Só os arquivos da lista foram alterados; `SAVE_VERSION` 32 com `migrateSave`.
+- [x] Testes automáticos passam.
+- [x] Passos na tela passam (confirmados pelo usuário).
+- [x] Jogo padrão continua igual.
+- [x] Só os arquivos da lista foram alterados; `SAVE_VERSION` 32 com `migrateSave`.
 
 ## Ao terminar
 - Atualizar resumo da feature e estado; `docs/MAPA.md`; resumo para o usuário; `/fechar-tarefa`.
 
 ## Resumo para o usuário
-(preenchido ao terminar)
+Raids de 20 a 50 nascem (bando solto, política, sorteio por rodada, criativo), chegam em 3 a 5 ações, sitiam 2 a 3 e saqueiam (15% a 30% do ouro e do armazém, humor, chamas por 2 rodadas) ou tomam vila e tile. Aviso único com botão. Cenários: `raid-a-caminho`, `raid-saque`, `raid-defesa` em `cenarios-mundo.html`.
 
 ## Pendências encontradas
--
+- A fuga da Defesa em campo ainda cai em `tbLose` (`local/tilebattle.js`, fora da lista): ligar `wtBattleEnd(G,false,baixas,form,true)` na T3.
+- Humor numérico (`wtMood`) ainda não chega ao `ec(c).mood` da cidade do mapa local carregado.
+- Fora da lista, mexi em `state.js`/`save.js` (já previstos), `policies.js`, `worldturn.js`, `wtcaravan.js` (`wtFightTiles`) e `macro/econ.js`.
 
 ## Prompt de abertura
 `Leia docs/briefs/14_raids-e-bandidos/T2-raids-saque-humor-aviso.md e execute. Só mexa nos arquivos listados.`

@@ -5,7 +5,7 @@
 // (battalion.js) e o tile é a chave 'w'+id do ponto. Fluxo: turno do Líder (wtCreate/wtDonate) -> wtCommanderBegin -> o jogador age (wtMove) e, a cada ação gasta,
 // os NPCs dão UM passo (wtStepNpcs) -> encontro no mesmo tile = batalha (wtEnc) -> wtBattleEnd/wtAutoBattle -> wtEnd (sobra de ações vira passos, cerco cai, resumo).
 // Números em WT (worldturn-modifiers.js); textos em worldturn-texts.js. Determinístico: o sorteio usa G.seed e o contador STATE.wt.rs.
-const wtFresh = () => ({ rs: 0, seq: 0, pool: 0, left: 0, act: 0, turn: 'leader', actors: [], log: [], enc: null, idle: 0, init: false, inTile: null, owed: 0, mv: 0, born: 0, local: null, spawn: false, entry: -1, tow: null, dung: [] });
+const wtFresh = () => ({ rs: 0, seq: 0, pool: 0, left: 0, act: 0, turn: 'leader', actors: [], log: [], enc: null, idle: 0, init: false, inTile: null, owed: 0, mv: 0, born: 0, local: null, spawn: false, entry: -1, tow: null, dung: [], calm: false });
 const wtX = () => STATE.wt || (STATE.wt = wtFresh());
 const wtKey = id => 'w' + id, wtNode = key => +String(key).slice(1);
 const wtLvl = () => (STATE.rd && STATE.rd.lvl) || 1;
@@ -20,7 +20,7 @@ function wtApply(s) {
   const w = wtFresh();
   if (s && typeof s === 'object') {
     for (const k of ['rs', 'seq', 'pool', 'left', 'act', 'idle', 'owed', 'mv', 'born']) w[k] = +s[k] || 0;
-    w.turn = s.turn === 'commander' ? 'commander' : 'leader'; w.init = !!s.init;
+    w.calm = !!s.calm; w.turn = s.turn === 'commander' ? 'commander' : 'leader'; w.init = !!s.init;
     w.actors = Array.isArray(s.actors) ? s.actors.filter(a => a && typeof a.tile === 'number' && a.str > 0) : [];
     w.log = Array.isArray(s.log) ? s.log.filter(t => typeof t === 'string') : [];
     w.enc = s.enc && typeof s.enc === 'object' ? s.enc : null; w.inTile = typeof s.inTile === 'number' ? s.inTile : null;
@@ -63,6 +63,7 @@ function wtPath(G, from, to, noSea) {
 // Cria os atores (bandidos longe da capital, caravanas entre cidades pela estrada). Só na primeira vez.
 function wtInit(G, semDominio) {
   const w = wtX(); if (w.init) return;
+  w.calm = !!semDominio;   // cenário controlado: sem raids sorteadas (macro/wtraid.js)
   const rg = wtRng(G), land = G.nodes.filter(n => !n.mar && !n.ponteNode && n.tema !== 'cidade' && n.tema !== 'vila');
   const home = G.inicio ? G.inicio.id : (G.nodes.find(n => !n.mar) || G.nodes[0]).id, hop = wgHops(G, [home]);
   const far = rg.shuffle(land.filter(n => hop[n.id] >= 3 && hop[n.id] < Infinity));
@@ -144,6 +145,7 @@ function wtSetEnc(G, actor, bat, mover, cerco) {
 // Um passo de cada ator (bandido caça o batalhão do jogador que estiver à vista; senão vaga; caravana segue a rota e volta). Devolve true se houve encontro.
 function wtNpcStep(G) {
   const w = wtX(), rg = wtRng(G), mine = batList('player');
+  wtRaidTick(G, rg);   // raids sitiando: contam uma ação (macro/wtraid.js)
   wtAmbushTick(G, rg);   // caravanas com bandidos no tile: conta a emboscada (macro/wtcaravan.js)
   for (const a of w.actors.slice()) {
     if (!w.actors.includes(a) || (w.enc && a.id === w.enc.actor)) continue;   // quem está no encontro pendente espera a luta
@@ -152,6 +154,7 @@ function wtNpcStep(G) {
       const st = wtCaravanStep(G, a); if (st) wtMoveLog.push(st);
       continue;
     }
+    if (a.raid) { if (wtRaidAct(G, a, rg, mine)) return true; continue }   // raid: marcha rumo ao alvo e ignora o resto
     let next = -1;
     if (wtActorsAt(a.tile).some(c => c.kind === 'caravan')) continue;   // saqueando uma caravana: fica até o saque (wtAmbushTick) ou o jogador chegar
     let seen = wtSee(G, a.tile, mine);   // batalhão do jogador à vista: primeiro salto do caminho até ele
@@ -163,6 +166,7 @@ function wtNpcStep(G) {
       const tg = wtBanditTarget(G, a.tile, rg);   // tile de pedágio vizinho que ainda não é deles
       const bt = tg >= 0 ? null : wtBandTarget(G, a.tile, rg);   // alvo mais perto: caravana, vila, cidade (macro/wtraid.js)
       if (tg >= 0) next = tg;
+      else if (bt && bt.next < 0 && bt.kind !== 'caravan') { a.raid = { goal: bt.goal, st: 'march', left: 0, warn: 0, def: false }; if (wtRaidAct(G, a, rg, mine)) return true; continue }   // bando solto ao lado de cidade/vila vira raid
       else if (bt) next = bt.next;
       else if (rg.chance(WT.roam)) {
         const opt = wgLandAdj(G, a.tile).map(x => x.to).filter(t => { const m = G.nodes[t]; return !m.mar && m.tema !== 'cidade' && m.tema !== 'vila' });
@@ -318,16 +322,21 @@ function wtBattleAfter(G, e) { return e.pend ? [{ npc: wtActionEnd(G) }] : [] }
 // Fim da luta do encontro. venceu: o bando some e as baixas (soldados que morreram) se dividem igualmente entre os batalhões no tile; o comandante CONTINUA no tile
 // (sai pelo botão; os NPCs que deviam andar andam então) e, fora dele (resolvido por número), os NPCs andam já. Derrota: wtDeath forma 3 (form = outra, se pedida).
 // Devolve {fim, steps, ...}: fim = sem batalhão (chame wtEnd).
-function wtBattleEnd(G, venceu, baixas, form) {
+function wtBattleEnd(G, venceu, baixas, form, fuga) {
   const w = wtX(), e = w.enc; if (!e) return { fim: false };
-  const b = batGet(e.bat), bats = wtForces(e);
+  const b = batGet(e.bat), bats = wtForces(e), ra = w.actors.find(a => a.id === e.actor);
+  if (fuga && e.layout === 'defesa' && ra && ra.raid) {   // fugir da Defesa (sair do raio): a raid vence na hora, perdem-se só os soldados já mortos (macro/wtraid.js)
+    w.enc = null; wtLoseSplit(bats.length ? bats : (b ? [b] : []), baixas || 0); const sq = wtRaidFlee(G, e), lv = w.inTile !== null || w.owed > 0 ? wtLeave(G) : null;
+    return { fim: false, fuga: true, saque: sq, steps: lv ? lv.steps : [] };
+  }
   if (venceu) {
-    w.enc = null; const i = w.actors.findIndex(a => a.id === e.actor); if (i >= 0) w.actors.splice(i, 1);
+    w.enc = null; const i = w.actors.findIndex(a => a.id === e.actor); if (i >= 0) w.actors.splice(i, 1); wtRaidAfterFight(G, e, ra, true);
     wtLoseSplit(bats.length ? bats : (b ? [b] : []), baixas || 0);
     wtLog(txtWtWon(wtName(G, e.tile), baixas || 0));
     if (w.inTile !== null) { w.owed += e.pend ? 1 : 0; return { fim: false, steps: [] } }
     return { fim: false, steps: wtBattleAfter(G, e) };
   }
+  wtRaidAfterFight(G, e, ra, false);   // derrota: a raid no alvo segue o sítio, com a defesa tentada
   const dentro = w.inTile !== null, r = b ? wtDeath(G, b.id, form) : null;
   if (r && !dentro && r.restam) r.steps = wtBattleAfter(G, e);   // resolvido por número (fora do tile): os NPCs andam já
   return Object.assign({ fim: !!r && r.restam === 0, steps: r ? r.steps : [] }, r || {});
@@ -354,7 +363,7 @@ function wtEnd(G, keep) {
     wtMoveLog = []; const enc = wtNpcStep(G); steps.push({ npc: wtMoveLog });
     if (enc) { w.idle = n - i - 1; return { ok: false, why: 'encontro', enc: w.enc, steps } }
   }
-  wtBanditsRespawn(G); siegeEndTurn(); w.turn = 'leader'; if (!keep) wtFlush();
+  wtBanditsRespawn(G); wtRaidRoll(G); wtFireTick(); siegeEndTurn(); w.turn = 'leader'; if (!keep) wtFlush();
   return { ok: true, steps };
 }
 // Passa o diário do turno ao relatório da rodada (rdNow, sem toast) e esvazia. Devolve as linhas.

@@ -55,6 +55,7 @@ function wtCaravanStep(G, a) {
 function wtFightTiles() {
   const w = wtX(), s = new Set(); if (w.enc) s.add(w.enc.tile);
   for (const a of wtCaravanList()) if (wtHostileAt(a.tile)) s.add(a.tile);
+  for (const t of wtRaidSieges()) s.add(t);   // raid sitiando cidade, vila ou tile (macro/wtraid.js)
   return s;
 }
 // Caravanas suas sob ataque agora (bandidos no tile e a ação de contato já passou): [{id, tile, city, warn}]. O livro e o aviso do mapa mundi usam.

@@ -44,6 +44,9 @@ const MUNDO_SCN = [
   { id: 'caravana-sem', t: 'Sem caravana (compare a falta)', d: 'Mesma partida, sem caravana: ao encerrar o turno a capital passa falta de suprimento (livro). Depois, no escritório (M), marque a rota de uma caravana: selecione a capital > Marcar rota > clique na cidade de destino > Mandar a caravana.', q: 'caravana=sem&ouro=3000' },
   { id: 'caravana-emboscada', t: 'Emboscada à caravana', d: 'Um bando de 10 está com a caravana no tile ao lado do seu batalhão. Marche para lá e lute (a caravana espera), ou encerre ações e veja o saque sair em 2 ações (diário no livro).', q: 'caravana=emb&ouro=3000' },
   { id: 'caravana-no-tile', t: 'Carroça na estrada ao entrar no tile', d: 'O batalhão está no mesmo tile da caravana. Botão direito no tile > Entrar: a carroça com guardas fica parada na estrada, virada para onde vai.', q: 'caravana=junto&ouro=3000' },
+  { id: 'raid-a-caminho', t: 'Raid a caminho da capital', d: 'Um bando de 20 a 50 vem rumo à capital e chega em 3 a 5 ações (um tile por ação; use Pular ação). Seu batalhão está num tile vizinho. Na chegada o aviso "Bandidos atacam" sai uma vez, com o botão que leva ao local.', q: 'raid=caminho&ouro=1000' },
+  { id: 'raid-saque', t: 'Raid saqueando a capital (sem defesa)', d: 'A raid já está na capital e seu batalhão está fora. Deixe 2 a 3 ações passarem: ela perde de 15% a 30% do ouro e do armazém, o humor cai e a cidade fica em chamas por 2 rodadas (relatório da rodada). Ouro 0 ou negativo: nada sai (troque ouro=0 na URL).', q: 'raid=saque&ouro=1000&armazem=1' },
+  { id: 'raid-defesa', t: 'Raid contra a capital com batalhão seu (Defesa)', d: 'Seu batalhão de 20 está na capital e a raid está a um tile. Uma ação e ela chega: Defesa. Vença e o humor sobe; fuja saindo do raio e a raid vence (humor -1).', q: 'raid=defesa&ouro=1000' },
   { id: 'cidade-2', t: 'Entrar numa segunda cidade sua', d: 'A cidade NPC mais perto já é sua, com o armazém abastecido: ao entrar, os suprimentos dela saem do armazém único. Botão direito no tile > Entrar.', q: 'cidade=1&armazem=1&nivel=5' },
 ];
 const MUNDO_SCN_BASE = 'mundo=1&auto=1&mute=1&seed=11&';
@@ -105,7 +108,7 @@ function mundoScnSite(q) {
 // Gancho de scenarioApply (scenario.js). Devolve true se montou um cenário (a partida nova pula o livro do Líder e já abre o turno do Comandante).
 function mundoScenario() {
   const q = new URLSearchParams(location.search); if (!mapMundoOn()) return false;
-  if (mundoScnSite(q) || mundoScnEcon(q)) return true;   // site primeiro: os dois aceitam ouro=
+  if (mundoScnSite(q) || mundoScnRaid(q) || mundoScnEcon(q)) return true;   // site primeiro: os dois aceitam ouro=
   if (q.get('mortal') === '1') setGod(false);   // vale também depois de recarregar o tile (o criativo religa o modo deus a cada partida)
   if (q.get('bandidos') === 'inicio' && !wtX().init) {   // 8.7: partida normal (tiles dominados e bandos soltos), já no turno do Comandante com o mapa mundi
     G.introBook = false; STATE.phase = 'commander'; STATE.round = 1; STATE.rd.lvl = 3; STATE.rd.actions = maxActions();
@@ -145,6 +148,24 @@ function mundoScnDie(secs) {
     if (!t0) { t0 = performance.now(); return }
     if (performance.now() - t0 >= secs * 1000) { clearInterval(id); P.hp = 0; die() }
   }, 500);
+}
+
+// Cenários da 8.7 T2 (raid=caminho|saque|defesa): a capital é o alvo de uma raid pronta; caminho = a 3 a 5 tiles, batalhão fora; saque = já sitiando, batalhão fora (deixe as ações passarem);
+// defesa = a 1 tile, batalhão de 20 dentro da capital. ouro=N e armazem=1 valem (o armazém começa com recursos para ver o saque).
+function mundoScnRaid(q) {
+  const m = q.get('raid'); if (!m || wtX().init) return false;
+  const G2 = wtGraph(), home = G2.inicio.id, w = wtX();
+  G.introBook = false; STATE.phase = 'commander'; STATE.round = 1; STATE.rd.lvl = 3; STATE.rd.actions = maxActions();
+  P.coins = q.has('ouro') ? +q.get('ouro') : 1000;
+  if (q.get('armazem')) for (const [id, n] of [['tora', 60], ['minerio', 40], ['carne', 50]]) storeAddTo(shOf(), id, n);
+  wtInit(G2, true); w.actors = []; w.turn = 'leader'; wtCommanderBegin(G2);
+  const b = wtEnsureBat(G2); BAT.kinds.forEach((kd, i) => batGain(b, kd, i === 0 ? 20 : 0));
+  const rg = wtRng(G2), a = wtRaidSpawn(G2, home, rg, q.has('inim') ? { str: +q.get('inim') } : null); if (!a) return false;
+  const nb = G2.adj[home].map(x => x.to).find(t => !G2.nodes[t].mar && G2.nodes[t].tema !== 'cidade' && G2.nodes[t].tema !== 'vila');
+  if (m !== 'defesa' && nb !== undefined) { b.tile = wtKey(nb); b.de = home }   // o batalhão sai da capital
+  if (m === 'defesa' && nb !== undefined) a.tile = nb;
+  if (m === 'saque') { a.tile = home; wtRaidArrive(G2, a, rg) }
+  return true;
 }
 
 // Cenários da economia por tile (8.4; parâmetros no topo do arquivo). Monta a partida no turno do Comandante, rodada 1, com os tiles anexados e o armazém pedidos.

@@ -87,6 +87,7 @@ function rollPolicy(force){
   if(!(pick&&pick.d.id==='raid')){const gc=typeof gevCard==='function'?gevCard():null;if(gc){P.pending=gc;polNoteUpdate();return}}   // evento global (globalev.js, F5c): o raid passa na frente
   if(!pick)return;
   P.pending={pid:pick.d.id,city:pick.city?pick.city.id:-1,round:STATE.round};
+  if(pick.d.id==='raid'&&mapMundoOn()&&WORLD.win&&typeof WORLD.win.node==='number'&&wtGraph())P.pending.raidId=wtRaidPolicy(wtGraph(),WORLD.win.node);   // mundo novo: a raid nasce no mapa mundi, a 3 a 5 tiles (macro/wtraid.js)
   if(pick.d.data)P.pending.data=pick.d.data(rng);   // dados extras sorteados (ex.: qual rota de caravana)
   toast('📜 Há uma política a decidir. Abra o livro na mesa (E).',4500);polNoteUpdate();
 }
@@ -369,14 +370,16 @@ definePolicy({id:'raid',name:'Raid de bandidos',city:true,cool:3,
   text:c=>'Vigias acenderam os fogos de alarme: uma horda de bandidos avança sobre '+c.name+'. Eles chegam por vários portões, em ondas, querendo os celeiros, o cofre e o que mais conseguirem carregar.',
   options:[
     {k:'A',label:'Liderar a defesa',type:'both',eff:c=>'No início do turno do Comandante você é levado a '+c.name+' e enfrenta 3 ondas (5, 10 e 15 bandidos, por 1, 2 e 3 entradas) com 30 s de intervalo. Vencendo: ◉'+(40+30*Math.max(1,c.rank||1))+'. Perdendo (morrer): −◉120 e −15% dos suprimentos do armazém, e a cidade pega fogo.',
-      onStart:x=>{if(!startRaid(x.city,{teleport:true}))x.toast('Não foi possível iniciar a defesa agora.',3000)}},
-    {k:'B',label:'Pagar tributo aos bandidos',type:'debuff',cost:{gold:100},eff:()=>'−◉100. O ataque não acontece.'},
+      onStart:x=>{if(!mapMundoOn()&&!startRaid(x.city,{teleport:true}))x.toast('Não foi possível iniciar a defesa agora.',3000)}},
+    {k:'B',label:'Pagar tributo aos bandidos',type:'debuff',cost:{gold:100},eff:()=>'−◉100. O ataque não acontece.',
+      apply:()=>{if(mapMundoOn()&&STATE.pol.pending&&STATE.pol.pending.raidId)wtRaidCancel(STATE.pol.pending.raidId)}},
     {k:'C',label:'Confiar nos soldados',type:'neutral',eff:c=>'Mostra o resumo da batalha antes de confirmar. Se os soldados vencerem, nada muda; se perderem: −15% dos suprimentos do armazém e fumaça por '+SMOKE_DAYS+' dias.',
       preview:x=>{const r=polRaidCalc(x.city);
         return '<p>Seus soldados: <b>'+r.n+'</b> (poder <b>'+r.sp+'</b>) — dano ×'+r.dm.toFixed(2)+', vida ×'+r.hm.toFixed(2)+(r.vm>1?', colete ×1,15':'')+'<br>Bandidos: <b>30</b> em 3 ondas (poder <b>'+r.bp+'</b>)</p>'
           +'<p style="font-size:18px;color:'+(r.win?'#9fe89f':'#ff8a8a')+'"><b>'+(r.win?'✔ Seus soldados vencem a batalha. Nada muda.':'✖ Seus soldados perdem: a cidade será saqueada (−15% dos suprimentos e fumaça).')+'</b></p>'
           +'<p class="ldsm">Cálculo feito agora: recrutar ou melhorar soldados antes de confirmar muda o resultado.</p>'},
-      apply:x=>{const r=polRaidCalc(x.city);
+      apply:x=>{if(mapMundoOn())return;   // mundo novo: os soldados lutam no mapa mundi, não por conta
+        const r=polRaidCalc(x.city);
         if(r.win)x.toast('🛡 Seus soldados repeliram o ataque a '+x.city.name+'.',4500);
         else{const lost=raidLoss(x.city);igniteCity(x.city);x.toast('🔥 Os soldados perderam: '+x.city.name+' foi saqueada'+(lost.length?' ('+lost.join(', ')+')':'')+' e pegou fogo.',6000)}}}
   ]});

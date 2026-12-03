@@ -70,4 +70,68 @@ ok(run('wtX().log.length') === 0, 'reaparece em silêncio (sem diário)');
 run('wtX().actors=[]; for(let i=0;i<RAID_BANDS_MAX;i++)wtX().actors.push({id:i+1,kind:"bandit",tile:H,str:8,stay:0})');
 let mais = 0; for (let i = 0; i < 100; i++) mais += run('wtBanditsRespawn(G)').length;
 ok(mais === 0, 'respeita o teto de bandos (RAID_BANDS_MAX)');
+// ---------- T2: raids, saque, humor e aviso ----------
+run('resetState(); STATE.round=2; STATE.rd={now:[],lvl:1,shared:{store:new Array(24).fill(null),vault:0}}; STATE.rel={}; wtApply({}); wtInit(G,true); wtX().actors=[]; wtX().log=[]; STATE.rd.shared.store[0]={id:"tora",n:100}');
+const rg2 = 'var rg2=wtRng(G)'; run(rg2);
+ok(run('RAID_SIZE[0]') === 20 && run('RAID_SIZE[1]') === 50 && run('RAID_ARRIVE.join()') === '3,5' && run('RAID_STAY.join()') === '2,3', 'modificadores de raid (20-50, chega 3-5, fica 2-3)');
+const capital = run('H'), cidN = run('G.nodes.find(n=>n.tema==="cidade"&&!n.home).id');
+// nascimento: tamanho, distância e chegada
+let tam = true, dist = true, chega = true, st = [];
+for (let i = 0; i < 25; i++) {
+  run('wtX().actors=[]'); const a = run(`wtRaidSpawn(G,H,rg2)`); if (!a) { dist = false; continue }
+  if (a.str < 20 || a.str > 50) tam = false;
+  let n = 0; while (run(`wtX().actors[0].tile`) !== capital && n < 9) { run('wtMoveLog=[]; wtNpcStep(G)'); n++ }
+  if (n < 3 || n > 5) chega = false; st.push(n);
+}
+ok(tam, 'raid nasce com 20 a 50 bandidos'); ok(dist && chega, 'chega ao alvo em 3 a 5 ações (um tile por ação)', st.join());
+// permanência 2 a 3 e saque
+run('wtX().actors=[]; wtX().log=[]; Ledger.set?0:0; P.coins=1000; wtX().seq=0'); run('wtRaidSpawn(G,H,rg2)');
+let steps = 0; while (run('wtX().actors[0]&&wtX().actors[0].raid.st')==='march' && steps < 9) { run('wtNpcStep(G)'); steps++ }
+ok(run('wtX().actors[0].raid.warn') === 1 && run('wtRaidAlerts().length') === 1, 'o aviso único aparece na chegada', '');
+run('wtX().actors[0].raid.warn=2'); let fica = 0;
+while (run('wtX().actors.length') && fica < 9) { run('wtNpcStep(G)'); fica++ }
+ok(fica >= 2 && fica <= 3, 'fica de 2 a 3 ações no alvo e então conclui', fica + '');
+ok(run('wtRaidAlerts().length') === 0, 'as ações seguintes não repetem o aviso');
+const ouro = run('P.coins'); ok(ouro < 1000 && ouro >= 700 && ouro >= Math.floor(1000 * 0.7) - 1 && ouro <= 850, 'saque tira de 15% a 30% do ouro', '1000 -> ' + ouro);
+const resto = run('STATE.rd.shared.store[0].n'); ok(resto >= 70 && resto <= 85, 'e de 15% a 30% do armazém', '100 -> ' + resto);
+ok(run('wtFireOn(H)') && run('wtMood(G,H)') === -2, 'cidade em chamas e humor -2 (sem batalhão)', run('wtMood(G,H)'));
+ok(run('wtX().log.some(t=>t.includes("foi saqueada"))'), 'o relatório traz o saque');
+// ouro zero ou negativo
+for (const g of [0, -50]) { run(`P.coins=${g}; wtX().actors=[]; wtRaidSpawn(G,H,rg2); wtX().actors[0].raid.st="siege"; wtX().actors[0].raid.left=1; wtX().actors[0].tile=H; wtNpcStep(G)`); ok(run('P.coins') === g, 'ouro ' + g + ': o saque não retira nada'); }
+// fogo baixa em 2 rodadas
+run('wtFireSet(H)'); run('wtFireTick()'); const f1 = run('wtFireOn(H)'); run('wtFireTick()'); ok(f1 && !run('wtFireOn(H)'), 'chamas duram 2 rodadas');
+// humor: limites e capital
+run('tileSt(wtKey(H)).humor=0'); run('wtMoodShift(G,H,-9)'); ok(run('wtMood(G,H)') === -3, 'capital para em -3');
+run('wtMoodShift(G,H,9)'); ok(run('wtMood(G,H)') === 1, 'humor máximo 1');
+run(`tileSt(wtKey(${cidN})).humor=-3`); run(`wtMoodShift(G,${cidN},-1)`); ok(run(`wtMood(G,${cidN})`) === -4, 'outra cidade em -3 saqueada vai a -4');
+run(`wtMoodShift(G,${cidN},-5)`); ok(run(`wtMood(G,${cidN})`) === -4, 'nunca abaixo de -4');
+// humor com defesa tentada (-1) e vitória (+1)
+run('tileSt(wtKey(H)).humor=0; wtX().actors=[]; wtX().log=[]; var ra=wtRaidSpawn(G,H,rg2); ra.raid.def=true; wtRaidResolve(G,ra,rg2)'); ok(run('wtMood(G,H)') === -1, 'saque com defesa tentada: -1');
+run('tileSt(wtKey(H)).humor=0'); run('wtRaidAfterFight(G,{layout:"defesa",tile:H},{raid:{goal:H,st:"siege"}},true)'); ok(run('wtMood(G,H)') === 1, 'vencer a Defesa: +1');
+run('tileSt(wtKey(H)).humor=0'); run('wtRaidAfterFight(G,{layout:"campo",tile:H},{raid:{goal:H,st:"siege"}},true)'); ok(run('wtMood(G,H)') === 0, 'vencer o Choque: humor igual');
+// vila e tile mudam de dono
+const vl = run('G.nodes.find(n=>n.tema==="vila"&&!n.home&&wtRaidRing(G,n.id,3).length).id'); run(`wtAnnex(G,${vl},"player"); wtX().log=[]; STATE.tiles["w${vl}"]&&0`);
+run(`var rv=wtRaidSpawn(G,${vl},rg2); wtRaidResolve(G,rv,rg2)`); ok(run(`wtOwnerOf(G,${vl})`) === 'bandit' && run('wtX().log[0].includes("caiu")'), 'vila sua cai aos bandidos, com texto');
+const tl = run('G.nodes.find(n=>wtDominable(G,n.id)&&wtOwnerOf(G,n.id)===null).id'); run(`wtAnnex(G,${tl},"player"); wtX().log=[]; var rt=wtRaidSpawn(G,${tl},rg2); wtRaidResolve(G,rt,rg2)`);
+ok(run(`wtOwnerOf(G,${tl})`) === 'bandit' && run('wtX().log[0].includes("dominaram")'), 'tile seu passa aos bandidos, com texto');
+ok(run(`wtMood(G,${vl})`) === 0 && run(`wtMood(G,${tl})`) === 0, 'vila e tile não mexem no humor');
+// cidade NPC: só chamas
+run(`P.coins=500; wtX().log=[]; var rn=wtRaidSpawn(G,${cidN},rg2); wtRaidResolve(G,rn,rg2)`);
+ok(run('P.coins') === 500 && run(`wtFireOn(${cidN})`) && run('wtX().log.length') === 0, 'cidade NPC: só chamas, sem perdas nem texto');
+// bando solto ao lado de vila/cidade vira raid
+run('wtX().actors=[]; wtX().seq=0; wtX().enc=null');
+const vz2 = run(`wgLandAdj(G,${cidN}).map(x=>x.to).filter(t=>G.nodes[t].tema!=="cidade"&&G.nodes[t].tema!=="vila"&&!G.nodes[t].mar&&!wtTollTile(G,t))`);
+if (vz2.length) { run(`wtX().actors=[{id:1,kind:"bandit",tile:${vz2[0]},str:9,stay:0}]; wtX().seq=1; wtNpcStep(G)`); ok(run('!!wtX().actors[0].raid') && run('wtX().actors[0].str') === 9, 'bando solto que chega a cidade vira raid com a força que tem'); }
+// fuga da Defesa: a raid vence na hora
+run('wtX().actors=[]; wtX().log=[]; tileSt(wtKey(H)).humor=0; P.coins=1000; var rf=wtRaidSpawn(G,H,rg2); rf.tile=H; rf.raid.st="siege"; rf.raid.left=2');
+run('var bF=batCreate("player",wtKey(H),{soldier:10},{},1); wtX().enc={actor:rf.id,bat:bF.id,tile:H,mover:"npc",layout:"defesa",n:30,pend:false}; wtX().turn="commander"; wtX().inTile=H');
+const fr = run('wtBattleEnd(G,false,2,3,true)'); ok(fr.fuga && run('wtX().actors.length') === 0 && run('wtMood(G,H)') === -1 && run('P.coins') < 1000, 'fugir da Defesa: a raid vence, humor -1, saque');
+// política e cancelamento
+run('wtX().actors=[]'); const pid = run('wtRaidPolicy(G,H)'); ok(pid > 0 && run('wtX().actors.length') === 1, 'a política cria a raid'); ok(run(`wtRaidCancel(${pid})`) && run('wtX().actors.length') === 0, 'pagar o tributo cancela a raid');
+// raids não contam no teto dos bandos soltos
+run('wtX().actors=[]; for(let i=0;i<RAID_BANDS_MAX;i++)wtX().actors.push({id:i+1,kind:"bandit",tile:H,str:8,stay:0,raid:{goal:H,st:"march"}})'); let n2 = 0; for (let i = 0; i < 200; i++) n2 += run('wtBanditsRespawn(G)').length;
+ok(n2 > 0, 'raids não ocupam o teto de bandos soltos');
+// sorteio calmo
+run('wtX().actors=[]; wtX().calm=true'); let roll = 0; for (let i = 0; i < 50; i++) if (run('wtRaidRoll(G)')) roll++; ok(roll === 0, 'cenário calmo não sorteia raid');
+run('wtX().calm=false'); roll = 0; for (let i = 0; i < 60; i++) { run('wtX().actors=[]'); if (run('wtRaidRoll(G)')) roll++ } ok(roll > 5 && roll < 40, 'sorteio de raid por rodada (~35%)', roll + '/60');
 console.log(falhas ? falhas + ' FALHA(S)' : 'todos OK'); process.exit(falhas ? 1 : 0);

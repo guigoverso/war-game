@@ -68,7 +68,8 @@ function migrateSave(d){
   if(d.v<29){if(d.wt&&d.wt.born===undefined)d.wt.born=(d.bat&&d.bat.seq)||0;d.v=29}   // v29 (etapa 8.2): wt.born = batalhões do jogador já criados (o primeiro do jogo é grátis); save antigo com batalhões conta como já criado
   if(d.v<30){d.v=30}   // v30 (etapa 8.4): state.tiles[chave].cidade (ficha econômica e nível da cidade de cada tile) e state.rd.shared.gain (últimos ganhos do armazém); ausentes = padrão. O cofre antigo vira saldo no mundo novo (shOf)
   if(d.v<31){d.v=31}   // v31 (etapa 8.5): state.tiles[chave].poi (donos e estado dos POIs de cada tile) e state.wt.tow/dung (usos da torre e dungeons achadas); ausentes = padrão
-  // if(d.v<32){ ...ajustes...; d.v=32 }
+  if(d.v<32){d.v=32}   // v32 (etapa 8.7, raids): state.wt.calm e actors[].raid (raid em marcha ou sitiando) e state.tiles[chave].humor/fogo (humor da cidade e chamas do saque); ausentes = padrão (0, sem chamas, sem raid)
+  // if(d.v<33){ ...ajustes...; d.v=33 }
   return d;
 }
 

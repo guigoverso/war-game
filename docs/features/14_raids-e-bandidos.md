@@ -72,7 +72,7 @@ Os bandidos viram uma ameaça viva no mapa mundi: andam, atacam caravanas, vilas
 | # | Tarefa | Depende de | Sessão | Paralela com | Tamanho | Briefing | Estado |
 |---|---|---|---|---|---|---|---|
 | T1 | Bandos soltos e tiles dominados | - | nova | - | M | `docs/briefs/14_raids-e-bandidos/T1-bandos-e-tiles-dominados.md` | testada |
-| T2 | Raids, saque, humor e aviso | T1 | nova | - | G | `docs/briefs/14_raids-e-bandidos/T2-raids-saque-humor-aviso.md` | pendente |
+| T2 | Raids, saque, humor e aviso | T1 | nova | - | G | `docs/briefs/14_raids-e-bandidos/T2-raids-saque-humor-aviso.md` | testada |
 | T3 | Limpar o tile, POI de saída e cenários | T1, T2 | nova | - | M | `docs/briefs/14_raids-e-bandidos/T3-limpar-tile-e-cenarios.md` | pendente |
 
 Sessão: **nova** (contexto limpo) ou **mesma** (passo curto). Estado: pendente | em andamento | feita | testada.

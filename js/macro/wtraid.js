@@ -58,9 +58,150 @@ function wtRespawnTiles(G, owned) {
 function wtBanditsRespawn(G) {
   const w = wtX(), rg = wtRng(G), out = [];
   for (const [owned, p] of [[false, RAID_RESPAWN_NEUTRAL], [true, RAID_RESPAWN_OWNED]]) {
-    if (w.actors.filter(a => a.kind === 'bandit').length >= RAID_BANDS_MAX || !rg.chance(p)) continue;
+    if (w.actors.filter(a => a.kind === 'bandit' && !a.raid).length >= RAID_BANDS_MAX || !rg.chance(p)) continue;
     const opt = wtRespawnTiles(G, owned); if (!opt.length) continue;
     const id = rg.pick(opt); w.actors.push({ id: ++w.seq, kind: 'bandit', tile: id, str: rg.int(WT.str[0], WT.str[1]), stay: 0 }); out.push(id);
   }
   return out;
+}
+
+// ---------- Raids (etapa 8.7, T2; feature 14, regras 5 a 10 e 12) ----------
+// A raid é um bando (ator 'bandit') com `raid: {goal, st:'march'|'siege', left, warn, def}`: marcha um tile por ação até o alvo (cidade, vila ou tile), fica RAID_STAY ações
+// (`a.stay` espelha o que falta: com ele > 0 o jogador que chega faz o Ataque) e então saqueia (cidade sua) ou toma (vila e tile seus). Cidade/vila de NPC só pega fogo.
+// Nasce de um bando solto que chega ao lado de cidade/vila (força que tem), da política, do sorteio do fim da rodada ou do modo criativo. Números: RAID_* (raid-modifiers.js).
+
+// O alvo é algo do jogador (cidade, vila ou tile dele)? Só então há perdas e aviso.
+const wtRaidMine = (G, id) => wtOwnerOf(G, id) === 'player';
+// Alvos possíveis de uma raid: cidade e vila de terra (de qualquer dono, menos dos bandidos) e tile do jogador.
+const wtRaidGoalOk = (G, id) => { const n = G.nodes[id]; return !!n && !n.mar && !n.ponteNode && wtOwnerOf(G, id) !== 'bandit' && (n.tema === 'cidade' || n.tema === 'vila' || wtRaidMine(G, id)) };
+// Próximo tile do caminho por terra de `from` até `goal` (cidade e vila só como destino); -1 se já está lá ou não há caminho.
+function wtRaidNext(G, from, goal) {
+  if (from === goal) return -1;
+  const prev = new Map([[from, -1]]); let fr = [from];
+  while (fr.length) {
+    const nx = [];
+    for (const u of fr) for (const x of wgLandAdj(G, u)) {
+      if (prev.has(x.to)) continue; const m = G.nodes[x.to]; if (m.mar) continue;
+      prev.set(x.to, u); if (x.to === goal) { let v = goal; while (prev.get(v) !== from) v = prev.get(v); return v }
+      if (m.tema !== 'cidade' && m.tema !== 'vila') nx.push(x.to);
+    }
+    fr = nx;
+  }
+  return -1;
+}
+// Tiles de terra a exatamente `d` saltos do alvo (sem cidade nem vila no caminho); se não há, o mais longe que existe até d.
+function wtRaidRing(G, goal, d) {
+  const dist = new Map([[goal, 0]]); let fr = [goal], best = [];
+  for (let k = 1; k <= d && fr.length; k++) {
+    const nx = [];
+    for (const u of fr) for (const x of wgLandAdj(G, u)) {
+      if (dist.has(x.to)) continue; const m = G.nodes[x.to]; if (m.mar) continue;
+      dist.set(x.to, k); if (m.tema !== 'cidade' && m.tema !== 'vila') nx.push(x.to);
+    }
+    fr = nx; if (nx.length) best = nx;
+  }
+  return best;
+}
+// Cria uma raid contra `goal`: nasce a RAID_ARRIVE saltos do alvo (chega em tantas ações) com RAID_SIZE bandidos (opts.str troca). Devolve o ator ou null (sem alvo ou sem lugar).
+function wtRaidSpawn(G, goal, rg, opts) {
+  opts = opts || {}; if (!wtRaidGoalOk(G, goal)) return null;
+  const ring = wtRaidRing(G, goal, rg.int(RAID_ARRIVE[0], RAID_ARRIVE[1])); if (!ring.length) return null;
+  const w = wtX(), a = { id: ++w.seq, kind: 'bandit', tile: rg.pick(ring), str: opts.str || rg.int(RAID_SIZE[0], RAID_SIZE[1]), stay: 0, raid: { goal, st: 'march', left: 0, warn: 0, def: false } };
+  w.actors.push(a); return a;
+}
+// A raid chegou ao alvo: passa a sitiar (fica RAID_STAY ações) e, se o alvo é seu, o aviso único sai (warn 1; a interface mostra e põe 2).
+function wtRaidArrive(G, a, rg) {
+  const r = a.raid; r.st = 'siege'; r.left = a.stay = rg.int(RAID_STAY[0], RAID_STAY[1]);
+  if (wtRaidMine(G, r.goal)) r.warn = 1;
+}
+// Um passo da raid em marcha (chamado por wtNpcStep). Devolve true se houve encontro com batalhão seu (o do alvo é Defesa; fora dele, Choque).
+function wtRaidAct(G, a, rg, mine) {
+  const w = wtX(), r = a.raid;
+  if (r.st !== 'march') return false;
+  if (a.tile === r.goal) { wtRaidArrive(G, a, rg); return false }
+  const nx = wtRaidNext(G, a.tile, r.goal);
+  if (nx < 0) { delete a.raid; return false }   // sem caminho: vira bando solto
+  wtMoveLog.push({ id: a.id, from: a.tile, to: nx, e: wgEdgeOf(G, a.tile, nx).id }); a.tile = nx;
+  const bat = mine.find(b => wtNode(b.tile) === nx);
+  if (bat && !w.enc) { if (nx === r.goal) r.def = true; wtSetEnc(G, a, bat, 'npc'); return true }
+  if (nx === r.goal) wtRaidArrive(G, a, rg);
+  return false;
+}
+// Contagem do sítio (início de cada passo dos NPCs): a raid parada no alvo gasta uma ação; ao zerar, conclui. Espera quem tem batalhão seu no tile, o encontro pendente
+// ou o comandante dentro dele (a luta vem antes).
+function wtRaidTick(G, rg) {
+  const w = wtX();
+  for (const a of w.actors.slice()) {
+    const r = a.raid; if (!r || r.st !== 'siege' || !w.actors.includes(a)) continue;
+    if ((w.enc && a.id === w.enc.actor) || w.inTile === a.tile || batAt(wtKey(a.tile)).some(b => b.dono === 'player')) continue;
+    if (--r.left > 0) { a.stay = r.left; continue }
+    wtRaidResolve(G, a, rg);
+  }
+}
+// Conclui a raid (o ator some). Cidade sua: perde RAID_LOSS do ouro (só se > 0) e dos recursos do armazém, o humor cai (RAID_MOOD: def se um batalhão seu tentou
+// defender, sem se não) e ela fica RAID_BURN_ROUNDS rodadas em chamas; vila e tile seus passam aos bandidos; cidade/vila de NPC só pega fogo. Devolve {kind, gold, items, mood}.
+function wtRaidResolve(G, a, rg) {
+  const w = wtX(), r = a.raid, id = r.goal, n = G.nodes[id], out = { kind: 'nada', gold: 0, items: 0, mood: 0 };
+  const i = w.actors.indexOf(a); if (i >= 0) w.actors.splice(i, 1);
+  const mine = wtRaidMine(G, id), nome = wtName(G, id);
+  if (n.tema === 'cidade' || n.home) {
+    wtFireSet(id); out.kind = 'cidade';
+    if (mine) {
+      const f = () => RAID_LOSS[0] + (RAID_LOSS[1] - RAID_LOSS[0]) * rg.next(), gold = Ledger.get('gold');
+      if (gold > 0) { out.gold = Math.floor(gold * f()); if (out.gold) Ledger.add('gold', -out.gold) }
+      out.items = wtRaidStoreLoss(f());
+      out.mood = wtMoodShift(G, id, r.def ? RAID_MOOD.def : RAID_MOOD.sem); wtLog(txtRaidSacked(nome));
+    }
+  } else if (mine) {
+    wtAnnex(G, id, 'bandit'); out.kind = n.tema === 'vila' ? 'vila' : 'tile';
+    wtLog(n.tema === 'vila' ? txtRaidVilaFell(nome) : txtRaidTileTaken(nome));
+  } else if (n.tema === 'vila') { wtFireSet(id); out.kind = 'vila' }
+  return out;
+}
+// Tira a fração `f` de cada pilha do armazém único (STATE.rd.shared.store). Devolve quantas unidades sumiram.
+function wtRaidStoreLoss(f) {
+  const sh = STATE.rd && STATE.rd.shared; let lost = 0; if (!sh || !Array.isArray(sh.store)) return 0;
+  for (let i = 0; i < sh.store.length; i++) {
+    const s = sh.store[i]; if (!s) continue;
+    const l = Math.floor(s.n * f); s.n -= l; lost += l; if (s.n <= 0) sh.store[i] = null;
+  }
+  return lost;
+}
+// ---- chamas (visual do mapa mundi; só a rodada conta) ----
+const wtFireOn = id => { const s = tileStatesAll()[wtKey(id)]; return !!s && s.fogo > 0 };
+const wtFireSet = id => { tileSt(wtKey(id)).fogo = RAID_BURN_ROUNDS };
+// Fim de cada rodada: as chamas baixam uma rodada.
+function wtFireTick() { const T = tileStatesAll(); for (const k in T) if (T[k].fogo > 0) T[k].fogo-- }
+// Cidades e vilas em chamas agora (ids), para o mapa mundi.
+const wtFireList = G => G.nodes.filter(n => wtFireOn(n.id)).map(n => n.id);
+
+// ---- avisos ----
+// Raids com o aviso único a mostrar (warn 1): [{id, tile}]. A interface mostra o aviso e põe warn 2 (nunca repete na mesma raid).
+const wtRaidAlerts = () => wtX().actors.filter(a => a.raid && a.raid.warn === 1).map(a => ({ id: a.id, tile: a.raid.goal }));
+// Raids vivas no mapa (ícone de batalha no tile em sítio).
+const wtRaidSieges = () => wtX().actors.filter(a => a.raid && a.raid.st === 'siege').map(a => a.tile);
+
+// ---- origens ----
+// Política de raid (B): cria a raid contra o tile `goal` (a cidade que a política mira). Devolve o id do ator ou 0.
+function wtRaidPolicy(G, goal) { const a = wtRaidSpawn(G, goal, wtRng(G)); return a ? a.id : 0 }
+// Política: pagar o tributo cancela a raid (o ator some).
+function wtRaidCancel(id) { const w = wtX(), i = w.actors.findIndex(a => a.id === id && a.raid); if (i >= 0) w.actors.splice(i, 1); return i >= 0 }
+// Sorteio do fim da rodada: com chance RAID_CHANCE_ROUND nasce uma raid contra uma cidade, vila ou tile seu (em silêncio; o aviso vem na chegada). Cenários calmos não sorteiam.
+function wtRaidRoll(G) {
+  const w = wtX(); if (w.calm || STATE.round < 1) return null;
+  const rg = wtRng(G); if (!rg.chance(RAID_CHANCE_ROUND)) return null;
+  const opt = wtOwnedIds(G, 'player').filter(id => wtRaidGoalOk(G, id)); if (!opt.length) return null;
+  return wtRaidSpawn(G, rg.pick(opt), rg);
+}
+// Efeito do fim de um encontro com uma raid (chamado por wtBattleEnd): vencer a Defesa da cidade sua dá +1 de humor; perder (ou lutar sem vencer) marca a defesa
+// e a raid segue o sítio. `venceu` false com a raid no alvo: ela passa a sitiar se ainda marchava.
+function wtRaidAfterFight(G, e, a, venceu) {
+  const r = a && a.raid; if (!r) return;
+  if (venceu) { if (e.layout === 'defesa' && wtRaidMine(G, r.goal) && G.nodes[r.goal].tema === 'cidade') wtMoodShift(G, r.goal, RAID_MOOD.vence); return }
+  if (e.tile === r.goal) { r.def = true; if (r.st === 'march') wtRaidArrive(G, a, wtRng(G)) }
+}
+// Fuga da Defesa (sair do raio): a raid vence na hora, perdem-se só os soldados já mortos; sai o saque com humor de defesa tentada. Devolve o resultado do saque ou null.
+function wtRaidFlee(G, e) {
+  const a = wtX().actors.find(x => x.id === e.actor); if (!a || !a.raid) return null;
+  a.raid.def = true; return wtRaidResolve(G, a, wtRng(G));
 }
