@@ -32,8 +32,8 @@ function wm3TurnActors() {
   const B = WM.built, w = wtX(), sc = B.scene; if (wm3TurnState.grp) sc.remove(wm3TurnState.grp);
   const g = new THREE.Group(), by = {}; wm3TurnState.mesh = {};
   const add = (tile, pri, mk, id) => (by[tile] || (by[tile] = [])).push({ pri, mk, id });
-  for (const a of w.actors) add(a.tile, a.kind === 'bandit' ? 2 : 3, () => a.kind === 'bandit' ? wm3Figure(wm3TurnColor('bandit')) : wm3Cart(a.own === 'player' ? wm3TurnColor('player') : wm3FlagColor(B.G.nodes[a.route[0]])), a.id);
-  for (const b of batList()) if (b.id !== w.act) add(wtNode(b.tile), b.dono === 'player' ? 1 : 2, () => wm3Figure(wm3TurnColor(b.dono)), 0);
+  for (const a of w.actors) add(a.tile, a.kind === 'bandit' ? 2 : 3, () => a.kind === 'bandit' ? wm3Figure(wm3TurnColor('bandit'), true) : wm3Cart(a.own === 'player' ? wm3TurnColor('player') : wm3FlagColor(B.G.nodes[a.route[0]])), a.id);
+  for (const b of batList()) if (b.id !== w.act) add(wtNode(b.tile), b.dono === 'player' ? 1 : 2, () => wm3Figure(wm3TurnColor(b.dono), b.dono === 'bandit'), 0);
   for (const t of Object.keys(by)) {
     const L = by[t].sort((x, y) => x.pri - y.pri), tok = WM.at === +t && wtActive() ? 1 : 0;
     L.forEach((e, i) => {
@@ -254,12 +254,13 @@ function wm3LeadAct(a) {
 // Atalho criativo (8.4): anexa ou desanexa o tile selecionado do jogador (modo criativo, jogo do mundo novo). O botão aparece na caixa de Ações e na do Líder.
 function wm3AnnexBtn(G2, sel) {
   if (!G.creative || !wm3RoundOn() || sel < 0 || G2.nodes[sel].mar || G2.nodes[sel].home) return '';
-  return '<button data-a="' + (wtOwnerOf(G2, sel) === 'player' ? 'detach' : 'annex') + '">' + (wtOwnerOf(G2, sel) === 'player' ? TXT_WT_DETACH : TXT_WT_ANNEX) + '</button>';
+  const dom = wtDominable(G2, sel) && wtOwnerOf(G2, sel) !== 'bandit' ? '<button data-a="banddom">' + TXT_RAID_DOMINATE + '</button>' : '';   // etapa 8.7
+  return '<button data-a="' + (wtOwnerOf(G2, sel) === 'player' ? 'detach' : 'annex') + '">' + (wtOwnerOf(G2, sel) === 'player' ? TXT_WT_DETACH : TXT_WT_ANNEX) + '</button>' + dom;
 }
 // Anexa/desanexa o tile selecionado e refaz o mapa mundi para as bandeiras mudarem. O mapa local carregado segue como está até a próxima entrada.
-function wm3Annex(on) {
+function wm3Annex(on, bandidos) {
   const G2 = WM.built.G, id = WM.sel; if (id < 0) return;
-  if (on) wtAnnex(G2, id); else wtDetach(G2, id);
+  if (bandidos) wtDominate(G2, id); else if (on) wtAnnex(G2, id); else wtDetach(G2, id);
   WM.key = null; wm3Close(); wm3Open(); wm3Select(id);
 }
 // Ações do turno (caixa de Ações e menus): enter (entrar no tile), leave, auto, skip (pula uma ação), end (encerra o turno). Recusas ficam em silêncio
@@ -268,7 +269,7 @@ function wm3TurnClick(a) {
   const G2 = WM.built.G; if (WM.walk || WM.seq) return;
   if (a === 'lcreate' || (a && a.startsWith('ldon:'))) { wm3LeadAct(a); return }
   if (a && /^cv(start|no|go|del:)/.test(a)) { wm3CaravanAct(a); return }
-  if (a === 'annex' || a === 'detach') { wm3Annex(a === 'annex'); return }
+  if (a === 'annex' || a === 'detach' || a === 'banddom') { wm3Annex(a === 'annex', a === 'banddom'); return }
   if (a === 'enter') { wm3EnterTile(); return }
   else if (a === 'fight') { wm3Fight(); return }
   else if (a === 'encpay') { wtEncPay(G2); wm3TurnSync(); return }

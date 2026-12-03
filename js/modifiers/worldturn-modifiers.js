@@ -37,7 +37,8 @@ const WT = {
   // Kit do comandante novo (batalhão grátis ou criado no turno do Líder): munição da pistola e curas, na bolsa do batalhão (b.mun). Padrão: 30 e 2
   kit: { pistol: 30, heal: 2 },
   // Atores do mundo: bandidos soltos e caravanas. count = quantos nascem na rodada 0; str = [mín, máx] de soldados do bandido; sight = alcance de visão do
-  // bandido em saltos de aresta; roam = chance de o bandido solto andar a cada passo. Padrão: bandidos 3, caravanas 3, força 6 a 14, visão 2, 0.5
+  // bandido em saltos de aresta; roam = chance de o bandido solto andar a cada passo QUANDO NÃO HÁ alvo (com alvo, wtraid.js, ele anda sempre).
+  // `bandits` vale só para os bandos que ANDAM no começo (os tiles dominados são RAID_START_FRAC). Padrão: bandidos 3, caravanas 3, força 6 a 14, visão 2, 0.5
   bandits: 3, caravans: 3, str: [6, 14], sight: 2, roam: 0.5,
   // Força de uma caravana (guardas), usada quando bandido a alcança no caminho. Padrão: 3
   caravanStr: 3,

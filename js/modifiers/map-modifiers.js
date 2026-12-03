@@ -287,8 +287,8 @@ const WORLD3D = { unit: 16, cell: 16, vScale: 0.25, terrace: 4, smooth: 4, baseY
   clouds: 26, cloudY: [26, 42], cloudSpeed: 1.2, ships: 8, shipScale: 1.5, shipSpeed: 3,
   // TAMANHO DO BATALHÃO do jogador no mapa (escala do boneco com a bandeira; 1 = um humano normal, ~1,95 de altura). Mude e recarregue a página. Padrão: 3.2
   heroScale: 5,
-  // Cor do bando de bandidos no mapa (o boneco é o mesmo do batalhão; o das facções usa a cor da facção). Padrão: 0x8a1c1c
-  banditColor: 0x8a1c1c,
+  // Cor dos bandidos no mapa mundi (bandeira do tile, nome e bandeirinha do bando): um preto-azulado que nenhuma das 10 cores de facção (FAC_COLORS) usa. Padrão: 0x2e2e3a
+  banditColor: 0x2e2e3a,
   // MONTANHAS do mapa mundi 3D (relevo de voxels sobre as terras altas, com cristas e neve). shapes = formatos sorteados por monte (pico, domo arredondado, cume = 3 picos em fila,
   // mesa de topo plano, ladeira = um lado íngreme e o outro em declive; repita um nome para ele sair mais, tire para não sair). minElev = altura mínima do terreno acima do mar
   // (blocos do campo) para nascer um monte; spacing = distância entre montes (colunas); base e perElev = altura (colunas) base e extra por bloco de elevação; jitter = sorteio extra de

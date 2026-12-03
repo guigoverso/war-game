@@ -61,11 +61,12 @@ function wtPath(G, from, to, noSea) {
 
 // ---- começo do mundo ----
 // Cria os atores (bandidos longe da capital, caravanas entre cidades pela estrada). Só na primeira vez.
-function wtInit(G) {
+function wtInit(G, semDominio) {
   const w = wtX(); if (w.init) return;
   const rg = wtRng(G), land = G.nodes.filter(n => !n.mar && !n.ponteNode && n.tema !== 'cidade' && n.tema !== 'vila');
   const home = G.inicio ? G.inicio.id : (G.nodes.find(n => !n.mar) || G.nodes[0]).id, hop = wgHops(G, [home]);
   const far = rg.shuffle(land.filter(n => hop[n.id] >= 3 && hop[n.id] < Infinity));
+  if (!semDominio) wtBanditsDominate(G, rg);   // (cenários controlados passam semDominio) a maioria dos tiles livres com prédio principal começa dos bandidos (macro/wtraid.js)
   for (const n of far.slice(0, WT.bandits)) w.actors.push({ id: ++w.seq, kind: 'bandit', tile: n.id, str: rg.int(WT.str[0], WT.str[1]), stay: 0 });
   const C = G.nodes.filter(n => n.tema === 'cidade' && !wtMine(G, n.id));   // caravanas NPC (decoração até a 8.10): de cidades que não são suas, por estrada; a sua você cria no turno do Líder
   for (let i = 0; i < C.length && w.actors.filter(a => a.kind === 'caravan').length < WT.caravans; i++) {
@@ -160,7 +161,9 @@ function wtNpcStep(G) {
     if (seen !== null) next = seen;
     else {
       const tg = wtBanditTarget(G, a.tile, rg);   // tile de pedágio vizinho que ainda não é deles
+      const bt = tg >= 0 ? null : wtBandTarget(G, a.tile, rg);   // alvo mais perto: caravana, vila, cidade (macro/wtraid.js)
       if (tg >= 0) next = tg;
+      else if (bt) next = bt.next;
       else if (rg.chance(WT.roam)) {
         const opt = wgLandAdj(G, a.tile).map(x => x.to).filter(t => { const m = G.nodes[t]; return !m.mar && m.tema !== 'cidade' && m.tema !== 'vila' });
         if (opt.length) next = rg.pick(opt);
@@ -351,7 +354,7 @@ function wtEnd(G, keep) {
     wtMoveLog = []; const enc = wtNpcStep(G); steps.push({ npc: wtMoveLog });
     if (enc) { w.idle = n - i - 1; return { ok: false, why: 'encontro', enc: w.enc, steps } }
   }
-  siegeEndTurn(); w.turn = 'leader'; if (!keep) wtFlush();
+  wtBanditsRespawn(G); siegeEndTurn(); w.turn = 'leader'; if (!keep) wtFlush();
   return { ok: true, steps };
 }
 // Passa o diário do turno ao relatório da rodada (rdNow, sem toast) e esvazia. Devolve as linhas.

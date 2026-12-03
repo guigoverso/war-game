@@ -476,14 +476,17 @@ function wm3OwnerIdx(n) {
   const list = FAC_COLORS.map((_, i) => i).filter(i => i !== pc);
   return list[(n.id * 5) % list.length];   // cidades NPC: cor provisória até as facções NPC agirem no mapa (8.10)
 }
-const wm3FlagColor = n => FAC_COLORS[Math.max(0, wm3OwnerIdx(n))].c;
+// Tile dominado por bandidos (etapa 8.7): a bandeira usa a cor deles.
+const wm3IsBandit = n => typeof STATE !== 'undefined' && tileOwner(wtKey(n.id), null) === 'bandit';
+const wm3FlagColor = n => wm3IsBandit(n) ? WORLD3D.banditColor : FAC_COLORS[Math.max(0, wm3OwnerIdx(n))].c;
 // Nome da facção dona (a do jogador tem o nome que ele deu; as outras, por enquanto, só a cor) ou null se neutro.
 function wm3OwnerName(n) {
+  if (wm3IsBandit(n)) return TXT_WT_BANDITS;
   const i = wm3OwnerIdx(n); if (i < 0) return null;
   return n.home ? ((typeof STATE !== 'undefined' && STATE.fac && STATE.fac.name) || TXT_WM3_YOURS) : txtWm3FacName(FAC_COLORS[i].n);
 }
 // Dono do tile (cor de facção, número) ou null se neutro. PROVISÓRIO: o grafo ainda não tem donos; só as cidades têm (a inicial é do jogador).
-const wm3Owner = n => (wm3OwnerIdx(n) < 0 ? null : wm3FlagColor(n));
+const wm3Owner = n => (wm3IsBandit(n) ? WORLD3D.banditColor : wm3OwnerIdx(n) < 0 ? null : wm3FlagColor(n));
 function wmHouse(g, x, z, w, d, h, rg) {
   wmBox(g, x, 0, z, w, h, d, WM_WALLS[rg.int(0, 2)]); wmBox(g, x, h, z, w + 0.4, 0.55, d + 0.4, WM_ROOF[rg.int(0, 2)]);
 }
@@ -640,8 +643,10 @@ function wm3Build(F, G) {
 
 // ---------- herói ----------
 // Boneco de batalhão (o mesmo para o jogador, as facções e os bandidos; muda só a cor): soldado com capacete e bandeira. Devolve {g, h, pick}.
-function wm3Figure(col) {
-  const h = buildHuman({ skin: 0xe3b48e, shirt: col, pants: 0x3b3f55, hair: 0x3a2a1c, hairStyle: 'helmet', hat: 0x8a9ab0, scale: 1 }), g = new THREE.Group();
+// bandido = true: o visual do bandido do jogo (soldado de acampamento, buildEnemyModel em local/entities.js: bandana, camisa marrom, arma), com a bandeirinha na cor dos bandidos.
+function wm3Figure(col, bandido) {
+  const h = bandido ? buildHuman({ skin: SKINS[0], shirt: 0x6b4a2a, sleeve: 0x4a3a2a, pants: 0x3a2f24, hairStyle: 'bandana', hat: 0xb02a2a, hair: 0x2a1a10, beard: 0x2a1a10, gun: { len: 0.7 } })
+    : buildHuman({ skin: 0xe3b48e, shirt: col, pants: 0x3b3f55, hair: 0x3a2a1c, hairStyle: 'helmet', hat: 0x8a9ab0, scale: 1 }), g = new THREE.Group();
   wmBox(g, 1.1, 0, 0.12, 0.06, 2.8, 0.06, 0x4a3a2a); wmBox(g, 1.55, 2, 0.12, 0.9, 0.6, 0.05, col);   // bandeira do batalhão
   const hp = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 2.4, 10), new THREE.MeshBasicMaterial({ visible: false }));   // área de clique do batalhão
   hp.position.y = 1.2; g.add(hp);

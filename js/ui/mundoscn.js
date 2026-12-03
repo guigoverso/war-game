@@ -33,6 +33,8 @@ const MUNDO_SCN = [
   { id: 'ponte-bandidos', t: 'Ponte tomada por bandidos (500)', d: 'Bandidos seguram a ponte: o encontro oferece lutar ou pagar ◉500 e passar.', q: 'sitio=ponte&ped=bandido&bando=1&ouro=1000' },
   { id: 'fortaleza-neutra', t: 'Fortaleza neutra (pedágio 100)', d: 'Mesmo pedágio, no tile de fortaleza. Encerre ações várias vezes: bandidos soltos podem tomar a passagem (diário do turno).', q: 'sitio=fortaleza&ped=neutro&ouro=1000' },
   { id: 'torre', t: 'Torre de vigia nova', d: 'Dentro do tile, ao lado de uma torre sua. [E] na base ou no binóculo: 3 usos por rodada, 50% de falha; a dungeon achada aparece como cristal roxo no mapa mundi (J) só nesta rodada.', q: 'poi=tower&dono=player' },
+  { id: 'bandidos-inicio', t: 'Bandidos: começo do mundo', d: 'Partida normal da semente 11: a maioria dos tiles com prédio principal e sem dono é dos bandidos (cor deles no mapa mundi, J); passagem fica sem dono e poucos bandos andam. Encerre ações e veja-os indo atrás de caravana, vila e cidade.', q: 'bandidos=inicio' },
+  { id: 'bandidos-dominar', t: 'Bandidos dominam o tile (teste)', d: 'Uma fazenda dos bandidos ao lado do batalhão. No modo criativo, clique no tile neutro e use "Bandidos dominam o tile" para fazer o mesmo em outro.', q: 'sitio=fazenda&ped=bandido&ouro=1000' },
   { id: 'bau-fazenda', t: 'Baú de recompensa (fazenda de bandidos)', d: 'Fazenda com guarnição de bandidos e o baú trancado. Limpe os bandidos: o POI vira seu na hora e o baú abre (comida).', q: 'poi=farm&dono=bandit' },
   { id: 'bau-torre', t: 'Baú de recompensa (torre de bandidos)', d: 'Torre dominada por bandidos; o baú guarda munição. Se os bandidos a retomarem, o baú enche de novo.', q: 'poi=tower&dono=bandit' },
   { id: 'santuario', t: 'Santuário: dízimo no altar', d: 'Santuário seu e vida pela metade: [E] no altar cura uma parte pelo dízimo (sem buffs nem debuffs no preço).', q: 'poi=sanctuary&dono=player&vida=40' },
@@ -78,7 +80,7 @@ function mundoScnSite(q) {
   G.introBook = false; STATE.phase = 'commander'; STATE.round = 1; STATE.rd.lvl = 3; STATE.rd.actions = maxActions();
   if (q.has('ouro')) P.coins = +q.get('ouro');
   if (q.has('vida')) P.hp = +q.get('vida');
-  wtInit(G2); w.actors = []; w.turn = 'leader'; wtCommanderBegin(G2);
+  wtInit(G2, true); w.actors = []; w.turn = 'leader'; wtCommanderBegin(G2);
   const b = wtEnsureBat(G2); BAT.kinds.forEach((kd, i) => batGain(b, kd, i === 0 ? 10 : 0));
   if (q.has('sitio')) {
     const H = G2.nodes[home], t = G2.nodes.filter(n => n.tema === q.get('sitio') && !n.mar).sort((x, y) => Math.hypot(x.x - H.x, x.z - H.z) - Math.hypot(y.x - H.x, y.z - H.z))[0];
@@ -105,11 +107,15 @@ function mundoScenario() {
   const q = new URLSearchParams(location.search); if (!mapMundoOn()) return false;
   if (mundoScnSite(q) || mundoScnEcon(q)) return true;   // site primeiro: os dois aceitam ouro=
   if (q.get('mortal') === '1') setGod(false);   // vale também depois de recarregar o tile (o criativo religa o modo deus a cada partida)
+  if (q.get('bandidos') === 'inicio' && !wtX().init) {   // 8.7: partida normal (tiles dominados e bandos soltos), já no turno do Comandante com o mapa mundi
+    G.introBook = false; STATE.phase = 'commander'; STATE.round = 1; STATE.rd.lvl = 3; STATE.rd.actions = maxActions();
+    const G3 = wtGraph(); wtInit(G3); wtX().turn = 'leader'; wtCommanderBegin(G3); return true;
+  }
   const kind = q.get('enc') || (q.get('explorar') ? 'explorar' : ''); mundoScnDie(+q.get('morrer') || 0);
   if (!kind || wtX().init) return false;
   const G2 = wtGraph(), n = q.has('soldados') ? +q.get('soldados') : 10, n2 = +q.get('soldados2') || 0, foe = q.has('inim') ? +q.get('inim') : 14;
   G.introBook = false; STATE.phase = 'commander'; STATE.round = 1; STATE.rd.lvl = 3; STATE.rd.actions = maxActions();
-  wtInit(G2); wtX().actors = []; wtX().turn = 'leader'; wtCommanderBegin(G2);   // sem bandos soltos nem caravanas: só o do cenário
+  wtInit(G2, true); wtX().actors = []; wtX().turn = 'leader'; wtCommanderBegin(G2);   // sem bandos soltos nem caravanas: só o do cenário
   const b = wtEnsureBat(G2), home = G2.inicio.id, w = wtX();
   const fill = (bt, k) => { const mix = q.get('mix') === '1' ? [0.6, 0.15, 0.1, 0.15] : [1, 0, 0, 0]; let left = k;
     BAT.kinds.forEach((kd, i) => { const c = i === BAT.kinds.length - 1 ? left : Math.round(k * mix[i]); left -= batGain(bt, kd, c) }) };
@@ -157,7 +163,7 @@ function mundoScnEcon(q) {
   const sh = shOf(), arm = q.get('armazem');
   if (arm === 'cheio') for (let i = 0; i < WH_SLOTS; i++) sh.store[i] = { id: 'tora', n: TILE_ECON.storeStack };
   else if (arm) for (const [id, n] of [['tora', 30], ['minerio', 20], ['carne', 25], ['couro', 10]]) storeAddTo(sh, id, n);
-  wtInit(G2); wtX().actors = []; wtX().turn = 'leader'; wtCommanderBegin(G2); const b = wtEnsureBat(G2);
+  wtInit(G2, true); wtX().actors = []; wtX().turn = 'leader'; wtCommanderBegin(G2); const b = wtEnsureBat(G2);
   if (q.has('caravana')) mundoScnCaravan(G2, q.get('caravana'), home, dist, b);
   return true;
 }
