@@ -64,7 +64,7 @@ No mundo novo, as missões passam a funcionar sobre tiles: o jogador pega missõ
 
 | # | Tarefa | Depende de | Sessão | Paralela com | Tamanho | Briefing | Estado |
 |---|---|---|---|---|---|---|---|
-| T1 | Regra e estado: quadro por tile, prazo, destino em tile, escolha do tile alvo, `SAVE_VERSION` 33, teste em Node | - | nova: só precisa do repositório e dos docs, e mexe no estado salvo | nenhuma (T2 e T3 usam o que T1 cria) | M | `docs/briefs/15_missoes-no-mundo-de-tiles/T1-regra-e-estado.md` | pendente |
+| T1 | Regra e estado: quadro por tile, prazo, destino em tile, escolha do tile alvo, `SAVE_VERSION` 33, teste em Node | - | nova: só precisa do repositório e dos docs, e mexe no estado salvo | nenhuma (T2 e T3 usam o que T1 cria) | M | `docs/briefs/15_missoes-no-mundo-de-tiles/T1-regra-e-estado.md` | testada |
 | T2 | Prefeitura e entrega: quadro de cidade e vila por tile, aceitar, NPC que recebe (inclusive em tile de POI), entrega e recurso, prazo no livro, marca do tile alvo no mapa mundi, cenários | T1 | nova: tela e NPC são trabalho grande de ler `poi`/`city`/`book`; contexto limpo | nenhuma (T3 edita `missions.js` e `mundoscn.js` também) | G | `docs/briefs/15_missoes-no-mundo-de-tiles/T2-prefeitura-e-entrega.md` | pendente |
 | T3 | Matilha e limpar POI: ícone 3D da espécie no tile alvo, matilha aparece ao entrar, missão de limpar POI de bandidos (toma um se faltar), cenários | T1 (T2 recomendado antes) | nova: mexe no mapa mundi 3D e na batalha, assunto diferente da T2 | nenhuma | M | `docs/briefs/15_missoes-no-mundo-de-tiles/T3-matilha-e-limpar-poi.md` | pendente |
 

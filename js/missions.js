@@ -25,7 +25,8 @@ const msLevel=c=>cityLvl(c);   // nível da cidade (a capital também tem o seu,
 function msTitle(m){
   if(m.type==='camp')return 'Acabar com os '+m.gang;
   if(m.type==='hostage')return 'Resgatar um refém dos '+m.gang;
-  if(m.type==='delivery')return 'Entregar '+m.cargo+' em '+WORLD.cities[m.destId].name;
+  if(m.type==='clean')return txtMsCleanTitle(m.gang);
+  if(m.type==='delivery')return 'Entregar '+m.cargo+' em '+(m.destTile!==undefined?wtName(wtGraph(),m.destTile):WORLD.cities[m.destId].name);
   if(m.type==='pack')return 'Eliminar uma matilha de animais';
   if(m.type==='resource')return 'Entregar '+m.qty+' '+resIcon(m.res)+' '+resName(m.res).toLowerCase();
   return 'Entregar uma relíquia de dungeon';
@@ -37,6 +38,8 @@ function msText0(m){
   const c=WORLD.cities[m.cityId];
   if(m.type==='camp')return 'O bando dos '+m.gang+' assalta viajantes perto de '+c.name+'. Encontre o acampamento (marcado no mapa) e elimine todos os bandidos.';
   if(m.type==='hostage')return 'Os '+m.gang+' mantêm um refém numa jaula. Elimine os bandidos e abra a grade.';
+  if(m.type==='clean')return txtMsCleanText(m.gang);
+  if(m.type==='delivery'&&m.destTile!==undefined)return txtMsDeliveryTile(m.cargo,wtName(wtGraph(),m.destTile));
   if(m.type==='delivery')return 'Leve o pacote até a prefeitura de '+WORLD.cities[m.destId].name+' ('+m.dist+' m) e entregue com [E]. Bandidos podem emboscar você na estrada.';
   if(m.type==='pack')return 'Vá até o ponto marcado no mapa: uma matilha de animais selvagens vai aparecer. Elimine todos.';
   if(m.type==='resource')return 'Leve '+m.qty+' unidades de '+resName(m.res).toLowerCase()+' (da bolsa) à prefeitura de '+c.name+' e entregue com [E].';
@@ -68,10 +71,28 @@ function msGenCity(c){
   }
   return out;
 }
+// Mundo novo: o quadro é do tile carregado ('w'+nó); a missão leva destTile (nó do grafo) e due (última rodada em que vale). Cidade: nível x perLvl; vila: MS_VILA_MAX, sem entrega.
+const msTileOf=c=>mapMundoOn()&&WORLD.win&&typeof WORLD.win.node==='number'?WORLD.win.node:null;
+function msGenTile(c,node){
+  const G=wtGraph(),vila=G.nodes[node].tema==='vila',n=vila?MS_VILA_MAX:msLevel(c)*MS.perLvl,types=vila?MS_TYPES_VILA:MS_TYPES_CITY;
+  const rng=new RNG((WORLD.seed*91+node*37+STATE.round*131+7)>>>0),out=[];
+  for(let i=0;i<n;i++){
+    let type=rng.pick(types);const m=msBase('city',{type,cityId:c.id,tile:node,tier:rng.int(1,2),gang:rng.pick(GANGS),cargo:rng.pick(CARGO)});
+    let gold,dest=type==='delivery'?wtMsDest(G,node,rng):null;
+    if(type==='delivery'&&dest===null)m.type=type='clean';   // sem destino válido: vira limpar
+    if(type==='delivery'){
+      const hops=wgHops(G,[node])[dest];m.destTile=dest;m.dist=Math.round(hops*MS_TILE_METERS);m.due=STATE.round+wtMsDeadline(G,node,dest);gold=70+Math.round(m.dist*1.2)+rng.int(0,40);
+    }else{gold=110+m.tier*80+(c.rank||1)*10+rng.int(0,50);m.due=STATE.round+MS_DEADLINE_MIN}
+    const roll=rng.next(),item=rng.pick(MS_ITEMS),qty=rng.int(4,7)+m.tier;
+    m.reward=roll<0.5?{gold}:roll<0.8?{items:[[item,qty]]}:{gold:Math.round(gold*0.5),items:[[item,Math.ceil(qty/2)]]};
+    out.push(m);
+  }
+  return out;
+}
 function msBoard(c){
   if(prepOn()||c.rebel)return [];   // rodada 0: sem missões
-  const s=STATE.ms;let b=s.city[c.id];
-  if(!b||b.round!==STATE.round)b=s.city[c.id]={round:STATE.round,list:msGenCity(c)};   // renova só na rodada seguinte
+  const s=STATE.ms,node=msTileOf(c),key=node!==null?'w'+node:c.id;let b=s.city[key];
+  if(!b||b.round!==STATE.round)b=s.city[key]={round:STATE.round,list:node!==null?msGenTile(c,node):msGenCity(c)};   // renova só na rodada seguinte
   return b.list;
 }
 function msGenFac(f){
@@ -212,7 +233,11 @@ function questCampCleared(c){for(const m of STATE.ms.taken.slice())if(m.type==='
 function questHostageFreed(c){const m=STATE.ms.taken.find(x=>x.type==='hostage'&&x.campId===c.id);return m?m.id:0}   // o refém libertado conta para a missão (poi.js)
 function msRelicSold(){for(const m of STATE.ms.taken.filter(x=>x.type==='relic'))msFail(m,'Você vendeu a relíquia')}
 // fim da rodada: missões de facção não cumpridas falham (-1 de relação)
-function msRoundEnd(){for(const m of STATE.ms.taken.filter(x=>x.src==='fac'))msFail(m,'O prazo acabou')}
+// Missão de tile vencida some sem multa, com uma linha no relatório.
+function msRoundEnd(){
+  for(const m of STATE.ms.taken.filter(x=>x.src==='fac'))msFail(m,'O prazo acabou');
+  for(const m of STATE.ms.taken.filter(x=>wtMsExpired(x,STATE.round))){msDrop(m);msLine(txtMsExpired(msTitle(m)))}
+}
 Hooks.on('round',msRoundEnd);
 // depois de carregar um save: religa os acampamentos das missões e recomeça as matilhas
 function msAfterLoad(){
@@ -234,6 +259,7 @@ const msHas=(res)=>[...STATE.inv.slots,...STATE.inv.bar].filter(s=>s&&supplyOf(s
 function msTake(res,n){let left=n;for(const s of[...STATE.inv.slots,...STATE.inv.bar]){if(left<=0)break;if(s&&supplyOf(s.id)&&supplyOf(s.id).res===res)left-=invRemove(s.id,Math.min(left,s.n))}return n-left}
 // onde a missão termina: entregas, recursos, relíquias e o relatório das missões de facção (acampamento/refém/matilha)
 function msHallId(m){
+  if(m.destTile!==undefined)return -1;   // mundo novo: a entrega por tile é da T2 (NPC receptor)
   if(m.type==='delivery')return m.destId;
   if(m.type==='resource'||m.type==='relic')return m.cityId;
   return m.src==='fac'&&m.ready?m.cityId:-1;

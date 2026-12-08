@@ -2,7 +2,7 @@
 
 **Feature:** `docs/features/15_missoes-no-mundo-de-tiles.md` (regras 1, 2, 3, 4, 8 e 9)
 **Objetivo (1 frase):** as missões deixam de apontar para "cidade número N" e passam a apontar para tiles do grafo, com quadro por tile, prazo em rodadas e escolha do tile alvo, tudo salvo no jogo e testado em Node.
-**Estado:** pendente
+**Estado:** testada na tela (2026-12-08)
 
 ## Para quem não lê código
 **O que muda no jogo:** quase nada ainda aparece na tela (a tela é a T2). Por baixo: o quadro de cada cidade e vila passa a ser separado por tile, cada missão ganha um tile de destino e um prazo em rodadas, e missão vencida some sem multa com uma linha no relatório da rodada.
@@ -56,11 +56,11 @@
 3. `node tests/smoke.js` (OK)
 
 ## Critério de pronto
-- [ ] Testes automáticos passam.
-- [ ] Passos na tela passam (confirmados pelo usuário).
-- [ ] Jogo padrão (sem `?mundo=1`) continua igual.
-- [ ] Só os arquivos da lista foram alterados.
-- [ ] `SAVE_VERSION` 33 com migração e `git diff --stat` só com as linhas mudadas (LF).
+- [x] Testes automáticos passam.
+- [x] Passos na tela passam (confirmados pelo usuário).
+- [x] Jogo padrão (sem `?mundo=1`) continua igual.
+- [x] Só os arquivos da lista foram alterados.
+- [x] `SAVE_VERSION` 33 com migração e `git diff --stat` só com as linhas mudadas (LF).
 
 ## Ao terminar
 - Atualizar a linha da T1 no resumo da feature e o estado acima.
@@ -69,10 +69,11 @@
 - Rodar `/fechar-tarefa`.
 
 ## Resumo para o usuário
-(preenchido ao terminar)
+Quadro por tile, prazo, destino de entrega fora de bandidos e save 33 prontos e testados em Node (`node tests/macro/missao.js`, demais testes macro e `tests/smoke.js` OK). Nada novo aparece na tela ainda (T2).
 
 ## Pendências encontradas
-- (preenchido durante a execução)
+- `MS_DEADLINE_PER_TILE` ficou 1 (1 rodada por tile, mínimo 2); a etapa 11 calibra.
+- Nenhuma. Arquivos além da lista: `save.js`, `state.js` e `MAPA.md` (pedidos no briefing). Textos de cartão `txtMsClean*` e `txtMsDeliveryTile` criados na sessão.
 
 ## Prompt de abertura
 `Leia docs/briefs/15_missoes-no-mundo-de-tiles/T1-regra-e-estado.md e execute. Só mexa nos arquivos listados.`

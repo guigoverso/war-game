@@ -217,3 +217,8 @@ Raid ativa bloqueia via `raidLocked(t.c)`. No escritório/salão: `meetInteract`
 - `RAID_WAVES`, `RAID_GAP`, `RAID_TIME`, `RAID_LOSS_*` (`raids.js`).
 - `REB` (rebellion), `FEV` (facevents), `GEV` (globalev), `FSUP` (facsupply), `MEET`/`MEET_DUR` (meeting/meetfx).
 - `REL_MAX`/`REL_START`, `FAC_GOLD`, `FAC_RELIC_GAIN` (`factions.js`); `VENDOR_*` (`store.js`); `INV_BASE`, `INV_UP_COST` (`inventory.js`); `WEAPONS` (`weapons.js`).
+
+## Etapa 8.8 — Missões no mundo de tiles (feature 15)
+- **T1 (regra e estado, feito):** `js/macro/wtmission.js` (puro, sem DOM): `wtMsDest` (destino de entrega: terra alcançável, com prédio principal, nunca tile de bandidos), `wtMsDeadline` (prazo = distância em tiles x `MS_DEADLINE_PER_TILE`, mínimo `MS_DEADLINE_MIN`), `wtMsPackTile` (tile de terra da matilha), `wtMsBandTiles`, `wtMsExpired`.
+- `js/missions.js`: `msTileOf`, `msGenTile` (quadro do mundo novo: cidade nível x `MS.perLvl`, vila `MS_VILA_MAX` sem entrega), `msBoard` chaveia por `'w'+nó` em `STATE.ms.city`; missão ganha `tile`, `destTile`, `due`; `msRoundEnd` remove a vencida sem multa (`txtMsExpired` no relatório). Tipos camp/hostage viram `clean` (execução na T3).
+- Modificadores `js/modifiers/mission-modifiers.js` (`MS_DEADLINE_*`, `MS_VILA_MAX`, `MS_TYPES_CITY/VILA`, `MS_PACK_RANGE`, `MS_TILE_METERS`); textos `js/texts/mission-texts.js`. `SAVE_VERSION` 33 (sem ajuste: `msNormalize` cobre). Teste: `cd tests && node macro/missao.js`.
