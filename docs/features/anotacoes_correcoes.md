@@ -10,6 +10,8 @@ Documento com anotações de correções e alterações que por enquanto não en
 
 1. [ ] Em um tile, nem todos os POIs estarão conquistados por bandidos. Entre 10% ~ 30% (criar modificadores) terá civis e soldados da facção (se for de uma facção). Isso incluí o POI principal.
 
+4. [ ] **Tiles de passagem (sem POI principal) serão substituídos no futuro** (pedido do usuário, 2026-12-03). Hoje o tema `passagem` não tem POI principal, logo não tem dono e não pode ser dominado por bandidos nem anexado (a 8.7 trata a passagem só com bandos que andam; vencer um bando é só Choque, sem mudar dono). Quando forem substituídos, todo tile terá POI principal e poderá ter dono.
+
 # Novas features
 
 1. [ ] Tiles de bandidos
