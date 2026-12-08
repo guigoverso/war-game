@@ -134,4 +134,18 @@ ok(n2 > 0, 'raids não ocupam o teto de bandos soltos');
 // sorteio calmo
 run('wtX().actors=[]; wtX().calm=true'); let roll = 0; for (let i = 0; i < 50; i++) if (run('wtRaidRoll(G)')) roll++; ok(roll === 0, 'cenário calmo não sorteia raid');
 run('wtX().calm=false'); roll = 0; for (let i = 0; i < 60; i++) { run('wtX().actors=[]'); if (run('wtRaidRoll(G)')) roll++ } ok(roll > 5 && roll < 40, 'sorteio de raid por rodada (~35%)', roll + '/60');
+// retomada do tile (T3): dono muda ao vencer, fuga só pausa, POI de saída automático, secundários intactos
+run('wtX().actors=[]; wtX().enc=null; wtX().log=[]');
+const rt3 = run('G.nodes.find(n=>wtDominable(G,n.id)&&wtOwnerOf(G,n.id)!=="player").id'); run(`wtDominate(G,${rt3}); STATE.bat.list=[]; var bR=batCreate("player",wtKey(${rt3}),{soldier:12},{},1)`);
+ok(run(`wtRetakeOk(G,${rt3})`), 'retomada possível: tile dos bandidos com soldados seus');
+ok(!run(`(function(){var k=bR.sold;bR.sold={};var r=wtRetakeOk(G,${rt3});bR.sold=k;return r})()`), 'batalhão sem soldados no tile: sem retomada');
+ok(!run(`wtRetakeEnd(G,${rt3},false,3)`) && run(`wtOwnerOf(G,${rt3})`) === 'bandit' && run('batTotal(bR)') === 9 && run('wtX().log.length') === 0, 'fuga só pausa: tile dos bandidos, perdem-se os mortos, sem texto');
+ok(run(`wtRetakeEnd(G,${rt3},true,2)`) && run(`wtOwnerOf(G,${rt3})`) === 'player' && run('batTotal(bR)') === 7 && run('wtX().log[0].includes("reconquistado")'), 'vencer: tile seu, baixas e texto de reconquista');
+ok(!run(`wtRetakeOk(G,${rt3})`), 'tile retomado não começa outro Ataque');
+const ps = '[{cx:0,cz:50,owner:"bandit"},{cx:0,cz:20,owner:"bandit"},{cx:0,cz:300,owner:"player"}]';
+let ex = run(`wtRetakeExit(${ps},0,0,160)`); ok(ex && ex.auto && ex.poi.cz === 20, 'sem POI seu perto: o dos bandidos mais perto vira o de saída (auto)', JSON.stringify(ex));
+ex = run(`wtRetakeExit(${ps}.concat([{cx:0,cz:90,owner:"player"}]),0,0,160)`); ok(ex && !ex.auto && ex.poi.cz === 90, 'POI seu ao alcance: os soldados saem dele');
+ok(run('wtRetakeExit([],0,0,160)') === null, 'sem POI nenhum: saem de onde o comandante está');
+const sec = run(`(function(){var L=${ps};wtRetakeExit(L,0,0,160);return L.filter(p=>p.owner==="bandit").length})()`);
+ok(sec === 2, 'escolher o POI de saída não mexe nos secundários (quem o toma é o tile)');
 console.log(falhas ? falhas + ' FALHA(S)' : 'todos OK'); process.exit(falhas ? 1 : 0);

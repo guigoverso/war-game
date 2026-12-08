@@ -47,6 +47,9 @@ const MUNDO_SCN = [
   { id: 'raid-a-caminho', t: 'Raid a caminho da capital', d: 'Um bando de 20 a 50 vem rumo à capital e chega em 3 a 5 ações (um tile por ação; use Pular ação). Seu batalhão está num tile vizinho. Na chegada o aviso "Bandidos atacam" sai uma vez, com o botão que leva ao local.', q: 'raid=caminho&ouro=1000' },
   { id: 'raid-saque', t: 'Raid saqueando a capital (sem defesa)', d: 'A raid já está na capital e seu batalhão está fora. Deixe 2 a 3 ações passarem: ela perde de 15% a 30% do ouro e do armazém, o humor cai e a cidade fica em chamas por 2 rodadas (relatório da rodada). Ouro 0 ou negativo: nada sai (troque ouro=0 na URL).', q: 'raid=saque&ouro=1000&armazem=1' },
   { id: 'raid-defesa', t: 'Raid contra a capital com batalhão seu (Defesa)', d: 'Seu batalhão de 20 está na capital e a raid está a um tile. Uma ação e ela chega: Defesa. Vença e o humor sobe; fuja saindo do raio e a raid vence (humor -1).', q: 'raid=defesa&ouro=1000' },
+  { id: 'tile-dominado', t: 'Retomar um tile dos bandidos (Ataque)', d: 'Fazenda dos bandidos ao lado do seu batalhão de 30. Botão direito no tile > Entrar e vá ao prédio principal: o Ataque começa ao chegar perto. Sem POI seu no tile, os soldados saem de um que o jogo toma sozinho. Vença: o tile vira seu e o relatório diz "foi reconquistado". Saia do tile no meio para só pausar.', q: 'sitio=fazenda&ped=bandido&soldados=30&ouro=1000' },
+  { id: 'reconquista', t: 'Retomar um tile com POI seu perto', d: 'Como o anterior, mas o POI dos bandidos mais perto do prédio principal já é seu: a reposição dos soldados nasce nele. Os POIs secundários longe seguem com bandidos e não começam a batalha.', q: 'sitio=fazenda&ped=bandido&soldados=30&meu=1&ouro=1000' },
+  { id: 'raid-tile-tomado', t: 'Tile seu tomado por uma raid', d: 'A fazenda ao lado do batalhão era sua e uma raid a tomou (relatório: "Os bandidos dominaram"). Entre e retome-a pelo prédio principal, como num tile dos bandidos.', q: 'sitio=fazenda&ped=raid&soldados=30&ouro=1000' },
   { id: 'cidade-2', t: 'Entrar numa segunda cidade sua', d: 'A cidade NPC mais perto já é sua, com o armazém abastecido: ao entrar, os suprimentos dela saem do armazém único. Botão direito no tile > Entrar.', q: 'cidade=1&armazem=1&nivel=5' },
 ];
 const MUNDO_SCN_BASE = 'mundo=1&auto=1&mute=1&seed=11&';
@@ -54,6 +57,8 @@ const MUNDO_SCN_BASE = 'mundo=1&auto=1&mute=1&seed=11&';
 //   sitio=ponte|fortaleza  o tile de pedágio mais perto da capital; o batalhão começa num vizinho de terra dele (clique no outro lado para atravessar)
 //   ped=neutro|faccao|bandido|meu  dono desse tile (neutro cobra 100, facção 150 x relação, bandidos 500, o seu é de graça); rel=ally|fav|neutral|unfav|enemy  relação com a facção
 //   bando=1  um bando de bandidos parado no tile de pedágio (encontro com o botão de pagar a passagem)
+//   (8.7 T3) ped=raid  o tile era seu e uma raid o tomou (vira dos bandidos, com o texto no relatório); soldados=N  soldados do batalhão (padrão 10);
+//   meu=1  ao começar o Ataque de retomada, o POI dos bandidos mais perto do prédio principal já é seu (mundoScnPois)
 //   tile=<tema|id>  a partida já começa dentro desse tile (o mais perto da capital do tema); poi=<tipo>  põe um POI desse tipo ao lado do jogador (tower, sanctuary, farm,
 //   mine, sawmill, hunters, post, tavern, fort, inn, lodge, bridge); dono=player|bandit  dono do POI (bandit = guarnição e baú trancado); vida=N  vida do jogador
 function mundoScnTile(G, q) {
@@ -84,13 +89,14 @@ function mundoScnSite(q) {
   if (q.has('ouro')) P.coins = +q.get('ouro');
   if (q.has('vida')) P.hp = +q.get('vida');
   wtInit(G2, true); w.actors = []; w.turn = 'leader'; wtCommanderBegin(G2);
-  const b = wtEnsureBat(G2); BAT.kinds.forEach((kd, i) => batGain(b, kd, i === 0 ? 10 : 0));
+  const b = wtEnsureBat(G2), ns = q.has('soldados') ? +q.get('soldados') : 10; BAT.kinds.forEach((kd, i) => batGain(b, kd, i === 0 ? ns : 0));
   if (q.has('sitio')) {
     const H = G2.nodes[home], t = G2.nodes.filter(n => n.tema === q.get('sitio') && !n.mar).sort((x, y) => Math.hypot(x.x - H.x, x.z - H.z) - Math.hypot(y.x - H.x, y.z - H.z))[0];
     if (!t) return false;
     const nb = G2.adj[t.id].map(x => x.to).find(id => !G2.nodes[id].mar); b.tile = wtKey(nb); b.de = -1;
     const ped = q.get('ped') || 'neutro';
     if (ped === 'faccao') wtAnnex(G2, t.id, 3); else if (ped === 'bandido') wtAnnex(G2, t.id, 'bandit'); else if (ped === 'meu') wtAnnex(G2, t.id, 'player');
+    if (ped === 'raid' && wtAnnex(G2, t.id, 'player')) { const rg = wtRng(G2), a = wtRaidSpawn(G2, t.id, rg); if (a) wtRaidResolve(G2, a, rg) }
     const rel = { ally: [10, true], fav: [9, false], neutral: [5, false], unfav: [2, false], enemy: [0, false] }[q.get('rel')];
     if (rel) Object.assign(relOf(3), { v: rel[0], ally: rel[1] });
     if (q.get('bando') === '1') w.actors.push({ id: ++w.seq, kind: 'bandit', tile: t.id, str: 8, stay: 0 });

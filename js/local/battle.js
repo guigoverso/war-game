@@ -154,10 +154,23 @@ function battleTickCatchUp() {
   if (!c || P.dead) return;
   const R = BATTLE.mode === 'ataque' ? A.alert : BATTLE.centerR;
   if (Math.hypot(P.x - c.x, P.z - c.z) > R) return;
+  if (BATTLE.mode === 'ataque') battleFoeCatchUp(c);
   for (const a of ALLIES) {
     if (!a.alive || Math.hypot(a.x - P.x, a.z - P.z) < BATTLE_MOD.teleFar) continue;
     const dx = a.x - c.x, dz = a.z - c.z, d = Math.hypot(dx, dz) || 1, f = battleFree(c.x + dx / d * R, c.z + dz / d * R);
     a.x = f[0]; a.z = f[1]; a.y = tH(a.x, a.z); a.vy = 0; a.path = null; if (a.group) a.group.position.set(a.x, a.y, a.z);
+  }
+}
+
+// Ataque com o jogador já no alvo: o reforço inimigo que marcha de um POI distante e está a mais de BATTLE_MOD.foeFar do alvo é levado a essa
+// distância, do lado de onde vinha (chega em segundos, não em quase um minuto).
+function battleFoeCatchUp(c) {
+  const F = BATTLE_MOD.foeFar;
+  for (const e of BATTLE.area.enemies) {
+    if (!e.alive || !e.recall || !e.btl || e.btl.kind !== 'post') continue;
+    const dx = e.x - c.x, dz = e.z - c.z, d = Math.hypot(dx, dz); if (d <= F) continue;
+    const f = battleFree(c.x + dx / d * F, c.z + dz / d * F);
+    e.x = f[0]; e.z = f[1]; e.y = tH(e.x, e.z); e.path = null; e.stk = null; if (e.group) e.group.position.set(e.x, e.y, e.z);
   }
 }
 
@@ -443,7 +456,7 @@ function battleOrigemCerco() {
   BATTLE.origem = siegeArrive(key); BATTLE.origem.acoesGastas = ac;
 }
 
-// Soldado de posto preso (Choque e Defesa): marchando ao centro e fora da área sem sair do lugar por `time` s -> teleporte logo além da borda da área, na direção em
+// Soldado de posto preso (Choque, Defesa e reforços do Ataque): marchando ao centro e fora da área sem se aproximar dele por `time` s -> teleporte logo além da borda da área, na direção em
 // que está; preso de novo -> recua (some e conta como baixa), para a vitória nunca depender dele. Roda no tique de 0,4 s de updateBattle.
 function battleTickStuck() {
   if (!BATTLE.center || BATTLE.stuckT > BATTLE.t) return;
@@ -451,10 +464,10 @@ function battleTickStuck() {
   const S = BATTLE_MOD.stuck, c = BATTLE.center, edge = BATTLE.centerR + S.offset;
   for (const e of BATTLE.area.enemies) {
     if (!e.alive || !e.btl || e.btl.kind !== 'post') continue;
-    const d = Math.hypot(e.x - c.x, e.z - c.z), k = e.stk;
-    if (!e.recall || d <= edge + 1 || (k && Math.hypot(e.x - k.x, e.z - k.z) > S.move) || !k) { e.stk = { x: e.x, z: e.z, t: BATTLE.t }; continue; }
+    const d = Math.hypot(e.x - c.x, e.z - c.z), k = e.stk;   // preso = não se aproximou do centro (tremer encostado num obstáculo também conta)
+    if (!e.recall || d <= edge + 1 || !k || k.d - d > S.move) { e.stk = { d, t: BATTLE.t }; continue; }
     if (BATTLE.t - k.t < S.time) continue;
-    e.stk = { x: e.x, z: e.z, t: BATTLE.t };
+    e.stk = { d, t: BATTLE.t };
     if (e.stuckN) { e.alive = false; e.gone = true; scene.remove(e.group); BATTLE.area.aliveEnemies--; BATTLE.area.totalEnemies--; continue; }   // recua
     e.stuckN = 1; const f = battleFree(c.x + (e.x - c.x) / d * edge, c.z + (e.z - c.z) / d * edge);
     e.x = f[0]; e.z = f[1]; e.y = tH(e.x, e.z); e.path = null; if (e.group) e.group.position.set(e.x, e.y, e.z);

@@ -205,3 +205,24 @@ function wtRaidFlee(G, e) {
   const a = wtX().actors.find(x => x.id === e.actor); if (!a || !a.raid) return null;
   a.raid.def = true; return wtRaidResolve(G, a, wtRng(G));
 }
+
+// ---------- Retomar um tile dos bandidos (etapa 8.7, T3; feature 14, regras 7 e 11) ----------
+// O tile é dos bandidos (domínio do começo ou raid que tomou vila ou tile seu). Com o comandante dentro e soldados no batalhão, chegar ao prédio principal começa o
+// Ataque (local/tilebattle.js). Vencer dá o tile ao jogador; fugir (sair do tile) só pausa: perdem-se os soldados já mortos e o tile segue dos bandidos.
+
+// Dá para começar o Ataque de retomada no tile `id`? Tile dos bandidos e algum batalhão seu nele com soldados.
+const wtRetakeOk = (G, id) => wtOwnerOf(G, id) === 'bandit' && wtForces({ tile: id }).some(b => batTotal(b) > 0);
+// POI de onde saem os soldados do Ataque (pois = [{cx, cz, owner}], sem o principal): o seu mais perto do alvo (x, z) até `range`; sem ele, o dos bandidos mais
+// perto, que o jogo toma em silêncio (auto). Devolve {poi, auto} ou null (sem POI: saem de onde o comandante está).
+function wtRetakeExit(pois, x, z, range) {
+  const d = p => Math.hypot(p.cx - x, p.cz - z), near = L => L.sort((a, b) => d(a) - d(b))[0];
+  const mine = near(pois.filter(p => p.owner === 'player' && d(p) <= range)); if (mine) return { poi: mine, auto: false };
+  const foe = near(pois.filter(p => p.owner === 'bandit')); return foe ? { poi: foe, auto: true } : null;
+}
+// Fim do Ataque de retomada. venceu: o tile passa ao jogador (o texto vai ao relatório da rodada); fuga: o tile fica como está. Nos dois casos as baixas se dividem
+// entre os batalhões seus no tile. Devolve true se o tile mudou de dono.
+function wtRetakeEnd(G, id, venceu, baixas) {
+  wtLoseSplit(wtForces({ tile: id }), baixas || 0);
+  if (!venceu) return false;
+  tileOwnerSet(wtKey(id), 'player'); wtLog(txtRaidRetaken(wtName(G, id))); return true;
+}

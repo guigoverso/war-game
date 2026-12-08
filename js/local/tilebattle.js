@@ -3,7 +3,7 @@
 // Liga o encontro do mapa mundi (STATE.wt.enc, macro/worldturn.js) aos modos de js/local/battle.js: tbStart lê o encontro e os batalhões do tile, monta a geometria do tile
 // carregado (BATTLE.geo: coordenadas no mesmo formato do BATTLE_MOD, que só vale para o mapa de teste de 320) e chama o modo (Choque, Defesa ou Ataque). O fim volta ao macro:
 // vitória = tbWin (baixas divididas entre os batalhões, o comandante continua no tile); derrota = tbLose (tela de morte narrativa e wtDeath forma 3, ou forma 2 na batalha
-// pequena); não há fuga: com a luta em andamento não se sai do tile. A morte fora de batalha (forma 1) é mundoDie. Números em BATTLE_TILE (battle-modifiers.js); textos em
+// pequena); não há fuga do encontro (a da Defesa contra raid entrega o saque); o Ataque de retomada (8.7) nasce sem encontro e sair dele só pausa. A morte fora de batalha (forma 1) é mundoDie. Números em BATTLE_TILE (battle-modifiers.js); textos em
 // worldturn-texts.js / battle-texts.js. Nada daqui roda fora do mundo novo.
 
 // Painel de morte original (index.html): guardado ao primeiro uso para a tela narrativa não estragar as mortes do jogo antigo.
@@ -104,10 +104,13 @@ function tbRecord(res) {
 }
 // Vitória (battleWin): contas no macro. O comandante continua no tile; os soldados que sobraram patrulham onde a batalha terminou.
 function tbWin() {
-  const c = battleCounts(); BATTLE.real.out = wtBattleEnd(wtGraph(), true, c.p.d);
+  const c = battleCounts(); if (BATTLE.real.retake) { tbRetakeWin(c.p.d); return }
+  BATTLE.real.out = wtBattleEnd(wtGraph(), true, c.p.d);
 }
 // Tira os soldados, geradores, anéis e inimigos da batalha do mapa (ao sair do tile): o tile só se reabre limpo, recarregando (tbDirty).
 function tbEnd() {
+  const r = BATTLE.real;   // Ataque de retomada interrompido (o comandante saiu do tile): só pausa, perdem-se os mortos
+  if (r && r.retake && !BATTLE.over) wtRetakeEnd(wtGraph(), r.tile, false, battleCounts().p.d);
   for (const a of ALLIES) { a.alive = false; a.gone = true; if (a.group) scene.remove(a.group) }
   for (const g of BATTLE.gens) for (const o of [g.group, g.ring, g.leashRing]) if (o) scene.remove(o);
   if (BATTLE.area) { for (const e of BATTLE.area.enemies) { e.alive = false; e.gone = true; if (e.group) scene.remove(e.group) } WORLD.areas = WORLD.areas.filter(a => a !== BATTLE.area) }
@@ -138,13 +141,70 @@ function tbBackToMap(res) {
 // Derrota na batalha (battleDefeat): batalha pequena = forma 2 (perde 10 soldados, o batalhão fica); as demais = forma 3 (o batalhão se desfaz). Pequena sem soldados vira a
 // forma 3 "atacou sozinho". key = chave do texto (defesaFuga, quando o comandante sai do raio da Defesa).
 function tbLose(key) {
-  const w = wtX(), e = w.enc, b = e && batGet(e.bat), small = BATTLE.small, form = small ? 2 : 3, alone = !!b && batTotal(b) === 0;   // alone: foi sem um soldado sequer
+  const w = wtX(), e = w.enc, small = BATTLE.small, form = small ? 2 : 3;
+  if (BATTLE.real.retake) { tbRetakeLose(key); return }
+  const ra = e && w.actors.find(a => a.id === e.actor);
+  if (key === 'defesaFuga' && ra && ra.raid) {   // fuga da Defesa contra raid (8.7): sem tela de morte; a raid vence e perdem-se só os mortos
+    tbBackToMap(wtBattleEnd(wtGraph(), false, battleCounts().p.d, form, true)); return;
+  }
+  const b = e && batGet(e.bat), alone = !!b && batTotal(b) === 0;   // alone: foi sem um soldado sequer
   const txt = alone ? (small ? TXT_WT_DEATH.sozinho : TXT_WT_DEATH.sozinhoBatalha) : small ? TXT_WT_DEATH.poi : TXT_BATTLE_LOSE[key || BATTLE.mode] || TXT_BATTLE_LOSE.nucleo;
   tbDeathScreen(small && !alone ? TXT_WT_DEATH.titulo : TXT_BATTLE_LOSE.titulo, txt, () => {
     const res = wtBattleEnd(wtGraph(), false, 0, form); if (res.form === 2) tbLoseItems();
     tbBackToMap(res);
   });
 }
+// ---------- Retomada de tile dos bandidos (etapa 8.7, T3; feature 14, regras 7 e 11) ----------
+// Sem encontro no mapa mundi: com o comandante dentro de um tile dos bandidos (wtRetakeOk) e chegando ao prédio principal (raio de alerta do Ataque), começa o
+// Ataque. Os soldados saem de um POI seu no tile; sem ele, o jogo toma em silêncio o POI dos bandidos mais perto (wtRetakeExit). Os POIs dos bandidos ao
+// alcance dos reforços (satRange) mandam os reforços e ficam limpos (seus) ao vencer; os outros seguem com bandidos. Sair do tile só pausa (tbEnd).
+
+// Bandidos de um POI: a guarnição viva ou, sem ela montada, a planejada.
+const tbGarN = p => p.gar ? p.gar.enemies.filter(e => e.alive).length : poiGarrisonPlan(p).n;
+// POIs dos bandidos no tile (fora o principal) que mandam reforços: até 3, na faixa satRange do Ataque (mesma regra de battleSatSpots).
+function tbRetakeUsed(main, m) {
+  const R = BATTLE_MOD.ataque.satRange, d = p => Math.hypot(p.cx - m.x, p.cz - m.z);
+  const ok = p => p !== main && !p.show && !p.war && p.owner === 'bandit' && d(p) >= R[0] && d(p) <= R[1];
+  return (WORLD.pois || []).filter(ok).slice(0, 3);
+}
+// A cada quadro (game.js): começa o Ataque de retomada quando o comandante chega ao prédio principal de um tile dos bandidos com soldados no batalhão.
+function tbRetakeTick() {
+  if (!mapMundoOn() || !G.running || BATTLE.on || BATTLE.real || P.dead || G.panel || G.office) return;
+  const w = wtX(), G2 = wtGraph(); if (!G2 || w.enc || w.turn !== 'commander' || STATE.phase !== 'commander') return;
+  if (w.inTile === null || !WORLD.win || w.inTile !== WORLD.win.node || (typeof WM !== 'undefined' && WM.open)) return;
+  const m = tbMainPoint(); if (Math.hypot(P.x - m.x, P.z - m.z) > m.half + BATTLE_MOD.ataque.alert) return;
+  if (wtRetakeOk(G2, w.inTile)) tbRetakeStart(m);
+}
+// Monta e começa o Ataque de retomada (m = tbMainPoint). Inimigos = guarnição do principal (ou WT.siegeStr sem POI principal, vila tomada) + a dos POIs usados.
+function tbRetakeStart(m) {
+  if (typeof mundoScnPois === 'function') mundoScnPois();   // cenário: um POI já seu perto do alvo
+  const S = WORLD.tileS, mp = S && S.main && S.main.poi || null, main = mp && mp.owner === 'bandit' ? mp : null;
+  const side = (WORLD.pois || []).filter(p => p !== mp && !p.show && !p.war && p.type !== 'ruins');
+  const ex = wtRetakeExit(side, m.x, m.z, BATTLE_TILE.supplyRange);
+  if (ex && ex.auto) { poiGarrisonRemove(ex.poi); poiSetOwner(ex.poi, 'player') }   // POI de saída tomado em silêncio
+  const used = tbRetakeUsed(main, m), id = wtX().inTile;
+  const n = (main ? tbGarN(main) : WT.siegeStr) + used.reduce((s, p) => s + tbGarN(p), 0);
+  for (const p of (main ? [main] : []).concat(used)) if (p.gar) poiGarrisonRemove(p);   // quem defende é a guarnição e os reforços da batalha
+  const F = tbForces({ tile: id, n }), geo = tbGeo({ x: P.x, z: P.z, ix: 0, iz: 0 });
+  geo.ataque.start = { x: P.x, z: P.z }; geo.ataque.base = ex ? { x: ex.poi.cx, z: ex.poi.cz } : null;
+  Object.assign(geo, F, { real: { retake: true, tile: id, used, layout: 'invasao', mode: 'ataque' } });
+  tbDirty = true; BATTLE.geo = geo; G.introBook = false;
+  battleStartAtaque({ poi: main, pois: used });
+}
+// Vitória do Ataque de retomada: o principal já passou ao jogador (battleAnnex); os POIs que mandaram reforços ficam limpos e o tile é seu (wtRetakeEnd).
+function tbRetakeWin(mortos) {
+  const r = BATTLE.real;
+  for (const p of r.used) if (p.owner === 'bandit') { poiX().conq[p.id] = STATE.round; poiSetOwner(p, 'player') }
+  wtRetakeEnd(wtGraph(), r.tile, true, mortos); r.out = { fim: false, steps: [] };
+  if (typeof WM !== 'undefined') WM.key = null;   // o mapa mundi refaz as bandeiras
+}
+// Derrota no Ataque de retomada: como no Ataque do encontro (forma 3: o batalhão ativo se desfaz), com a tela de morte narrativa.
+function tbRetakeLose(key) {
+  const b = wtActive(), alone = !!b && batTotal(b) === 0;
+  const txt = alone ? TXT_WT_DEATH.sozinhoBatalha : TXT_BATTLE_LOSE[key || 'ataque'] || TXT_BATTLE_LOSE.nucleo;
+  tbDeathScreen(TXT_BATTLE_LOSE.titulo, txt, () => tbBackToMap(b ? wtDeath(wtGraph(), b.id, 3) : null));
+}
+
 // Morte FORA de batalha (forma 1; game.js die): no tile do mundo novo, no turno do Comandante. Perde ouro, parte da munição e dos itens (a ação da exploração já tinha
 // sido gasta ao entrar); volta ao mapa mundi. Devolve true se tratou (die() não abre a tela antiga).
 function mundoDie() {

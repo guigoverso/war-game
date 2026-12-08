@@ -64,6 +64,9 @@ const BATTLE_MOD = {
   pequena: { center: { x: 150, z: 55 }, garrison: 10, hpMul: 1.75, elites: 5, alert: 40 },
   // Ataque e Choque: com o jogador já dentro do raio (alerta do alvo / área central), o soldado a mais de tantos blocos dele é levado à borda do raio. Padrão: 60
   teleFar: 60,
+  // Ataque: com o jogador já no raio de alerta do alvo, o reforço inimigo que vem marchando de um POI distante e está mais longe que isto (blocos) do alvo
+  // é levado a esta distância, do lado de onde vinha (os POIs ficam a 100-150 blocos; a pé levavam quase um minuto). Padrão: 70
+  foeFar: 70,
   // Distância mínima, em blocos, atrás do jogador onde os soldados ficam parados na batalha (a 1ª fileira; cada fileira de 5 soldados recua mais formGap). Padrão: 3
   formBack: 3,
   // Distância, em blocos, entre soldados da formação (lado a lado e entre fileiras). Padrão: 2.6

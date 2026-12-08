@@ -2,7 +2,7 @@
 
 > Ficha de origem: `docs/features/6_plano-mapa-mundi/fichas/8.7-raids-e-bandidos.md`. Regras de base: `13_etapa-8-migracao-mecanicas.md` (C2, C3, B4) e rodada 16 de `5_mapa-mundi.md`.
 
-**Status:** planejada (2026-12-03)
+**Status:** concluída (2026-12-08)
 **Branch:** `mapa-mundi-update`
 **Tipo:** feature (tudo atrás de `?mundo=1`)
 
@@ -41,6 +41,8 @@ Os bandidos viram uma ameaça viva no mapa mundi: andam, atacam caravanas, vilas
 - Aviso de ataque: "Bandidos atacam {lugar}!" (a caravana mantém o aviso atual).
 
 ## Decisões tomadas
+
+- (2026-12-08, T3) A retomada do tile **não usa o encontro pendente** (`w.enc`): o Ataque começa ao chegar perto do prédio principal (`tbRetakeTick`), então sair do tile é só pausa. "POIs usados" = os POIs de bandidos que mandam reforços (até 3, dentro de `satRange`); viram seus ao vencer. Reforço de Ataque muito longe é trazido a `BATTLE_MOD.foeFar` (70) do alvo e soldado que não se aproxima fica preso e sai (vale para todo Ataque).
 - 2026-12-03 (T1): bandidos usam cor própria fora das de facção e o boneco do bandido de acampamento; fortalezas de pedágio ficam fora do domínio inicial; a galeria de cenários é numerada, sem fotos.
 - 2026-12-03: raids de 20 a 50 (não 30 a 60); perdas de 15% a 30%, tiradas do bolso do jogador.
 - 2026-12-03: a Defesa tem fuga (sair do raio); a raid vence. Ajusta o A5 do doc 13.
@@ -73,6 +75,6 @@ Os bandidos viram uma ameaça viva no mapa mundi: andam, atacam caravanas, vilas
 |---|---|---|---|---|---|---|---|
 | T1 | Bandos soltos e tiles dominados | - | nova | - | M | `docs/briefs/14_raids-e-bandidos/T1-bandos-e-tiles-dominados.md` | testada |
 | T2 | Raids, saque, humor e aviso | T1 | nova | - | G | `docs/briefs/14_raids-e-bandidos/T2-raids-saque-humor-aviso.md` | testada |
-| T3 | Limpar o tile, POI de saída e cenários | T1, T2 | nova | - | M | `docs/briefs/14_raids-e-bandidos/T3-limpar-tile-e-cenarios.md` | pendente |
+| T3 | Limpar o tile, POI de saída e cenários | T1, T2 | nova | - | M | `docs/briefs/14_raids-e-bandidos/T3-limpar-tile-e-cenarios.md` | testada |
 
 Sessão: **nova** (contexto limpo) ou **mesma** (passo curto). Estado: pendente | em andamento | feita | testada.

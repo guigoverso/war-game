@@ -16,3 +16,5 @@ const txtRaidAlert = lugar => 'Bandidos atacam ' + lugar + '!';
 const TXT_RAID_GOTO = 'Ver o local';
 // Modo criativo, mapa mundi: botão do menu do tile que invoca uma raid contra ele (para testar a chegada, o saque e a Defesa). Só aparece para quem testa.
 const TXT_RAID_INVOKE = '⚔ Invocar raid (teste)';
+// Relatório da rodada: o jogador venceu o Ataque no prédio principal e o tile dos bandidos voltou a ser dele.
+const txtRaidRetaken = nome => nome + ' foi reconquistado.';

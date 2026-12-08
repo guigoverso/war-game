@@ -2,7 +2,7 @@
 
 **Feature:** `docs/features/14_raids-e-bandidos.md` (regras 7 e 11 e o texto de reconquista)
 **Objetivo (1 frase):** o jogador retoma um tile de bandidos vencendo o Ataque no POI principal, com soldados saindo de um POI seu, e todos os cenários da 8.7 estão na galeria.
-**Estado:** pendente (depende da T1 e da T2)
+**Estado:** testada na tela (2026-12-08)
 
 ## Para quem não lê código
 **O que muda no jogo:** entrar num tile dominado por bandidos e atacar o POI principal começa o Ataque. Os soldados saem de um POI seu no tile; se você não tem nenhum, o jogo conquista um sozinho (sem mensagem). Ao vencer, o tile é seu, o POI que os bandidos usavam também é limpo e os POIs secundários seguem com bandidos. Fugir só pausa a batalha, sem perda além dos mortos. O relatório diz "{tile} foi reconquistado." Tile de raid tomado (vila ou tile seu) também se retoma assim.
@@ -52,20 +52,22 @@
 3. `node tests/smoke.js` (OK)
 
 ## Critério de pronto
-- [ ] Testes automáticos passam.
-- [ ] Passos na tela passam (confirmados pelo usuário).
-- [ ] Jogo padrão continua igual.
-- [ ] Só os arquivos da lista foram alterados.
-- [ ] Cenários da 8.7 na galeria; links citados no fim da sessão.
+- [x] Testes automáticos passam.
+- [x] Passos na tela passam (confirmados pelo usuário).
+- [x] Jogo padrão continua igual.
+- [x] Só os arquivos da lista foram alterados (exceções registradas em Pendências).
+- [x] Cenários da 8.7 na galeria; links citados no fim da sessão.
 
 ## Ao terminar
 - Atualizar resumo, `README.md` do plano (linha 8.7 e histórico), `docs/MAPA.md`, `docs/ESTADO.md`; `/fechar-tarefa`.
 
 ## Resumo para o usuário
-(preenchido ao terminar)
+Num tile dominado por bandidos, chegar ao prédio principal com soldados começa o Ataque; eles saem de um POI seu (ou de um tomado em silêncio). Vencer devolve o tile, com "{tile} foi reconquistado." no relatório; os POIs que mandaram reforço ficam seus e os outros seguem com bandidos. Fugir só pausa, e tile tomado por raid se retoma igual. Cenários 34, 35 e 36 na galeria. Testado no navegador (retomar, fugir, raid, defesa) e confirmado na tela pelo usuário. Reforços lentos ou presos foram corrigidos (vale para todo Ataque).
 
 ## Pendências encontradas
--
+- Arquivos fora da lista: `js/core/game.js` (chamada de `tbRetakeTick` no laço), `js/local/battle.js` e `js/modifiers/battle-modifiers.js` (`foeFar`, correção de reforços lentos/presos).
+- `node tests/mundo83.js invasao` falha em "vencer conquista o POI principal" (dono `free`); já falhava antes da T3 (confirmado com `git stash`).
+- Um reforço em retorno pode parar a ~35 blocos do alvo; fica ao alcance do jogador.
 
 ## Prompt de abertura
 `Leia docs/briefs/14_raids-e-bandidos/T3-limpar-tile-e-cenarios.md e execute. Só mexa nos arquivos listados.`

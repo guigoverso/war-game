@@ -36,5 +36,9 @@ Levantamento validado em `docs/features/13_etapa-8-migracao-mecanicas.md` (seç�
 - **2026-12-02:** código pronto. Limites: NPC sem caravana de verdade nem comércio (8.10); suprimento só para a cidade do mapa carregado.
 - **2026-12-03:** ajustes (ícone de batalha, aviso de ataque, carroça com guardas caídos, botão Enviar com custo), textos aprovados (inclusive o do custo) e ícones Font Awesome. Testada na tela (confirmado pelo usuário).
 
+## 8.7 Raids e bandidos (G) — feature 14
+- **2026-12-03:** T1 (bandos soltos com alvo, tiles dominados) e T2 (raids com saque, humor, chamas e aviso único); briefings em `docs/briefs/14_raids-e-bandidos/`.
+- **2026-12-08:** T3 (retomar o tile vencendo o Ataque no prédio principal, POI de saída automático, "{tile} foi reconquistado.", cenários 34 a 36). Reforços lentos/presos corrigidos em `battle.js` (`foeFar`). Testada na tela pelo usuário. Pendência: `mundo83 invasao` falha em "vencer conquista o POI principal" (já falhava antes).
+
 ## Pendência herdada da etapa 6 (2026-11-26)
 No mapa mundi 3D a ponte é reta, com arcos nas pontas (`wm3BridgeBuild`; as bifurcações foram descartadas). O tile local de ponte (`tcBridge`, `tilecompose.js`) ainda tem ponte simples e deve ganhar o mesmo modelo com ramos, um por estrada que chega ao vão. Foi prevista para a 8.5, ficou de fora e agora está na ficha da 8.11.
