@@ -30,7 +30,7 @@ Estado: pendente | em andamento | feita | testada. Tamanho: P (sessão curta), M
 | 8.5 | POIs viram sítios, torre nova, ponte e fortaleza | 8.4 | nova | - | G | histórico | testada |
 | 8.6 | Caravanas | 8.4, 8.5 | nova | - | M | histórico | testada |
 | 8.7 | Raids e bandidos | 8.3, 8.5, 8.6 | nova | - | G | [ficha](fichas/8.7-raids-e-bandidos.md) (briefings: `docs/briefs/14_raids-e-bandidos/`) | testada (2026-12-08) |
-| 8.8 | Missões | 8.7 | nova | 8.9 | M | [ficha](fichas/8.8-missoes.md) | pendente |
+| 8.8 | Missões | 8.7 | nova | 8.9 | M | [ficha](fichas/8.8-missoes.md) (briefings: `docs/briefs/15_missoes-no-mundo-de-tiles/`) | pendente |
 | 8.9 | Rebelião e dungeons | 8.5, 8.7 | nova | 8.8 | M | [ficha](fichas/8.9-rebeliao-e-dungeons.md) | pendente |
 | 8.10 | Facções NPC no mapa e o livro | 8.6, 8.7, 8.8, 8.9 | nova | - | G | [ficha](fichas/8.10-faccoes-npc-e-livro.md) | pendente |
 | 8.11 | Mapas, UI e acabamento | 8.10 | nova | - | M | [ficha](fichas/8.11-mapas-ui-acabamento.md) | pendente |
