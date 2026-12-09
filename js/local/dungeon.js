@@ -434,7 +434,7 @@ function leaveDungeon(noTeleport){
   if(d.cage)gevRescueLeave(d);
   const p=d.p;G.dg=null;G.dgPad=null;if(G.dgPadMesh){scene.remove(G.dgPadMesh);G.dgPadMesh=null}
   if(!noTeleport){P.x=d.ret.x;P.z=d.ret.z;P.y=d.ret.y+0.3;P.vy=0;P.camY=P.y;P.yaw=d.ret.yaw}
-  if(p.claimed){removePortal(p);if(p.tower)dungeonMarkDone(p);toast('O portal se desfez depois de entregar sua recompensa.',3500)}
+  if(p.claimed){removePortal(p);if(p.tower)dungeonMarkDone(p)}
   else toast('Você saiu da dungeon. O portal continua aberto (os inimigos voltam se você entrar de novo).',3500);
 }
 // chamado quando o baú de uma dungeon é aberto: entrega a recompensa do portal

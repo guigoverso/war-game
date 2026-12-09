@@ -717,7 +717,7 @@ function wm3Select(id) {
 // Com o batalhão selecionado, um clique no tile: ele marcha (wtMove gasta as ações e os NPCs andam) e o boneco anda pela trilha até onde chegou.
 // Recusa (sem ações, sem caminho) fica em silêncio: o contador de ações basta.
 function wm3Go(id, pay) {   // pay = {tile, to}: o pedágio que o jogador acabou de aceitar pagar (wm3TollAsk)
-  const B = WM.built; if (WM.walk || WM.seq) return;
+  const B = WM.built; if (WM.walk || WM.seq || G.dg) return;   // T6: dentro da dungeon não se sai do tile
   const lv = wtX().inTile !== null && !wtX().enc ? wtLeave(B.G) : null;   // dentro do tile: marchar sai dele (grátis; os NPCs dão o que deviam)
   if (lv && wtX().enc) { wm3TurnSeqStart(lv.steps); return }   // um NPC alcançou o batalhão na saída: o encontro vem antes da marcha
   const r = wtMove(B.G, id, wm3TollOpts(pay)); if (!r.ok) { if (r.why === 'pedagio') { wm3TurnSync(); wm3TollAsk(r.toll, id) } else if (!lv || !wm3TurnSeqStart(lv.steps)) wm3TurnSync(); return }

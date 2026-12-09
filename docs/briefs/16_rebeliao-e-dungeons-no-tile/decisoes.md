@@ -24,3 +24,7 @@
 | 20 | 2026-12-09 | T3 | `rebSweep` (rede de segurança do jogo antigo) passou a ignorar a cidade em rebelião por tile | Senão apagava a bandeira a cada segundo | — | `rebellion.js` |
 | 21 | 2026-12-09 | T3 | `SAVE_VERSION` 34: `wt.reb`, `wt.rebLast`, `tiles[k].noReb`, `wt.dung[].done`, portais com `tower/tile/r`; só campos novos | Regra do CLAUDE.md | — | `save.js` |
 | 22 | 2026-12-09 | T3 | Cenários: `rebeliao-gatilho`, `rebeliao-carta`, `rebeliao-ataque`, `rebeliao-sorteio`, `dungeon-portal` (54 na galeria) | Regra de cenários por mecânica | — | `mundoscn.js` |
+| T6-1 | 2026-12-09 | T6 | Prompt do portal vira só `[E] Entrar` (sem nível nem recompensa) | Item 16 | Texto extra | `game.js` |
+| T6-2 | 2026-12-09 | T6 | Dentro da dungeon (`G.dg`) não se sai do tile: `mundoCanLeave`, `mundoLeaveTile`, ação `leave` e `wm3Go` retornam em silêncio | Item 17, sem aviso novo | Toast | `mundoturno.js`, `mundo3d.js` |
+| T6-3 | 2026-12-09 | T6 | Removido o toast "O portal se desfez..." ao limpar a dungeon (o portal some em silêncio; `portalsExpire` já era silencioso) | Item 18 | — | `dungeon.js` |
+| T6-4 | 2026-12-09 | T6 | Marcador reduzido: `PORTAL_MARK` {big:5, mini:5} em `map-modifiers.js` | Item 19 | Número solto | `game.js` |

@@ -315,3 +315,7 @@ const WORLD3D = { unit: 16, cell: 16, vScale: 0.25, terrace: 4, smooth: 4, baseY
 // Tentativas de sorteio por tile até achar um nome ainda não usado no mundo (depois entra número romano) e chance de o nome de recurso usar o terreno
 // (em vez de um santo ou família), de uma vila ser "Vila <nome>" e de uma cidade de costa usar o nome de costa. Padrão: 12, 0.6, 0.5, 0.5.
 const TILE_NAME = { tries: 12, terrain: 0.6, villaPlain: 0.5, coast: 0.5 };
+
+// ---------- Marcador de dungeon (losango dourado/azul/roxo; etapa 8.9, correção T6) ----------
+// Raio do losango no Mapa M (mapa grande) e no minimapa, em pixels. Padrão: 5 no Mapa M (era 10) e 5 no minimapa (era 7).
+const PORTAL_MARK = { big: 5, mini: 5 };

@@ -470,7 +470,7 @@ function updateInteract(){
     if(Math.hypot(P.x-car.x,P.z-car.z)<5){G.target={type:'loot',car};lines.push('[E] Saquear a caravana de '+car.city.name)}
   }
   if(nearBook()){G.target={type:'book'};lines.push('[E] Abrir o livro de decisões')}
-  {const pp=portalNear();if(pp){G.target={type:'portal',p:pp};lines.push('[E] Entrar no portal — dungeon nível '+pp.tier+' • recompensa: '+rewardText(pp))}}
+  {const pp=portalNear();if(pp){G.target={type:'portal',p:pp};lines.push('[E] Entrar')}}
   if(G.dg&&G.dgPad&&Math.hypot(P.x-G.dgPad.x,P.z-G.dgPad.z)<2.6){G.target={type:'dgexit'};lines.push('[E] Sair da dungeon (volta ao portal)')}
   if(G.dg&&G.dg.cage&&!G.dg.cage.opened&&Math.hypot(G.dg.cage.x-P.x,G.dg.cage.z-P.z)<3.6){G.target={type:'dgcage'};lines.push(G.dg.area.state==='cleared'?'[E] Abrir a jaula e libertar o refém':'🔒 Jaula trancada — elimine os inimigos')}
   if(G.dg&&G.dg.vein&&!G.dg.vein.mined&&Math.hypot(G.dg.vein.x-P.x,G.dg.vein.z-P.z)<3.4&&Math.abs(G.dg.vein.y-P.y)<2.5){G.target={type:'vein'};lines.push(G.dg.area.state==='cleared'?'[E] Minerar o veio de ouro':'🔒 Veio de ouro — elimine os inimigos')}
@@ -609,7 +609,7 @@ function drawMinimap(){
   {const qt=G.dg?null:questTarget();if(qt){const dx=(qt.x-P.x)*s,dz=(qt.z-P.z)*s,cs=Math.cos(P.yaw),sn=Math.sin(P.yaw);let rx=dx*cs-dz*sn,ry=dx*sn+dz*cs;const L=Math.hypot(rx,ry);if(L>77){rx*=77/L;ry*=77/L}drawStar(mmc,R+rx,R+ry,7)}}   // fora do alcance a estrela fica no aro, como a rosa dos ventos; perto, fica no local da missão. Sempre por cima de tudo
   if(!G.dg)for(const p of markedPortals()){   // portal dourado: losango que se comporta como a estrela de missão (no aro quando longe, no local quando perto; por cima de tudo)
     const dx=(p.x-P.x)*s,dz=(p.z-P.z)*s,cs=Math.cos(P.yaw),sn=Math.sin(P.yaw);let rx=dx*cs-dz*sn,ry=dx*sn+dz*cs;const L=Math.hypot(rx,ry);if(L>77){rx*=77/L;ry*=77/L}
-    drawGoldDiamond(mmc,R+rx,R+ry,7,p.golden?undefined:portalColor(p));
+    drawGoldDiamond(mmc,R+rx,R+ry,PORTAL_MARK.mini,p.golden?undefined:portalColor(p));
   }
 }
 function drawCompassRim(ctx,cx,cy,r,yaw){
@@ -877,7 +877,7 @@ function drawGoldPortals(ctx,s,px,pz,maxL,big){
   for(const p of markedPortals()){
     let x,y;
     if(big){x=p.x*s;y=p.z*s}else{x=(p.x-px)*s;y=(p.z-pz)*s;const L=Math.hypot(x,y);if(L>maxL){x*=maxL/L;y*=maxL/L}}
-    const r=big?10:6;
+    const r=big?PORTAL_MARK.big:PORTAL_MARK.mini;
     ctx.fillStyle=portalColor(p);ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r,y);ctx.closePath();ctx.fill();ctx.stroke();
     if(big){const lb=p.rescue?'Portal de resgate':p.tower?'Dungeon':'Portal dourado';ctx.font='bold 14px monospace';ctx.textAlign='center';ctx.fillStyle=p.rescue?'#b0f0ff':p.tower?'#d8b8ff':'#ffe680';ctx.lineWidth=3;ctx.strokeText(lb,x,y-r-5);ctx.fillText(lb,x,y-r-5)}
   }
