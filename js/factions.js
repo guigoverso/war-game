@@ -511,6 +511,7 @@ function facCaravanCrime(car){
 Hooks.on('resetState',()=>{STATE.deadFacs=[]});
 function facDestroy(fid){
   const f=facOf(fid);if(!f||f.player||facCities(fid).length)return false;
+  if(typeof wtFacHasTiles==='function'&&wtFacHasTiles(fid))return false;   // mundo novo (8.9): a facção que nasceu de uma rebelião (ou anexou uma cidade) vive nos tiles dela, não nas cidades do mapa carregado
   const S=STATE;(S.deadFacs=S.deadFacs||[]);if(!S.deadFacs.includes(fid))S.deadFacs.push(fid);
   WORLD.factions=WORLD.factions.filter(x=>x.id!==fid);
   if(S.reb&&S.reb.nfacs)S.reb.nfacs=S.reb.nfacs.filter(x=>x.id!==fid);   // senão a rebelião a devolveria ao carregar

@@ -146,6 +146,10 @@ function rebTileSync(c){
   const r=typeof wtRebel==='function'?wtRebel():null,here=!!r&&WORLD.win&&r.tile===WORLD.win.node;
   if(here){c.rebel={color:r.color,flag:r.flag};facSetFlag(c);igniteCity(c);rebGuardsRemove(c);rebRuinsEnsure(c)}
   else if(c.rebel)rebClear(c);
+  // rebelião vencida com a cidade carregada: ela volta a ser sua também no mapa local (Livro, aba Cidades; senão fica 'neutral' até recarregar o tile)
+  if(!here&&typeof wtOwnerOf==='function'&&WORLD.win&&typeof WORLD.win.node==='number'&&wtOwnerOf(wtGraph(),WORLD.win.node)==='player'&&c.owner!=='player'){
+    c.owner='player';c.state='conquered';c.crime=false;facSetFlag(c);
+  }
 }
 
 // ---------- facção nova e anexações ----------

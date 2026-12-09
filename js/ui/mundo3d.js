@@ -474,7 +474,7 @@ function wm3OwnerIdx(n) {
   const pc = (typeof STATE !== 'undefined' && STATE.fac && STATE.fac.color) || 0;
   if (typeof STATE !== 'undefined' && tileOwner(wtKey(n.id), n.home ? 'player' : null) === 'player') return pc;   // tile seu (STATE.tiles; a cidade inicial sempre)
   const od = typeof STATE !== 'undefined' ? tileOwner(wtKey(n.id), null) : null;
-  if (/^f\d+$/.test(od || '') && typeof facOf === 'function' && facOf(+od.slice(1))) return facOf(+od.slice(1)).color;   // tile de facção nascida da rebelião ou que a anexou (8.9)
+  if (/^f\d+$/.test(od || '') && typeof wtFacById === 'function' && wtFacById(+od.slice(1))) return wtFacById(+od.slice(1)).color;   // tile de facção nascida da rebelião ou que a anexou (8.9)
   if (wm3RebelTile(n)) return wtRebel().color;   // tile em rebelião (8.9): a cor que os rebeldes escolheram, não neutro
   if (n.tema !== 'cidade' || (typeof STATE !== 'undefined' && tileOwner(wtKey(n.id), null) === 'rebel')) return -1;   // tile rebelde sem rebelião em curso (8.4): neutro
   const list = FAC_COLORS.map((_, i) => i).filter(i => i !== pc);
@@ -487,9 +487,9 @@ const wm3FlagColor = n => wm3IsBandit(n) ? WORLD3D.banditColor : FAC_COLORS[Math
 function wm3OwnerName(n) {
   if (wm3IsBandit(n)) return TXT_WT_BANDITS;
   if (wm3RebelTile(n)) return TXT_REBEL_OWNER;
-  const od = tileOwner(wtKey(n.id), null); if (/^f\d+$/.test(od || '') && facOf(+od.slice(1))) return facOf(+od.slice(1)).name;
+  const od = tileOwner(wtKey(n.id), null); if (/^f\d+$/.test(od || '') && wtFacById(+od.slice(1))) return wtFacById(+od.slice(1)).name;
   const i = wm3OwnerIdx(n); if (i < 0) return null;
-  return n.home ? ((typeof STATE !== 'undefined' && STATE.fac && STATE.fac.name) || TXT_WM3_YOURS) : txtWm3FacName(FAC_COLORS[i].n);
+  return n.home || tileOwner(wtKey(n.id), null) === 'player' ? ((typeof STATE !== 'undefined' && STATE.fac && STATE.fac.name) || TXT_WM3_YOURS) : txtWm3FacName(FAC_COLORS[i].n);
 }
 // Dono do tile (cor de facção, número) ou null se neutro. PROVISÓRIO: o grafo ainda não tem donos; só as cidades têm (a inicial é do jogador).
 const wm3Owner = n => (wm3IsBandit(n) ? WORLD3D.banditColor : wm3OwnerIdx(n) < 0 ? null : wm3FlagColor(n));

@@ -12,6 +12,14 @@ const wtRebelOn = id => { const r = wtRebel(); return !!r && r.tile === id };
 const wtRebelNoUntil = id => { const s = tileStatesAll()[wtKey(id)]; return s && s.noReb ? s.noReb : 0 };
 // Facções NPC do mapa carregado (vazio fora do navegador).
 const wtRebelFacs = () => (typeof WORLD !== 'undefined' && WORLD.factions) || [];
+// Facção de id `id` para o mapa mundi: as nascidas de rebelião (STATE.reb.nfacs) valem em qualquer tile aberto; WORLD.factions é refeita a cada tile carregado
+// (ids de facções NPC não são estáveis até a 8.10) e por isso só serve de reserva. null = não existe.
+function wtFacById(id) {
+  const nf = typeof STATE !== 'undefined' && STATE.reb && STATE.reb.nfacs && STATE.reb.nfacs.find(f => f.id === id);
+  return nf || wtRebelFacs().find(f => f.id === id) || null;
+}
+// A facção `id` é dona de algum tile (STATE.tiles)? Então não está destruída, mesmo sem cidade no mapa local carregado (factions.js, facDestroy).
+const wtFacHasTiles = id => Object.keys(tileStatesAll()).some(k => tileOwner(k, null) === 'f' + id);
 // Cidade sua, que não é a capital, e livre para se rebelar (o criativo ignora o humor).
 const wtRebelGoalOk = (G, id) => { const n = G.nodes[id]; return !!n && n.tema === 'cidade' && !n.home && !wtRebel() && wtOwnerOf(G, id) === 'player' };
 // Cidades suas com humor no fundo e fora da folga de uma retomada recente.

@@ -66,7 +66,29 @@ srv.listen(0, '127.0.0.1', async () => {
     ok(w.own === 'player' && !w.reb && w.mood === -1, 'ataque: vencer devolve a cidade (humor -1) e encerra a rebelião', JSON.stringify(w));
     ok(/voltou às suas mãos/.test(w.log), 'ataque: relatório da vitória', w.log);
     ok(!w.flag, 'ataque: a cidade perde a bandeira rebelde', String(w.flag));
+    const v = await page.evaluate(id => ({ pcs: playerCities().length, own: WORLD.home.owner, nome: wm3OwnerName(wtGraph().nodes[id]), meu: STATE.fac.name }), t);
+    ok(v.pcs === 1 && v.own === 'player', 'ataque: a cidade retomada segue na lista do Livro (aba Cidades)', JSON.stringify(v));
+    ok(v.nome === v.meu, 'ataque: no mapa mundi a cidade retomada leva o nome da facção do jogador', JSON.stringify(v));
     ok(errs.length === n0, 'ataque: sem erro no console', errs.slice(n0).join(' | ')); await page.close();
+  }
+  if (want('derrota')) {   // morrer no Ataque: texto próprio; os rebeldes vencem e a facção nova aparece com nome e cor certos (mesmo com WORLD.factions refeita pelo tile)
+    const n0 = errs.length, page = await open(qOf('rebeliao-ataque'));
+    const t = await page.evaluate(() => wtRebel().tile);
+    await page.evaluate(() => { wtMove(wtGraph(), wtRebel().tile); wm3TurnSync() }); await page.waitForTimeout(800);
+    await page.evaluate(() => wm3TurnClick('enter'));
+    await page.waitForFunction(id => typeof G !== 'undefined' && G.running && wtX().inTile !== null && WORLD.win && WORLD.win.node === id && !!WORLD.home && WORLD.home.rebel, t, { timeout: T }).catch(() => {});
+    await page.waitForTimeout(2500);
+    await page.evaluate(() => { closePanel(); const m = tbMainPoint(); P.x = m.x + m.half + 4; P.z = m.z; P.y = tH(P.x, P.z) + 0.1 });
+    await page.waitForFunction(() => BATTLE.on && BATTLE.real && BATTLE.real.retake, null, { timeout: 20000 }).catch(() => {});
+    await page.evaluate(() => { P.hp = 0; die() }); await page.waitForTimeout(800);
+    const d = await page.evaluate(() => $('dead').innerText);
+    ok(/rebeldes/.test(d) && !/invas/.test(d), 'derrota: a tela de morte fala da rebelião, não de invasão', d.slice(0, 160));
+    await page.evaluate(() => $('tbgo').click()); await page.waitForTimeout(1500);
+    const r = await page.evaluate(id => { wtRebel().sup = []; REBT.maxFacs = 99; wtX().turn = 'commander'; wtEnd(wtGraph(), true); endRound(); STATE.phase = 'commander'; G.office = false; wtX().turn = 'commander'; wtEnd(wtGraph(), true); endRound();
+      const od = tileOwner(wtKey(id), null); const nova = !!(STATE.reb && STATE.reb.nfacs.some(f => 'f' + f.id === od)); if (nova) WORLD.factions = []; const n = wtGraph().nodes[id];   // facção nova: vale sem WORLD.factions (refeita por tile); anexada por NPC: só com ela (ids NPC são da 8.10)
+      return { od, nova, nome: wm3OwnerName(n), idx: wm3OwnerIdx(n), meu: STATE.fac.color } }, t);
+    ok(/^f\d+$/.test(r.od || '') && r.nome && !/extinta|Azul/.test(r.nome) && r.idx !== r.meu, 'derrota: a cidade perdida aparece com a facção nova (nome e cor), não "extinta" nem a cor do jogador', JSON.stringify(r));
+    ok(errs.length === n0, 'derrota: sem erro no console', errs.slice(n0).join(' | ')); await page.close();
   }
   if (want('sorteio')) {
     const n0 = errs.length, page = await open(qOf('rebeliao-sorteio'));

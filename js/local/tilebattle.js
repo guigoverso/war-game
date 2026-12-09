@@ -211,7 +211,9 @@ function tbRebelDismiss() {
 // Derrota no Ataque de retomada: como no Ataque do encontro (forma 3: o batalhão ativo se desfaz), com a tela de morte narrativa.
 function tbRetakeLose(key) {
   const b = wtActive(), alone = !!b && batTotal(b) === 0;
-  const txt = alone ? TXT_WT_DEATH.sozinhoBatalha : TXT_BATTLE_LOSE[key || 'ataque'] || TXT_BATTLE_LOSE.nucleo;
+  const reb = wtRebelOn(BATTLE.real.tile);   // cidade rebelde (8.9): texto próprio, não o da invasão
+  const txt = reb ? TXT_REBEL_LOSE.replace('{cidade}', wtName(wtGraph(), BATTLE.real.tile))
+    : alone ? TXT_WT_DEATH.sozinhoBatalha : TXT_BATTLE_LOSE[key || 'ataque'] || TXT_BATTLE_LOSE.nucleo;
   tbDeathScreen(TXT_BATTLE_LOSE.titulo, txt, () => tbBackToMap(b ? wtDeath(wtGraph(), b.id, 3) : null));
 }
 

@@ -29,3 +29,5 @@ const TXT_REBEL_INVOKE = 'Rebelar a cidade';
 const txtRebelPrefeitura = nome => 'A prefeitura de ' + nome + ' caiu, mas ainda se ouve tiro nas ruas.';
 // Notificação de vitória do Ataque à cidade rebelde (no lugar da vitória de território conquistado).
 const TXT_REBEL_WIN = 'Os últimos rebeldes baixaram as armas. A bandeira volta ao mastro e a cidade respira.';
+// Tela de morte (Ataque à cidade rebelde; local/tilebattle.js, tbRetakeLose): o comandante cai diante dos rebeldes e a cidade fica com eles.
+const TXT_REBEL_LOSE = 'O comandante caiu nas ruas de {cidade}, e o povo que ele queria reaver passou por cima do seu corpo. Sem ninguém para dar ordens, os soldados baixaram as armas, e a bandeira dos rebeldes seguiu no mastro.';

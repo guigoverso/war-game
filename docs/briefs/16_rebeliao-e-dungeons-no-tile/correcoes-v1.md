@@ -53,4 +53,4 @@ Arquivos: T4 `macro/wtrebel.js`, `ui/mundoturno.js`, `texts/rebel-texts.js`, `ma
 
 | Tarefa | Itens | Modelo | Effort | Paralelo |
 |---|---|---|---|---|
-| T9 Rótulos de dono, aba Cidades e mensagem de morte | 1, 2, 3, 4 | Sonnet | alto | não (única) |
+| T9 Rótulos de dono, aba Cidades e mensagem de morte (feito, ver decisoes.md T9-1 a T9-4) | 1, 2, 3, 4 | Sonnet | alto | não (única) |
