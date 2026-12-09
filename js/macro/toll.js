@@ -73,7 +73,7 @@ function wtBanditTarget(G, from, rg) {
 const wtTowerUsed = () => { const t = wtX().tow; return t && t.r === STATE.round ? t.n : 0 };
 const wtTowerLeft = () => Math.max(0, TOWER.perRound - wtTowerUsed());
 // Marcas de dungeon desta rodada (ids de tile). As antigas expiram sozinhas: a janela de oportunidade é de uma rodada.
-const wtDungeons = () => (wtX().dung || []).filter(d => d.r === STATE.round).map(d => d.tile);
+const wtDungeons = () => (wtX().dung || []).filter(d => d.r === STATE.round && !d.done).map(d => d.tile);
 // Um uso da torre no tile `id`: gasta o uso; 50% (TOWER.fail) de não achar nada; senão revela UMA dungeon num tile de terra (sem cidade/vila) do próprio tile ou dos vizinhos
 // que ainda não esteja marcado. Devolve {ok:false, why:'limite'} ou {ok:true, tile: id|-1} (-1 = nada).
 function wtTowerUse(G, id) {

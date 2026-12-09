@@ -82,6 +82,7 @@ function endRound(city){
 function roundEnd(city){
   if(!mapMundoOn()||!wtGraph())return endRound(city);
   if(STATE.phase==='leader'||G.office||P.dead)return false;
+  if(G.dg){toast(TXT_DG_NO_END,3500);return false}   // 8.9: não se fecha o dia dentro de uma dungeon
   if(typeof rebPending==='function'&&rebPending()){rebEndPopup();return false}
   if(wtX().turn==='commander'){const r=wtEnd(wtGraph(),true);if(!r.ok&&r.why==='encontro')return 'enc'}
   return endRound(city);

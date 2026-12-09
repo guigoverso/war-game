@@ -39,7 +39,7 @@ A cidade do jogador se rebela quando o humor do tile chega ao fundo, e o jogador
 | # | Tarefa | Modelo / effort | Paralela com | Estado |
 |---|---|---|---|---|
 | T1 | Rebelião por tile (motor, cartão, consequências, ícone) | opus / alto | T2 | feita (2026-12-09) |
-| T2 | Dungeon no tile (portal, entrar/sair, sem fim de turno, marcas) | sonnet / médio | T1 | pendente |
+| T2 | Dungeon no tile (portal, entrar/sair, sem fim de turno, marcas) | sonnet / médio | T1 | feita (2026-12-09) |
 | T3 | Ataque da rebelião, save 34, cenários, testes, docs | opus / alto | nenhuma | pendente |
 
 ## Arquivos previstos

@@ -120,6 +120,29 @@ function buildWingBoxes(w,rng){
 
 // ---------- portais ----------
 function distHome(x,z){const h=WORLD.home;return Math.hypot(x-h.cx,z-h.cz)}
+// Ponto livre do mapa carregado para um portal (clareira de natureza, fora de cidade, acampamento, POI, árvores e de outros portais); null se não achou.
+// `lax` afrouxa as exigências depois de muitas tentativas. Usado pelo sorteio antigo (spawnPortals) e pelo portal do tile da torre (tilePortalEnsure).
+function portalSpot(rng){
+  for(let t=0;t<1500;t++){
+    const x=rng.int(12,W-12),z=rng.int(12,W-12),lax=t>600?1:0;   // depois de muitas tentativas, afrouxa as exigências
+    if(x>DG.rx-12&&x<DG.rx+DG.S+12&&z>DG.rz-12&&z<DG.rz+DG.S+12)continue;
+    if(H[z*W+x]<SEA+2||(!lax&&T[z*W+x]!==T_NAT)||(lax&&T[z*W+x]!==T_NAT&&T[z*W+x]!==T_WILD))continue;
+    if(Math.abs(H[z*W+x+2]-H[z*W+x])>(lax?2:1)||Math.abs(H[(z+2)*W+x]-H[z*W+x])>(lax?2:1))continue;
+    if(WORLD.cities.some(c=>Math.max(Math.abs(c.cx-x),Math.abs(c.cz-z))<c.half+(lax?12:30)))continue;
+    if(WORLD.camps.some(c=>Math.hypot(c.cx-x,c.cz-z)<(lax?14:30)))continue;
+    if(typeof ambClash==='function'&&ambClash(x,z,lax))continue;   // POIs, cavernas e baús (pois.js)
+    if((STATE.portals||[]).some(p=>Math.hypot(p.x-x,p.z-z)<(lax?25:60)))continue;
+    if(treeNear(x,z,lax?4:5))continue;   // área limpa: nunca dentro de árvores
+    return{x,z};
+  }
+  return null;
+}
+// Recompensa de um portal comum pelo nível (1 a 3): recursos (45%), arma lendária (27%) ou relíquia (28%).
+function portalReward(rng,tier){
+  const r=rng.next();
+  if(r<0.45){const res=rng.pick(['food','ore','wood','leather','gold']);return{type:'resource',res,amt:res==='gold'?3*rng.int(60,100)*tier:rng.int(6,10)*tier}}   // recursos viram itens (1 item = 1 unidade)
+  return{type:r<0.72?'weapon':'relic'};
+}
 function spawnPortals(){
   if(!DG.ok)return 0;
   const keep=(STATE.portals||[]).filter(p=>(G.dg&&G.dg.p===p)||p.golden||p.rescue);   // a dungeon dourada (política) não é trocada a cada rodada
@@ -127,24 +150,9 @@ function spawnPortals(){
   const rng=new RNG((Math.random()*1e9)|0),used=new Set(keep.map(p=>p.wing));
   for(let k=0;k<DG.wings.length&&STATE.portals.length<PORTAL_MAX;k++){
     if(used.has(k))continue;
-    for(let t=0;t<1500;t++){
-      const x=rng.int(12,W-12),z=rng.int(12,W-12),lax=t>600?1:0;   // depois de muitas tentativas, afrouxa as exigências
-      if(x>DG.rx-12&&x<DG.rx+DG.S+12&&z>DG.rz-12&&z<DG.rz+DG.S+12)continue;
-      if(H[z*W+x]<SEA+2||(!lax&&T[z*W+x]!==T_NAT)||(lax&&T[z*W+x]!==T_NAT&&T[z*W+x]!==T_WILD))continue;
-      if(Math.abs(H[z*W+x+2]-H[z*W+x])>(lax?2:1)||Math.abs(H[(z+2)*W+x]-H[z*W+x])>(lax?2:1))continue;
-      if(WORLD.cities.some(c=>Math.max(Math.abs(c.cx-x),Math.abs(c.cz-z))<c.half+(lax?12:30)))continue;
-      if(WORLD.camps.some(c=>Math.hypot(c.cx-x,c.cz-z)<(lax?14:30)))continue;
-      if(typeof ambClash==='function'&&ambClash(x,z,lax))continue;   // POIs, cavernas e baús (pois.js)
-      if(STATE.portals.some(p=>Math.hypot(p.x-x,p.z-z)<(lax?25:60)))continue;
-      if(treeNear(x,z,lax?4:5))continue;   // área limpa: nunca dentro de árvores
-      const d=distHome(x,z),tier=d<150?1:d<270?2:3,r=rng.next();
-      let reward;
-      if(r<0.45){const res=rng.pick(['food','ore','wood','leather','gold']);reward={type:'resource',res,amt:res==='gold'?3*rng.int(60,100)*tier:rng.int(6,10)*tier}}   // recursos viram itens (1 item = 1 unidade)
-      else if(r<0.72)reward={type:'weapon'};
-      else reward={type:'relic'};
-      STATE.portals.push({id:(STATE.portalSeq=(STATE.portalSeq||0)+1),x:x+0.5,z:z+0.5,wing:k,tier,reward,claimed:false});
-      break;
-    }
+    const sp=portalSpot(rng);if(!sp)continue;
+    const d=distHome(sp.x,sp.z),tier=d<150?1:d<270?2:3;
+    STATE.portals.push({id:(STATE.portalSeq=(STATE.portalSeq||0)+1),x:sp.x+0.5,z:sp.z+0.5,wing:k,tier,reward:portalReward(rng,tier),claimed:false});
   }
   STATE.portalDay=DN.days;
   for(const p of STATE.portals)if(!PORTALS.find(m=>m.id===p.id))makePortalMesh(p);
@@ -175,7 +183,9 @@ function removePortal(p){
   STATE.portals=STATE.portals.filter(x=>x!==p&&x.id!==p.id);
 }
 // recria os objetos dos portais (ao carregar um salvamento)
-function rebuildPortals(){clearPortalMeshes();for(const p of STATE.portals||[])makePortalMesh(p)}
+// (mundo novo: o portal carrega o tile em que vale; as coordenadas são do mapa carregado, então só aparece nele)
+const portalHere=p=>p.tile===undefined||!mapMundoOn()||(!!WORLD.win&&WORLD.win.node===p.tile);
+function rebuildPortals(){clearPortalMeshes();for(const p of STATE.portals||[])if(portalHere(p))makePortalMesh(p)}
 function portalNear(){
   if(G.dg)return null;
   for(const m of PORTALS){const d=Math.hypot(m.p.x-P.x,m.p.z-P.z);if(d<3.4&&Math.abs(tH(m.p.x,m.p.z)-P.y)<3)return m.p}
@@ -192,6 +202,27 @@ function updatePortals(dt){
   updateDungeonMood();
   updateContest();
 }
+// ---------- dungeon achada pela torre, no tile (mundo novo, etapa 8.9) ----------
+// A torre (macro/toll.js, STATE.wt.dung) marca o tile por uma rodada. Ao estar nesse tile aparece UM portal numa clareira (tower:true, tile, r = rodada); entrar e sair
+// não gastam ação. Sai junto com a marca no fim da rodada, mas só depois que o jogador deixar a dungeon; limpar a dungeon (baú aberto) desfaz o portal e a marca.
+function tilePortalEnsure(){
+  if(!DG.ok||G.dg||!mapMundoOn()||!WORLD.win||typeof WORLD.win.node!=='number')return null;
+  const node=WORLD.win.node;if(!wtDungeons().includes(node))return null;
+  if(!STATE.portals)STATE.portals=[];
+  const have=STATE.portals.find(p=>p.tower&&p.tile===node);if(have){if(!PORTALS.find(m=>m.id===have.id))makePortalMesh(have);return have}
+  const rng=new RNG((node*7919+STATE.round*104729+(WORLD.seed||0))>>>0),sp=portalSpot(rng);if(!sp)return null;
+  const hops=typeof wtGraph==='function'&&wtGraph()?wgHops(wtGraph(),[wtGraph().inicio.id])[node]:0,tier=hops<=2?1:hops<=4?2:3;
+  const p={id:(STATE.portalSeq=(STATE.portalSeq||0)+1),x:sp.x+0.5,z:sp.z+0.5,wing:rng.int(0,DG.wings.length-1),tier,reward:portalReward(rng,tier),claimed:false,tower:true,tile:node,r:STATE.round};
+  STATE.portals.push(p);makePortalMesh(p);return p;
+}
+// Fim da rodada (mundo novo): os portais da torre cujo tile deixou de estar marcado somem (o que está sendo explorado fica até o jogador sair).
+function portalsExpire(){
+  const keep=wtDungeons();
+  for(const p of(STATE.portals||[]).filter(q=>q.tower&&!(G.dg&&G.dg.p===q)&&!keep.includes(q.tile)))removePortal(p);
+}
+// A dungeon do portal foi limpa: a marca do tile some também (STATE.wt.dung[].done).
+function dungeonMarkDone(p){const d=(wtX().dung||[]).find(x=>x.tile===p.tile&&x.r===p.r);if(d)d.done=true;if(typeof WM!=='undefined')WM.key=null}
+
 // barreira entre o mundo de cima e o de baixo: quem se aproxima dela (ou a cruza) é devolvido (jogador) ou some (bichos), antes de atravessar
 function updateBarrier(){
   if(!DG.ok)return;
@@ -208,14 +239,15 @@ function updateBarrier(){
 n.alive=false;n.gone=true;scene.remove(n.group)}}
   for(const a of ALLIES){if(a.alive&&!a.gone&&a.y<BAR_UP){a.alive=false;a.gone=true;scene.remove(a.group)}}
 }
-Hooks.on('round',()=>{if(DG.ok&&!G.dg&&!mapMundoOn())spawnPortals()});   // mundo novo: dungeons não nascem sozinhas (8.5: só a torre as acha)
+Hooks.on('round',()=>{if(DG.ok&&!G.dg&&!mapMundoOn())spawnPortals();if(mapMundoOn())portalsExpire()});   // mundo novo: dungeons não nascem sozinhas (8.5: só a torre as acha)
 
 // ---------- dungeon dourada (política) e a disputa pelo portal ----------
 // Um portal dourado fica no mapa até alguém levar o tesouro (a recompensa é ouro, sem itens). Ao chegar perto, 10 tropas (bandidos e soldados de duas cidades)
 // surgem e lutam pelo portal contra você e entre si (isso não é guerra).
 const CONTEST={active:false,areas:[]},GOLD_PORTAL_AMT=200;
 const goldenPortals=()=>(STATE.portals||[]).filter(p=>p.golden&&!p.claimed);
-const markedPortals=()=>(STATE.portals||[]).filter(p=>(p.golden||p.rescue)&&!p.claimed);   // portais que aparecem no mapa e no minimapa (dourado e de resgate)
+const markedPortals=()=>(STATE.portals||[]).filter(p=>(p.golden||p.rescue||p.tower)&&!p.claimed&&portalHere(p));   // portais que aparecem no Mapa M e no minimapa (dourado, de resgate e da torre)
+const portalColor=p=>p.golden?'#ffd23a':p.rescue?'#5ad0ff':'#b070ff';   // dourado, azul de resgate, roxo da dungeon achada pela torre
 function spawnGoldenPortal(c){
   if(!DG.ok)return null;
   if(!STATE.portals)STATE.portals=[];
@@ -237,6 +269,7 @@ function spawnGoldenPortal(c){
     const clash=STATE.portals.find(p=>p.wing===wing&&!p.golden&&!inUse(p));if(clash)removePortal(clash);   // a ala fica para a dourada
     const d=distHome(x,z),tier=d<150?1:d<270?2:3;
     const p={id:(STATE.portalSeq=(STATE.portalSeq||0)+1),x:x+0.5,z:z+0.5,wing,tier,reward:{type:'resource',res:'gold',amt:GOLD_PORTAL_AMT},claimed:false,golden:true,contested:false,near:c.id};
+    if(mapMundoOn()&&WORLD.win&&typeof WORLD.win.node==='number')p.tile=WORLD.win.node;   // mundo novo: o portal dourado vale só neste tile (8.9)
     STATE.portals.push(p);makePortalMesh(p);return p;
   }
   return null;
@@ -365,7 +398,8 @@ function enterDungeon(p){
     const bm=new THREE.Mesh(GEO_BOX,new THREE.MeshBasicMaterial({color:0xa060ff,transparent:true,opacity:0.18,depthWrite:false}));bm.scale.set(0.5,3.5,0.5);bm.position.y=1.8;g.add(bm);
     scene.add(g);G.dgPadMesh=g;
   }
-  if(p.rescue)toast('🌀 Resgate: elimine os inimigos, abra o baú e a jaula do refém.',6000);else toast('🌀 Dungeon '+(p.golden?'dourada ':'')+'nível '+p.tier+' — elimine os inimigos e '+(p.golden?'minere o veio de ouro do fundo (e abra o baú da relíquia)':'abra o baú do fundo')+'. Recompensa: '+rewardText(p),6000);
+  if(p.tower)toast(TXT_DG_ENTER,4000);   // dungeon achada pela torre (8.9)
+  else if(p.rescue)toast('🌀 Resgate: elimine os inimigos, abra o baú e a jaula do refém.',6000);else toast('🌀 Dungeon '+(p.golden?'dourada ':'')+'nível '+p.tier+' — elimine os inimigos e '+(p.golden?'minere o veio de ouro do fundo (e abra o baú da relíquia)':'abra o baú do fundo')+'. Recompensa: '+rewardText(p),6000);
 }
 // ponto livre dentro da ala: piso (nunca parede) e sem pilares, caixas ou escombros por perto; busca em espiral a partir do ponto pedido
 function dgFreeSpot(w,x,z,r,hgt,minRad){
@@ -400,7 +434,7 @@ function leaveDungeon(noTeleport){
   if(d.cage)gevRescueLeave(d);
   const p=d.p;G.dg=null;G.dgPad=null;if(G.dgPadMesh){scene.remove(G.dgPadMesh);G.dgPadMesh=null}
   if(!noTeleport){P.x=d.ret.x;P.z=d.ret.z;P.y=d.ret.y+0.3;P.vy=0;P.camY=P.y;P.yaw=d.ret.yaw}
-  if(p.claimed){removePortal(p);toast('O portal se desfez depois de entregar sua recompensa.',3500)}
+  if(p.claimed){removePortal(p);if(p.tower)dungeonMarkDone(p);toast('O portal se desfez depois de entregar sua recompensa.',3500)}
   else toast('Você saiu da dungeon. O portal continua aberto (os inimigos voltam se você entrar de novo).',3500);
 }
 // chamado quando o baú de uma dungeon é aberto: entrega a recompensa do portal

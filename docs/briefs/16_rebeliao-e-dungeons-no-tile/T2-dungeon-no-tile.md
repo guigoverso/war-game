@@ -2,7 +2,7 @@
 
 **Feature:** `docs/features/16_rebeliao-e-dungeons-no-tile.md`
 **Objetivo (1 frase):** o tile marcado pela torre tem um portal; entrar e sair não gasta ação; não se encerra o turno dentro; a marca aparece no minimapa e no Mapa M; portal dourado só por evento.
-**Estado:** pendente
+**Estado:** feita e verificada (2026-12-09; conferida no navegador: portal, entrar, bloqueio do fim de turno, expiração)
 **Modelo:** sonnet
 **Effort:** médio
 **Paralela com:** T1 (arquivos disjuntos; worktree próprio)

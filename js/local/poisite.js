@@ -109,6 +109,7 @@ function poiTowerUse() {
   if (r.tile < 0) return toast(TXT_VIGIL_NOTHING, 3500);
   if (typeof WM !== 'undefined') WM.key = null;
   toast(txtTowerFound(wtName(G2, r.tile)), 4500);
+  if (r.tile === id && typeof tilePortalEnsure === 'function') tilePortalEnsure();   // a dungeon achada é o próprio tile: o portal aparece já (8.9)
 }
 
 // ---- santuário: dízimo no altar ----

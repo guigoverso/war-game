@@ -329,6 +329,7 @@ function wm3TurnClick(a) {
 // relatório da rodada que fecha), os NPCs andam na tela e, ao fim da marcha, o mapa fecha e a rodada fecha (endRound, rounds.js) indo ao turno do Líder.
 function wm3TurnEnd() {
   const G2 = WM.built.G, full = wm3RoundOn();
+  if (full && G.dg) { toast(TXT_DG_NO_END, 3500); return }   // 8.9: não se encerra o turno dentro de uma dungeon
   if (full && (STATE.phase === 'leader' || G.office || P.dead || (typeof rebPending === 'function' && rebPending()))) { wm3Close(); roundEnd(); return }
   const r = wtEnd(G2, full); if (full && r.ok) WM.endRound = true;
   if (wm3TurnSeqStart(r.steps)) return;
@@ -462,6 +463,7 @@ function mundoAfterStart(entering) {
   if (!mapMundoOn()) return false;
   const w = wtX(); if (w.spawn) { w.spawn = false; mundoPlaceEntry(w.entry >= 0 ? w.entry : null) }
   if (WORLD.home && !WORLD.home.vila) whSupplyFromStore(WORLD.home);   // entrou na cidade sua: os suprimentos saem do armazém único (tileeconomy.js)
+  if (typeof tilePortalEnsure === 'function') tilePortalEnsure();   // dungeon achada pela torre neste tile: o portal (8.9)
   tileCaravansSpawn();   // caravana do mapa mundi que está no tile: carroça na estrada (local/tilecaravan.js)
   mundoLoadHide();
   if (w.enc && w.inTile !== null && w.inTile === (WORLD.win && WORLD.win.node)) { closePanel(); tbStart(); return true }   // encontro pendente com o comandante no tile: a luta começa (também ao carregar um save)

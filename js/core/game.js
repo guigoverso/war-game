@@ -609,7 +609,7 @@ function drawMinimap(){
   {const qt=G.dg?null:questTarget();if(qt){const dx=(qt.x-P.x)*s,dz=(qt.z-P.z)*s,cs=Math.cos(P.yaw),sn=Math.sin(P.yaw);let rx=dx*cs-dz*sn,ry=dx*sn+dz*cs;const L=Math.hypot(rx,ry);if(L>77){rx*=77/L;ry*=77/L}drawStar(mmc,R+rx,R+ry,7)}}   // fora do alcance a estrela fica no aro, como a rosa dos ventos; perto, fica no local da missão. Sempre por cima de tudo
   if(!G.dg)for(const p of markedPortals()){   // portal dourado: losango que se comporta como a estrela de missão (no aro quando longe, no local quando perto; por cima de tudo)
     const dx=(p.x-P.x)*s,dz=(p.z-P.z)*s,cs=Math.cos(P.yaw),sn=Math.sin(P.yaw);let rx=dx*cs-dz*sn,ry=dx*sn+dz*cs;const L=Math.hypot(rx,ry);if(L>77){rx*=77/L;ry*=77/L}
-    drawGoldDiamond(mmc,R+rx,R+ry,7,p.rescue?'#5ad0ff':undefined);
+    drawGoldDiamond(mmc,R+rx,R+ry,7,p.golden?undefined:portalColor(p));
   }
 }
 function drawCompassRim(ctx,cx,cy,r,yaw){
@@ -878,7 +878,7 @@ function drawGoldPortals(ctx,s,px,pz,maxL,big){
     let x,y;
     if(big){x=p.x*s;y=p.z*s}else{x=(p.x-px)*s;y=(p.z-pz)*s;const L=Math.hypot(x,y);if(L>maxL){x*=maxL/L;y*=maxL/L}}
     const r=big?10:6;
-    ctx.fillStyle=p.rescue?'#5ad0ff':'#ffd23a';ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r,y);ctx.closePath();ctx.fill();ctx.stroke();
-    if(big){const lb=p.rescue?'Portal de resgate':'Portal dourado';ctx.font='bold 14px monospace';ctx.textAlign='center';ctx.fillStyle=p.rescue?'#b0f0ff':'#ffe680';ctx.lineWidth=3;ctx.strokeText(lb,x,y-r-5);ctx.fillText(lb,x,y-r-5)}
+    ctx.fillStyle=portalColor(p);ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r,y);ctx.closePath();ctx.fill();ctx.stroke();
+    if(big){const lb=p.rescue?'Portal de resgate':p.tower?'Dungeon':'Portal dourado';ctx.font='bold 14px monospace';ctx.textAlign='center';ctx.fillStyle=p.rescue?'#b0f0ff':p.tower?'#d8b8ff':'#ffe680';ctx.lineWidth=3;ctx.strokeText(lb,x,y-r-5);ctx.fillText(lb,x,y-r-5)}
   }
 }
