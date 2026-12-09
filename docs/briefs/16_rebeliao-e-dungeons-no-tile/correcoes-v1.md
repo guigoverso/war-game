@@ -54,3 +54,11 @@ Arquivos: T4 `macro/wtrebel.js`, `ui/mundoturno.js`, `texts/rebel-texts.js`, `ma
 | Tarefa | Itens | Modelo | Effort | Paralelo |
 |---|---|---|---|---|
 | T9 Rótulos de dono, aba Cidades e mensagem de morte (feito, ver decisoes.md T9-1 a T9-4) | 1, 2, 3, 4 | Sonnet | alto | não (única) |
+
+# Quarta lista do usuário (2026-12-09)
+1. A facção nascida sem o jogador ter enviado soldados nasce "favorável"; só deve nascer favorável quando o jogador reconhece a independência.
+2. Configuração no modo criativo para o jogador matar inimigos com um tiro só.
+
+| Tarefa | Itens | Modelo | Effort | Paralelo |
+|---|---|---|---|---|
+| T10 Relação inicial da facção rebelde e "um tiro" no criativo | 1, 2 | Sonnet | médio | não (única) |
