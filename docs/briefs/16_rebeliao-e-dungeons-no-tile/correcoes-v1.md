@@ -62,3 +62,12 @@ Arquivos: T4 `macro/wtrebel.js`, `ui/mundoturno.js`, `texts/rebel-texts.js`, `ma
 | Tarefa | Itens | Modelo | Effort | Paralelo |
 |---|---|---|---|---|
 | T10 Relação inicial da facção rebelde e "um tiro" no criativo | 1, 2 | Sonnet | médio | não (única) |
+
+# Quinta lista do usuário (2026-12-09): o problema das cidades continua
+1. Aba Cidades do Livro: a cidade reconquistada NÃO aparece depois de vencer a rebelião.
+2. Aba Cidades do Livro: ao PERDER a rebelião somem TODAS as cidades.
+3. Depois de morrer na luta da rebelião e começar um novo turno, o batalhão desapareceu; nesse ponto a rebelião já devia ter acabado e a nova facção estar formada.
+
+| Tarefa | Itens | Modelo | Effort | Paralelo |
+|---|---|---|---|---|
+| T11 Cidades no Livro, fim da rebelião após a morte e batalhão (reproduzir de ponta a ponta) | 1, 2, 3 | Opus | alto | não (única) |
