@@ -37,3 +37,7 @@
 | 33 | 2026-12-09 | T5 | Guardas do jogador da cidade rebelde são retirados ao carregar o tile (`rebGuardsRemove`); os corpos nas ruas usam as cores reais (rebeldes e jogador) | Itens 10 e 11: os corpos usavam as cores do jogo antigo (vermelho x azul fixos) | Deixar os guardas deitados | `rebellion.js` |
 | 34 | 2026-12-09 | T5 | Ao vencer: sem placar, soldados dispensados (`tbRebelDismiss`), fogo do tile apagado (`wtRebelWon`); só para rebeldes | Item 13; o fogo do mapa mundi ficava aceso depois da retomada | Também na 8.7 | `tilebattle.js` |
 | 35 | 2026-12-09 | T5 | Item 15 (cor do tile) não reproduzido: o tile volta à cor do jogador no mapa mundi ao vencer (`wm3OwnerIdx` = 0, conferido no navegador); o que ficava aceso era o ícone de fogo, agora apagado | Conferência visual | — | — |
+| T6-1 | 2026-12-09 | T6 | Prompt do portal vira só `[E] Entrar` (sem nível nem recompensa) | Item 16 | Texto extra | `game.js` |
+| T6-2 | 2026-12-09 | T6 | Dentro da dungeon (`G.dg`) não se sai do tile: `mundoCanLeave`, `mundoLeaveTile`, ação `leave` e `wm3Go` retornam em silêncio | Item 17, sem aviso novo | Toast | `mundoturno.js`, `mundo3d.js` |
+| T6-3 | 2026-12-09 | T6 | Removido o toast "O portal se desfez..." ao limpar a dungeon (o portal some em silêncio; `portalsExpire` já era silencioso) | Item 18 | — | `dungeon.js` |
+| T6-4 | 2026-12-09 | T6 | Marcador reduzido: `PORTAL_MARK` {big:5, mini:5} em `map-modifiers.js` | Item 19 | Número solto | `game.js` |

@@ -318,7 +318,7 @@ function wm3TurnClick(a) {
   else if (a === 'fight') { wm3Fight(); return }
   else if (a === 'encpay') { wtEncPay(G2); wm3TurnSync(); return }
   else if (a === 'encback') { const r = wtEncBack(G2); if (r) { WM.at = r.to; wm3TokenPlace(r.to); wm3Select(-1) } wm3TurnSync(); return }   // volta ao tile anterior
-  else if (a === 'leave') { const r = wtLeave(G2); if (wm3TurnSeqStart(r && r.steps)) return }
+  else if (a === 'leave') { if (G.dg) return; const r = wtLeave(G2); if (wm3TurnSeqStart(r && r.steps)) return }
   else if (a === 'auto') { const r = wtAutoBattle(G2); if (r && r.fim) { wm3TurnEnd(); return } else if (r && wm3TurnSeqStart(r.steps)) return }
   else if (a === 'skip') {   // o tempo passa como numa marcha
     const r = wtSkip(G2); if (r.ok) wm3ClockSpend(WT.clock.skipMv); if (r.ok && wm3TurnSeqStart(r.steps)) return;
@@ -535,7 +535,7 @@ function mundoLoadShow(nome, col) {
 function mundoLoadHide() { const el = document.getElementById('tileload'); if (el) el.style.display = 'none'; mundoLoadStop() }
 
 // Sair do tile pelo livro/bolsa (botão do canto inferior direito, ui/book.js): fecha o livro, abre o mapa mundi e os NPCs andam o que deviam.
-const mundoCanLeave = () => mapMundoOn() && G.running && !!wtGraph() && !WM.open && wtX().turn === 'commander' && wtX().inTile !== null && !wtX().enc   // com a luta em andamento (encontro pendente) não se sai do tile
+const mundoCanLeave = () => mapMundoOn() && G.running && !G.dg && !!wtGraph() && !WM.open && wtX().turn === 'commander' && wtX().inTile !== null && !wtX().enc   // com a luta em andamento (encontro pendente) não se sai do tile
   && STATE.phase === 'commander' && !G.office;
 // Popup do fim automático do turno: narra e só então encerra (sem teleportar o jogador direto para o Líder).
 function wm3AutoEndAsk() {
@@ -550,6 +550,7 @@ function wm3AutoEndAsk() {
 // Livro aberto por cima do mapa mundi, no turno do Comandante e fora de um tile: o botão do canto encerra o turno (só no mapa mundi).
 const mundoMapEnd = () => mapMundoOn() && G.running && !!wtGraph() && typeof WM !== 'undefined' && WM.open && !G.office && STATE.phase === 'commander' && wm3CanEnd();
 function mundoLeaveTile() {
+  if (G.dg) return;   // T6: dentro da dungeon não se sai do tile
   if (BATTLE.real) tbEnd();   // depois da vitória: tira os soldados e o que sobrou da batalha
   const r = wtLeave(wtGraph()); closePanel(); wm3Open();
   if (!wm3TurnSeqStart(r && r.steps)) wm3TurnSync();
