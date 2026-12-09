@@ -31,3 +31,16 @@ Regras: cada tarefa roda em sessão nova; registrar decisões em `decisoes.md`; 
 | T6 Dungeon | 16, 17, 18, 19 | Sonnet | médio | sim, com T4 (arquivos disjuntos; worktree próprio) |
 
 Arquivos: T4 `macro/wtrebel.js`, `ui/mundoturno.js`, `texts/rebel-texts.js`, `macro/wtraid.js` (saída do tile). T5 `local/tilebattle.js`, `rebellion.js`, `battle.js`, `ui/mundoscn.js`. T6 `local/dungeon.js`, `core/game.js`, `local/poisite.js`, `texts/dungeon-texts.js`, `rounds.js` (só o guarda da dungeon).
+
+# Segunda lista do usuário (2026-12-09, depois de testar a V1 corrigida)
+1. Não apareceu a notificação no canto da tela de nova política (cartão da rebelião).
+2. Depois de decidir, não dá para rever o cartão.
+3. Perto da borda do anel da cidade com o exército ainda não chegado: teleportá-lo.
+4. As bandeiras verdes são pontos de surgimento dos rebeldes? Se sim, tirar o marcador delas no mapa.
+5. Tirar a bandeira do centro da praça.
+6. Por que uma cidade "sem facção" está em rebelião? Não era para ela ser do jogador?
+
+| Tarefa | Itens | Modelo | Effort | Paralelo |
+|---|---|---|---|---|
+| T7 Cartão da rebelião: aviso no canto, rever o cartão, dono/rótulo da cidade | 1, 2, 6 | Sonnet | médio | sim, com T8 |
+| T8 Ataque: teleportar o exército, marcadores de surgimento, bandeira da praça | 3, 4, 5 | Sonnet | alto | sim, com T7 (worktree) |
