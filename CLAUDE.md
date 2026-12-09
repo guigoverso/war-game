@@ -51,8 +51,15 @@ Cada rodada (a partir da 1; a 0 é preparação) tem o **turno do Líder** (deci
 - Facções, relações, missões, rebelião, eventos, reuniões: `docs/fase-5-*.md`.
 - Guerra e POIs: `docs/fase-6-guerra.md`. Ideias soltas: `docs/ideias-e-design.md`.
 
+## Fluxo de desenvolvimento (decisão do usuário, 2026-12-09)
+O usuário decide **uma vez no começo** e testa **uma vez no fim**; no meio a IA trabalha sozinha.
+1. `/iniciar-feature`: discussão, depois um **briefing único** com todas as pendências já com sugestão (o que ele não alterar vale como aprovado), com notificações/textos (gatilho e mensagem) e tarefas. Cada tarefa **obrigatoriamente** diz modelo, effort e se pode rodar em paralelo (só com arquivos disjuntos, em worktree próprio). Uma aprovação e a implementação começa.
+2. Implementação **sem pedir decisões**. A IA só para se: quebraria uma regra fechada, é destrutivo/irreversível, ou a ambiguidade muda o design de verdade. Toda outra decisão é tomada (padrão razoável) e anotada na hora em `docs/briefs/<N>_<slug>/decisoes.md`. Cada tarefa fecha com `/fechar-tarefa` (testes e verificação no navegador feitos pela IA, commit, segue).
+3. `/fechar-feature`: entrega a V1 com a lista de todas as decisões, o cenário de testes (`MUNDO_SCN` + galeria) e o roteiro de teste. O usuário testa a feature inteira e manda **uma lista única**; as correções vêm em lote até ele aprovar.
+Isto vale no lugar de "esperar aprovação a cada passo" nas skills antigas; as demais regras deste arquivo continuam valendo.
+
 ## Como responder
-- **Notificações (toast, aviso na tela, relatório da rodada):** nenhuma notificação nova entra sem aprovação do usuário. Antes de criar, diga qual é o **gatilho** e qual é a **mensagem** e espere a aprovação; sem ela, a ação fica silenciosa.
+- **Notificações (toast, aviso na tela, relatório da rodada):** nenhuma notificação nova entra sem aprovação do usuário. Antes de criar, diga qual é o **gatilho** e qual é a **mensagem**; no fluxo acima, a aprovação acontece no briefing único (o que não foi listado e aprovado fica silencioso).
 - Quando o usuário perguntar se algo é possível ("tem como...?", "dá para...?"), responda com uma **previsão** (viabilidade, como ficaria, custo e riscos) e **não implemente** até ele pedir.
 
 - **Ordem de implementação em passos:** sempre que montar uma ordem/plano com vários passos (docs de feature, etapas), diga **para cada passo se roda na mesma sessão ou em uma sessão nova com contexto limpo, e por quê** (tabela "Sessões" no doc do plano). Nova: passo grande, que só precisa do repositório e dos docs, ou quando o contexto já está pesado. Mesma: passo curto que usa o que acabou de ser lido. Passos que editam os mesmos arquivos não rodam em paralelo. Exemplo: `docs/features/11_pois-procedurais-lego.md`, seção 7.

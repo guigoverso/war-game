@@ -31,9 +31,11 @@ Uma ou duas frases: o que o jogador ganha ou o que deixa de dar problema.
 
 ## Tarefas
 
-| # | Tarefa | Depende de | Sessão | Paralela com | Tamanho | Briefing | Estado |
-|---|---|---|---|---|---|---|---|
-| T1 | nome | - | nova | - | P | `docs/briefs/<N>_<slug>/T1-nome.md` | pendente |
-| T2 | nome | T1 | nova | - | M | `docs/briefs/<N>_<slug>/T2-nome.md` | pendente |
+| # | Tarefa | Depende de | Modelo | Effort | Paralela com | Sessão | Tamanho | Briefing | Estado |
+|---|---|---|---|---|---|---|---|---|---|
+| T1 | nome | - | sonnet | médio | - | nova | P | `docs/briefs/<N>_<slug>/T1-nome.md` | pendente |
+| T2 | nome | T1 | opus (design pesado) | alto | - | nova | M | `docs/briefs/<N>_<slug>/T2-nome.md` | pendente |
 
-Sessão: **nova** (contexto limpo) ou **mesma** (passo curto que usa o que acabou de ser lido). Estado: pendente | em andamento | feita | testada.
+Modelo, effort e paralela com são obrigatórios. Paralela só com arquivos disjuntos (worktree próprio). Sessão: **nova** (contexto limpo) ou **mesma** (passo curto). Estado: pendente | em andamento | feita e verificada | testada (só após o teste do usuário).
+
+Decisões durante a implementação: `docs/briefs/<N>_<slug>/decisoes.md`.
