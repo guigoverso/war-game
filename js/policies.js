@@ -243,6 +243,7 @@ function polInfoHtml(){
 function polBookHtml(){
   normalizePol();const P=STATE.pol;let h=polInfoHtml();
   if(P.pending)h+='<p class="ldwarn"><button data-a="polopen">Abrir a política a decidir</button></p>';
+  if(typeof wtRebel==='function'&&mapMundoOn()&&wtRebel()&&wtRebel().stage==='decide')h+='<p class="ldwarn"><button data-a="rebopen">'+TXT_REBEL_TILE+'</button></p>';   // cartão da rebelião do tile (8.9): só abre por aqui ou pelo botão do modo Líder
   else{const lg=P.log.length?P.log[P.log.length-1]:null;if(lg&&lg.round===STATE.round&&POL.byId[lg.pid])h+='<p><button data-a="polview">Ver a política decidida</button></p>'}
   h+=typeof meetBookHtml==='function'?meetBookHtml():'';
   const pr=playerCities().filter(c=>ec(c).press);

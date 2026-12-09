@@ -46,11 +46,12 @@ function wm3TurnActors() {
       c.strokeText(FA_GLYPH.espadas, w / 2, h / 2); c.fillText(FA_GLYPH.espadas, w / 2, h / 2) }), p = wm3Anchor(t);
     s.scale.set(CVN.fightIconSize, CVN.fightIconSize, 1); s.renderOrder = 41; s.position.set(p.x, p.y + CVN.fightIconUp, p.z); g.add(s);
   }
-  for (const t of wtFireList(B.G)) {   // cidade em chamas depois do saque da raid (etapa 8.7)
+  for (const t of wtFireList(B.G)) {   // cidade em chamas depois do saque da raid (etapa 8.7); a cidade rebelde só mostra o punho (8.9)
+    if (wtRebelOn(t)) continue;
     const s = wm3Sprite(128, 128, (c, w, h) => { c.font = '88px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🔥', w / 2, h / 2) }), p = wm3Anchor(t);
     s.scale.set(CVN.fightIconSize, CVN.fightIconSize, 1); s.renderOrder = 41; s.position.set(p.x, p.y + CVN.fightIconUp * 0.8, p.z); g.add(s);
   }
-  const rb = wtRebel();   // rebelião (8.9): punho erguido num círculo com a cor que a facção rebelde escolheu, sobre as chamas
+  const rb = wtRebel();   // rebelião (8.9): punho erguido num círculo com a cor que a facção rebelde escolheu (é o único ícone do tile)
   if (rb && B.T.pos[rb.tile]) {
     const col = '#' + FAC_COLORS[rb.color].c.toString(16).padStart(6, '0'), p = wm3Anchor(rb.tile);
     const s = wm3Sprite(128, 128, (c, w, h) => {
@@ -288,7 +289,7 @@ function wm3RebelCard() {
   wm3RebelWin.foot.innerHTML = ''; wm3RebelWin.foot.append(UI.button('B. ' + TXT_REBEL_RECOGNIZE, 'alt', () => done('recognize')), UI.button('A. ' + TXT_REBEL_FIGHT, 'gold', () => done('fight')));
   wm3RebelWin.open(); for (const ms of [60, 200, 500]) setTimeout(() => { if (wm3RebelWin.isOpen() && document.pointerLockElement) document.exitPointerLock() }, ms);
 }
-Hooks.on('leaderTurn', () => { if (mapMundoOn() && wtRebel() && wtRebel().stage === 'decide') setTimeout(wm3RebelCard, 400) });
+// (O cartão não abre sozinho: fica no Livro, junto das políticas — polBookHtml, policies.js — e no botão "Rebelião" do modo Líder.)
 // Atalho criativo (8.4): anexa ou desanexa o tile selecionado do jogador (modo criativo, jogo do mundo novo). O botão aparece na caixa de Ações e na do Líder.
 function wm3AnnexBtn(G2, sel) {
   if (!G.creative || !wm3RoundOn() || sel < 0 || G2.nodes[sel].mar || G2.nodes[sel].home) return '';

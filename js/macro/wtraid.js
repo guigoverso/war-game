@@ -223,7 +223,7 @@ function wtRetakeExit(pois, x, z, range) {
 // entre os batalhões seus no tile. Devolve true se o tile mudou de dono.
 function wtRetakeEnd(G, id, venceu, baixas) {
   wtLoseSplit(wtForces({ tile: id }), baixas || 0);
-  if (wtRebelOn(id)) return venceu && wtRebelWon(G);   // rebelião (8.9): vencer devolve a cidade e fecha a rebelião; fugir só pausa
+  if (wtRebelOn(id)) { if (!venceu) wtRebel().paused = true; return venceu && wtRebelWon(G) }   // rebelião (8.9): vencer devolve a cidade; fugir só pausa (a rebelião segue pendente)
   if (!venceu) return false;
   tileOwnerSet(wtKey(id), 'player'); wtLog(txtRaidRetaken(wtName(G, id)));
   if (typeof msTileRetaken === 'function') msTileRetaken(id);   // missão de limpar este tile (missions.js, 8.8 T3)

@@ -3,7 +3,7 @@
 // Cidade SUA (não a capital) com humor de tile em RAID_MOOD_MIN (-4) se rebela no fim da rodada: o tile vira 'rebel' (neutro no mapa mundi), arde (chamas),
 // as caravanas e missões dele caem e vem o cartão do turno do Líder. Estado: STATE.wt.reb = {tile, round, stage:'decide'|'wait', choice:null|'fight'|'recognize',
 // color, flag (escolhidos pela facção rebelde), sup (facções que os apoiam), win (null = não decidida; true = rebeldes vencem)} e STATE.wt.rebLast (última rodada de fim).
-// Lutar = Ataque ao prédio principal do tile (local/tilebattle.js, T3): vencer chama wtRebelWon. Sem luta, o fim da rodada sorteia (REBT.pWin). Perder = wtRebelLeave:
+// Lutar = Ataque ao prédio principal do tile (local/tilebattle.js, T3): vencer chama wtRebelWon. Sem luta, os rebeldes vencem no fim da rodada (o sorteio só escolhe facção nova ou anexação; sair do tile no meio do Ataque pausa: r.paused). Perder = wtRebelLeave:
 // facção nova (STATE.reb.nfacs, como rebellion.js) ou anexada por quem apoiou; o tile passa a 'f<id>'. Números: REBT (rebel-modifiers.js). Teste: tests/macro/rebelioes.js.
 // Cidade NPC não se rebela aqui: ainda não há donos NPC de tile (8.10).
 
@@ -90,17 +90,15 @@ function wtRebelLeave(G) {
   else if (!cap) { fid = wtRebelNewFaction(G, r, rg).id; nova = true }
   else if (facs.length) fid = rg.pick(facs).id;
   const f = facs.find(x => x.id === fid), fnome = f ? f.name : 'os rebeldes';
-  tileOwnerSet(wtKey(id), fid >= 0 ? 'f' + fid : null); tileSt(wtKey(id)).humor = 0;
+  tileOwnerSet(wtKey(id), fid >= 0 ? 'f' + fid : null); tileSt(wtKey(id)).humor = 0; tileSt(wtKey(id)).fogo = 0;   // a cidade deixa de arder
   wtLog(nova ? txtRebelLostNew(nome, fnome) : txtRebelLostAnnex(nome, fnome)); wtRebelEnd(); return true;
 }
 // Fim de rodada (rounds.js, depois da economia): resolve a rebelião em curso (sem batalha decidida, sorteio) ou vê se outra começa. Chamar uma vez por rodada.
 function wtRebelRound(G) {
   const r = wtRebel(); if (!r) return wtRebelCheck(G);
   if (r.round >= STATE.round) return -1;   // começou nesta mesma rodada (economia do fim da rodada ou criativo): só resolve na seguinte
-  if (r.win === null) {
-    wtLog(txtRebelUnattended(wtName(G, r.tile)));
-    r.win = wtRng(G).chance(Math.max(0.1, Math.min(0.9, REBT.pWin + REBT.pSup * r.sup.length)));
-  }
+  if (r.paused) { r.paused = false; return -1 }   // o Ataque foi interrompido (saiu do tile): a rebelião segue pendente por mais uma rodada
+  if (r.win === null) { wtLog(txtRebelUnattended(wtName(G, r.tile))); r.win = true }   // sem batalhão no tile os rebeldes vencem; o sorteio é só facção nova x anexação (wtRebelLeave)
   if (r.win) wtRebelLeave(G); else wtRebelWon(G);
   return -1;
 }

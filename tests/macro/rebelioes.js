@@ -59,7 +59,15 @@ ok(run(`wtOwnerOf(G,${cid})`) === 'f1', 'facção que apoiou anexa a cidade (ann
 run('STATE.round=60; wtX().rebLast=-99; REBT.annex=0.6; WORLD.factions=[]; STATE.deadFacs=[]');
 run(`wtAnnex(G,${cid}); wtRebelStart(G,${cid}); wtX().log=[]; STATE.round=62; wtRebelRound(G)`);
 ok(run('wtX().log.some(t=>t.startsWith("Ninguém foi a"))'), 'sem luta, o relatório diz que ninguém foi');
-ok(run('wtRebel()') === null, 'sem luta, o sorteio resolve na rodada seguinte');
+ok(run('wtRebel()') === null, 'sem luta, a rebelião resolve na rodada seguinte');
+ok(run(`wtOwnerOf(G,${cid})`) !== 'player' && run(`wtOwnerOf(G,${cid})`) !== 'rebel', 'sem batalhão no tile, os rebeldes sempre vencem');
+// sair do tile no meio do Ataque só pausa
+run('STATE.round=70; wtX().rebLast=-99; WORLD.factions=[]');
+run(`wtAnnex(G,${cid}); wtRebelStart(G,${cid}); wtRebelChoose(G,"fight"); wtRetakeEnd(G,${cid},false,0); STATE.round=71; wtRebelRound(G)`);
+ok(run('!!wtRebel()'), 'sair do tile no meio do Ataque não perde a rebelião');
+run('STATE.round=72; wtRebelRound(G)');
+ok(run('wtRebel()') === null, 'sem voltar ao tile, resolve na rodada seguinte à pausa');
+ok(run(`tileSt(wtKey(${cid})).fogo`) === 0, 'ao deixar de ser sua, a cidade deixa de arder');
 // caravana e missão do tile caem
 run('STATE.round=80; wtX().rebLast=-99; wtX().actors=[{id:90,kind:"caravan",own:"player",city:'+cid+',tile:'+cid+',route:['+cid+'],ri:0}]');
 run(`wtAnnex(G,${cid}); wtRebelStart(G,${cid})`);

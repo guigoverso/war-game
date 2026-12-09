@@ -154,6 +154,7 @@ function bookClick(e){
   const c=WORLD.cities[LB.city];
   if(a==='cvview'){wm3CaravanGoto(+t.dataset.t);return}   // caravana atacada: câmera até o tile (mundoturno.js)
   if(a==='polopen'){showPolicy();return}
+  if(a==='rebopen'){wm3RebelCard();return}
   if(a==='polview'){const lg=STATE.pol.log[STATE.pol.log.length-1];if(lg)showPolicy(lg);return}
   else if(a==='city'){LB.city=+t.dataset.id}
   else if(a==='fac'){LB.fac=+t.dataset.id;LB.neg=null}else if(a&&a.indexOf('neg')===0){negClick(t)}

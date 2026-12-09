@@ -10,9 +10,6 @@ const REBT = {
   // Rebeldes no Ataque: [base, por nível da cidade] mais REBT.supTroop por facção que os apoia (sem teto de 30). Padrão: [30, 8] e 2
   troops: [30, 8],
   supTroop: 2,
-  // Se o jogador não luta, sorteio: chance de os rebeldes vencerem = pWin + pSup por facção que os apoia (entre 0,1 e 0,9). Padrão: 0.5 e 0.1
-  pWin: 0.5,
-  pSup: 0.1,
   // Chance de uma facção apoiar os rebeldes, pela relação dela com você (guerra, inimiga, desfavorável, neutra, favorável, aliada). Padrão: 0.8, 0.4, 0.3, 0.2, 0, 0
   sup: { war: 0.8, enemy: 0.4, unfav: 0.3, neutral: 0.2, fav: 0, ally: 0 },
   // Chance de uma facção que apoiou os rebeldes anexar a cidade perdida (senão nasce uma facção nova). Padrão: 0.6
