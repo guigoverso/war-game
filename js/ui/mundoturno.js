@@ -50,6 +50,15 @@ function wm3TurnActors() {
     const s = wm3Sprite(128, 128, (c, w, h) => { c.font = '88px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🔥', w / 2, h / 2) }), p = wm3Anchor(t);
     s.scale.set(CVN.fightIconSize, CVN.fightIconSize, 1); s.renderOrder = 41; s.position.set(p.x, p.y + CVN.fightIconUp * 0.8, p.z); g.add(s);
   }
+  const rb = wtRebel();   // rebelião (8.9): punho erguido num círculo com a cor que a facção rebelde escolheu, sobre as chamas
+  if (rb && B.T.pos[rb.tile]) {
+    const col = '#' + FAC_COLORS[rb.color].c.toString(16).padStart(6, '0'), p = wm3Anchor(rb.tile);
+    const s = wm3Sprite(128, 128, (c, w, h) => {
+      c.beginPath(); c.arc(w / 2, h / 2, w * REBT.iconCircle, 0, 6.2832); c.fillStyle = col; c.fill(); c.lineWidth = 7; c.strokeStyle = '#fff4d8'; c.stroke();
+      c.font = '900 64px "FA Pro"'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 6; c.strokeStyle = '#1a0a06'; c.fillStyle = '#fff4d8';
+      c.strokeText(FA_GLYPH.punho, w / 2, h / 2 + 2); c.fillText(FA_GLYPH.punho, w / 2, h / 2 + 2) });
+    s.scale.set(REBT.iconSize, REBT.iconSize, 1); s.renderOrder = 42; s.position.set(p.x, p.y + REBT.iconUp, p.z); g.add(s);
+  }
   wm3TurnState.packs = [];
   const am = STATE.ms && typeof msActive === 'function' ? msActive() : null;   // só a missão ativa (8.8 T3): se for matilha, o boneco da espécie sobre o tile alvo
   if (am && am.type === 'pack' && am.markTile !== undefined && B.T.pos[am.markTile]) {
@@ -57,7 +66,7 @@ function wm3TurnActors() {
     o.position.set(p.x, o.userData.y, p.z); g.add(o); wm3TurnState.packs.push(o);
   }
   sc.add(g); wm3TurnState.grp = g;
-  if (wtFightTiles().size && !wm3TurnState.fa) { wm3TurnState.fa = true; document.fonts.load(FA_FONT).then(() => { if (WM.open && WM.built) wm3TurnActors() }) }   // a fonte dos ícones pode chegar depois: redesenha uma vez
+  if ((wtFightTiles().size || wtRebel()) && !wm3TurnState.fa) { wm3TurnState.fa = true; document.fonts.load(FA_FONT).then(() => { if (WM.open && WM.built) wm3TurnActors() }) }   // a fonte dos ícones pode chegar depois: redesenha uma vez
 }
 // Aviso de caravana atacada (etapa 8.6): na ação seguinte ao contato, uma caixa diz qual caravana e onde, com o botão que leva a câmera até o tile. Cada caravana avisa uma vez (warn 1 -> 2).
 function wm3CaravanAlert() {
@@ -213,6 +222,7 @@ function wm3LeadHud() {
   const el = WM.turnEl, G2 = WM.built.G, L = batList('player'), sel = WM.sel;
   let h = '<div><b>' + txtWtLeadTitle(L.length, batCountMax(wtLvl())) + '</b></div>';
   L.forEach((b, i) => { h += '<div class="wm3-sub">' + txtWtLeadRow(i + 1, batTotal(b), wm3TurnTile(wtNode(b.tile))) + '</div>' });
+  if (wtRebel() && wtRebel().stage === 'decide') h += '<button data-a="rebcard">' + TXT_REBEL_TILE + '</button>';   // reabre o cartão da rebelião (8.9)
   h += wm3CaravanHud(G2, sel) + wm3AnnexBtn(G2, sel);
   if (sel >= 0 && wtMine(G2, sel)) {
     const c = wtCreateCheck(G2, sel), here = batAt(wtKey(sel)).filter(b => b.dono === 'player');
@@ -265,11 +275,26 @@ function wm3LeadAct(a) {
   else { const [, f, t, n] = a.split(':'); wtDonate(G2, +f, +t, +n || BAT.max) }
   wm3TurnSync(); wm3Select(WM.sel);
 }
+// Cartão da rebelião (etapa 8.9, turno do Líder): lutar (o Ataque no tile) ou reconhecer a independência. Reabre pelo botão "Rebelião" do modo Líder enquanto não escolhe.
+let wm3RebelWin = null;
+function wm3RebelCard() {
+  const r = wtRebel(), G2 = wtGraph(); if (!r || r.stage !== 'decide' || !G2) return;
+  const nome = wtName(G2, r.tile), apoio = r.sup.length ? r.sup.map(i => facOf(i).name).join(', ') : '';
+  if (!wm3RebelWin) wm3RebelWin = UI.window({ title: txtRebelCardTitle(nome), width: 480, z: 70 });
+  wm3RebelWin.body.innerHTML = '<p style="line-height:1.5">' + txtRebelCardBody(nome, apoio) + '</p>'
+    + '<p><b>A.</b> ' + TXT_REBEL_FIGHT + '<br><span class="ldsm">' + TXT_REBEL_FIGHT_HINT + '</span></p>'
+    + '<p><b>B.</b> ' + TXT_REBEL_RECOGNIZE + '<br><span class="ldsm">' + TXT_REBEL_RECOGNIZE_HINT + '</span></p>';
+  const done = c => { wtRebelChoose(G2, c); wm3RebelWin.close(); if (WM.open && WM.built) { WM.key = null; const s = WM.sel; wm3Close(); wm3Open(); wm3Select(s) } };
+  wm3RebelWin.foot.innerHTML = ''; wm3RebelWin.foot.append(UI.button('B. ' + TXT_REBEL_RECOGNIZE, 'alt', () => done('recognize')), UI.button('A. ' + TXT_REBEL_FIGHT, 'gold', () => done('fight')));
+  wm3RebelWin.open(); for (const ms of [60, 200, 500]) setTimeout(() => { if (wm3RebelWin.isOpen() && document.pointerLockElement) document.exitPointerLock() }, ms);
+}
+Hooks.on('leaderTurn', () => { if (mapMundoOn() && wtRebel() && wtRebel().stage === 'decide') setTimeout(wm3RebelCard, 400) });
 // Atalho criativo (8.4): anexa ou desanexa o tile selecionado do jogador (modo criativo, jogo do mundo novo). O botão aparece na caixa de Ações e na do Líder.
 function wm3AnnexBtn(G2, sel) {
   if (!G.creative || !wm3RoundOn() || sel < 0 || G2.nodes[sel].mar || G2.nodes[sel].home) return '';
   const dom = (wtDominable(G2, sel) && wtOwnerOf(G2, sel) !== 'bandit' ? '<button data-a="banddom">' + TXT_RAID_DOMINATE + '</button>' : '')
-    + (wtRaidGoalOk(G2, sel) ? '<button data-a="raidinv">' + TXT_RAID_INVOKE + '</button>' : '');   // etapa 8.7
+    + (wtRaidGoalOk(G2, sel) ? '<button data-a="raidinv">' + TXT_RAID_INVOKE + '</button>' : '')   // etapa 8.7
+    + (wtRebelGoalOk(G2, sel) ? '<button data-a="rebinv">' + TXT_REBEL_INVOKE + '</button>' : '');   // etapa 8.9
   return '<button data-a="' + (wtOwnerOf(G2, sel) === 'player' ? 'detach' : 'annex') + '">' + (wtOwnerOf(G2, sel) === 'player' ? TXT_WT_DETACH : TXT_WT_ANNEX) + '</button>' + dom;
 }
 // Anexa/desanexa o tile selecionado e refaz o mapa mundi para as bandeiras mudarem. O mapa local carregado segue como está até a próxima entrada.
@@ -285,6 +310,8 @@ function wm3TurnClick(a) {
   if (a === 'lcreate' || (a && a.startsWith('ldon:'))) { wm3LeadAct(a); return }
   if (a && /^cv(start|no|go|del:)/.test(a)) { wm3CaravanAct(a); return }
   if (a === 'raidinv') { wtRaidSpawn(G2, WM.sel, wtRng(G2)); wm3TurnSync(); wm3Select(WM.sel); return }   // etapa 8.7: invocar raid (criativo)
+  if (a === 'rebinv') { if (wtRebelStart(G2, WM.sel)) { const id = WM.sel; WM.key = null; wm3Close(); wm3Open(); wm3Select(id); wm3RebelCard() } return }   // etapa 8.9: rebelar a cidade (criativo)
+  if (a === 'rebcard') { wm3RebelCard(); return }
   if (a === 'annex' || a === 'detach' || a === 'banddom') { wm3Annex(a === 'annex', a === 'banddom'); return }
   if (a === 'enter') { wm3EnterTile(); return }
   else if (a === 'fight') { wm3Fight(); return }

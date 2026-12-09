@@ -66,6 +66,7 @@ function endRound(city){
   for(const c of WORLD.cities)rerollNeeds(c);
   fsupRound();   // cidades de facção: sorteia o suprimento de cada facção e daí o humor das cidades (facsupply.js)
   rebRound(rep); // rebelião de cidade NPC: resolve a decidida e vê se outra começa (rebellion.js)
+  if(mapMundoOn()&&wtGraph()){wtRebelRound(wtGraph());rebelLoadedSync()}   // mundo novo (8.9): rebelião por tile (macro/wtrebel.js); a cidade do mapa carregado acompanha o dono do tile
   refreshShops();   // novas necessidades (dado) e Lojas reabastecidas conforme a produção
   rd.debuff=prep?(rd.debuff||{}):debuf;   // debuffs valem na rodada que começa (a necessidade não muda)
   rd.rbuf=Object.assign({},rd.rnext||{});rd.rnext={};   // bônus do que foi entregue vale só na rodada que começa (a rodada 0 também)
@@ -85,9 +86,21 @@ function roundEnd(city){
   if(wtX().turn==='commander'){const r=wtEnd(wtGraph(),true);if(!r.ok&&r.why==='encontro')return 'enc'}
   return endRound(city);
 }
+// mundo novo (8.9): a cidade do mapa carregado deixa de ser sua quando o tile deixa de ser seu (rebelião, perda); wm3 refaz as bandeiras
+function rebelLoadedSync(){
+  if(!WORLD.win||typeof WORLD.win.node!=='number')return;
+  const c=WORLD.cities.find(x=>x.home?false:x.owner==='player'),id=WORLD.win.node;if(!c||wtOwnerOf(wtGraph(),id)==='player')return;
+  c.owner='enemy';c.state='idle';facSetFlag(c);facReskin();STATE.rd.routes=STATE.rd.routes.filter(r=>r.a!==c.id&&r.b!==c.id);rebuildCaravans();
+  const e=ec(c);if(e){e.wh=null;whOf(c);e.got={};e.carry={};e.ups=0;e.mood='upset';delete e.press}
+  if(wtRebelOn(id)&&typeof igniteCity==='function')igniteCity(c);
+  WM.key=null;
+}
 // rebelião: a cidade deixa de ser sua, perde o armazém e ganha uma guarnição que você precisa derrotar
 function rebelCity(c){
-  if(mapMundoOn()&&WORLD.win&&typeof WORLD.win.node==='number'){tileOwnerSet(wtKey(WORLD.win.node),'rebel');WM.key=null}   // mundo novo (8.4): o tile deixa de ser seu e fica neutro no mapa mundi
+  if(mapMundoOn()&&WORLD.win&&typeof WORLD.win.node==='number'&&wtGraph()){   // mundo novo (8.9): a rebelião é do tile (macro/wtrebel.js), com cartão e Ataque no tile
+    if(wtRebelStart(wtGraph(),WORLD.win.node)){rebelLoadedSync();return}
+    tileOwnerSet(wtKey(WORLD.win.node),'rebel');WM.key=null;   // (já havia outra rebelião: a cidade fica rebelde como na 8.4)
+  }
   const e=ec(c),mine=typeof rebmStart==='function'&&rebmStart(c);   // rebelião de verdade (rebmine.js): fogo, bandeira rebelde e cartão no turno do líder; sem guarnição aqui
   c.owner='enemy';c.state='idle';facSetFlag(c);facReskin();   // volta à facção de origem
   STATE.rd.routes=STATE.rd.routes.filter(r=>r.a!==c.id&&r.b!==c.id);rebuildCaravans();
