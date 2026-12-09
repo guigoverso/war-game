@@ -107,11 +107,13 @@ function wtRebelLeave(G, rel = REBT.relLost) {
 // Fim de rodada (rounds.js, depois da economia): resolve a rebelião em curso (sem batalha decidida, sorteio) ou vê se outra começa. Chamar uma vez por rodada.
 function wtRebelRound(G) {
   const r = wtRebel(); if (!r) return wtRebelCheck(G);
-  if (r.round >= STATE.round) return -1;   // começou nesta mesma rodada (economia do fim da rodada ou criativo): só resolve na seguinte
-  if (r.paused) { r.paused = false; return -1 }   // o Ataque foi interrompido (saiu do tile): a rebelião segue pendente por mais uma rodada
+  if (r.win !== true && r.round >= STATE.round) return -1;   // começou nesta mesma rodada (economia do fim da rodada ou criativo): só resolve na seguinte (a derrota na luta já está decidida: resolve já)
+  if (r.paused && r.win !== true) { r.paused = false; return -1 }   // o Ataque foi interrompido (saiu do tile): a rebelião segue pendente por mais uma rodada
   if (r.win === null) { wtLog(txtRebelUnattended(wtName(G, r.tile))); r.win = true; r.nobody = true }   // sem batalhão no tile os rebeldes vencem; o sorteio é só facção nova x anexação (wtRebelLeave)
   if (r.win) wtRebelLeave(G, r.nobody ? REBT.relNobody : REBT.relLost); else wtRebelWon(G);
   return -1;
 }
+// O comandante caiu no Ataque à cidade rebelde (local/tilebattle.js, tbRetakeLose): lutou e perdeu, os rebeldes vencem na virada da rodada (wtRebelRound), com a relação de quem lutou.
+function wtRebelLost() { const r = wtRebel(); if (!r) return false; r.choice = 'fight'; r.stage = 'wait'; r.win = true; r.nobody = false; r.paused = false; return true }
 // Rebeldes do Ataque (T3): base + por nível + por facção que apoia; sem teto de 30.
 const wtRebelTroops = (G, id) => { const r = wtRebel(); return REBT.troops[0] + REBT.troops[1] * Math.max(1, G.nodes[id].rank || 1) + REBT.supTroop * (r ? r.sup.length : 0) };

@@ -214,7 +214,10 @@ function tbRetakeLose(key) {
   const reb = wtRebelOn(BATTLE.real.tile);   // cidade rebelde (8.9): texto próprio, não o da invasão
   const txt = reb ? TXT_REBEL_LOSE.replace('{cidade}', wtName(wtGraph(), BATTLE.real.tile))
     : alone ? TXT_WT_DEATH.sozinhoBatalha : TXT_BATTLE_LOSE[key || 'ataque'] || TXT_BATTLE_LOSE.nucleo;
-  tbDeathScreen(TXT_BATTLE_LOSE.titulo, txt, () => tbBackToMap(b ? wtDeath(wtGraph(), b.id, 3) : null));
+  tbDeathScreen(TXT_BATTLE_LOSE.titulo, txt, () => {
+    if (reb) wtRebelLost();   // lutou e perdeu: os rebeldes vencem na virada da rodada que a morte encerra
+    tbBackToMap(b ? wtDeath(wtGraph(), b.id, 3) : null);
+  });
 }
 
 // Morte FORA de batalha (forma 1; game.js die): no tile do mundo novo, no turno do Comandante. Perde ouro, parte da munição e dos itens (a ação da exploração já tinha

@@ -82,5 +82,12 @@ run('wtRebelChoose(G,"fight"); wtX().dung=[{tile:5,r:80,done:true}]; wtX().rebLa
 const js = run('JSON.stringify(Object.assign({},wtX()))'); run('resetState()'); run('wtApply(JSON.parse(' + JSON.stringify(js) + '))');
 ok(run('JSON.stringify(wtX())') === js, 'a rebelião em curso sobrevive ao salvar/carregar');
 ok(run('wtX().dung[0].done') === true, 'a marca de dungeon limpa (done) sobrevive');
+// T11: morrer no Ataque (wtRebelLost) resolve já no fim da MESMA rodada em que a rebelião começou, com a relação de quem lutou, e sem o texto de "ninguém foi"
+run('wtRebelEnd(); STATE.round=90; wtX().rebLast=-99; wtX().log=[]; STATE.reb={cur:null,nfacs:[],cfid:{},last:-9}');
+run(`wtAnnex(G,${cid}); wtRebelStart(G,${cid}); wtRebelChoose(G,"fight"); wtRebel().sup=[]; REBT.maxFacs=99`);
+run('wtRebelRound(G)'); ok(run('!!wtRebel()'), 'sem derrota decidida, nada resolve na rodada em que começou');
+run('wtRebelLost(); wtRebelRound(G)');
+ok(run('wtRebel()') === null && !/Ningu[eé]m foi/.test(run('wtX().log.join("|")')), 'perdeu na luta: resolve na mesma rodada, sem "ninguém foi"', run('wtX().log.join("|")'));
+ok(run('relOf(STATE.reb.nfacs[STATE.reb.nfacs.length-1].id).v') === run('REBT.relLost'), 'perdeu na luta: relação REBT.relLost');
 console.log(falhas ? '\n' + falhas + ' FALHA(S)' : '\nTudo OK');
 process.exit(falhas ? 1 : 0);

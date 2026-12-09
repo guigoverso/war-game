@@ -11,7 +11,8 @@ function openBook(top,tab){
   if(G.office&&top==='inv')top='book';   // no escritório não há bolsa (o mapa e o livro sim)
   if(typeof WM!=='undefined'&&WM.open&&top==='map')top='book';   // aberto do mapa mundi: o Mapa do caderno (o do tile) não tem o que mostrar
   LB.top=top||'book';if(tab)LB.tab=tab;   // sem pedido explícito abre no Livro (mesmo que tenha sido fechado no Mapa)
-  if(LB.city===null||!WORLD.cities[LB.city]||WORLD.cities[LB.city].owner!=='player')LB.city=WORLD.home.id;
+  const mine=playerCities(),rem=remoteCities();   // a cidade escolhida tem de ser sua e estar na lista (do tile aberto ou do mapa mundi)
+  if(!mine.some(c=>c.id===LB.city)&&!rem.some(c=>c.id===LB.city))LB.city=mine.length?mine[0].id:rem.length?rem[0].id:WORLD.home.id;
   if(LB.top==='inv'){G.invSel=null;G.pendSel=null}
   openPanel('ldbook');renderBook();
 }
@@ -33,6 +34,19 @@ function routeTip(r){
   return '🛒 Caravana: '+A.name+' → '+B.name+'\n'+eff(A,B)+(B.owner==='player'?'\n'+eff(B,A):'');
 }
 const leaderOnly=()=>isLeader()?'':'<p class="ldsm">🔒 Esta decisão só pode ser tomada no <b>turno do líder</b> (no escritório).</p>';
+// Mundo novo: o Livro só enxergava WORLD.cities (o tile aberto). Cidades suas dos OUTROS tiles (capital incluída) vêm do mapa mundi:
+// {remote, id:'w<tile>', name, home, mood:humor do tile}. Fora do mundo novo, vazio.
+function remoteCities(){
+  const G2=mapMundoOn()&&typeof wtGraph==='function'&&wtGraph();if(!G2)return[];
+  const cur=WORLD.win&&WORLD.win.node;
+  return G2.nodes.filter(n=>n.tema==='cidade'&&n.id!==cur&&wtOwnerOf(G2,n.id)==='player')
+    .map(n=>({remote:true,id:'w'+n.id,name:wtName(G2,n.id),home:!!n.home,mood:wtMood(G2,n.id)}));
+}
+// Nome e capital da cidade do tile aberto, como o mapa mundi os mostra (a cidade local não leva o nome do tile e todas nasciam 'home').
+const bkHome=c=>mapMundoOn()&&wtGraph()&&WORLD.win?!!wtGraph().nodes[WORLD.win.node].home:!!c.home;
+const bkName=c=>mapMundoOn()&&wtGraph()&&WORLD.win&&c===WORLD.home?wtName(wtGraph(),WORLD.win.node):c.name;
+const remoteMood=r=>MOOD[r.mood>=1?'rich':r.mood<0?'upset':'ok'];
+const remoteMoodHtml=r=>{const m=remoteMood(r);return '<b style="color:'+m.col+'">'+m.icon+' '+m.n+' ('+r.mood+')</b>'};
 function bookPages(){
   const rd=STATE.rd,pcs=playerCities();
   if(LB.tab==='resumo'){
@@ -40,7 +54,8 @@ function bookPages(){
     const port=playerPort(),hasWorldPort=WORLD.cities.some(c=>ec(c).type==='port');
     const L='<h3>Rodada '+STATE.round+'</h3><p>'+turn+'</p>'+(isLeader()?'<p>Ações do líder: '+actionsHtml()+'</p>':'')+polBookHtml()
       +'<h4>Seu ouro</h4>'+stockHtml()
-      +'<h4>Cidades dominadas</h4>'+pcs.map(c=>'<p style="margin:3px 0"><b>'+(c.home?'🏛 ':'')+c.name+'</b> — '+typeLabel(c)+'<br><small>abundância: '+abundHtml(c)+'<br>precisa: '+needsLine(c)+'<br>humor: '+moodHtml(c)+' • no armazém: '+NEEDS.map(r=>resIcon(r)+storedOf(c,r)).join(' ')+' • '+(cityMet(c)?'<span class="ldok">✔ suprida</span>':'<span class="ldbad">⚠ faltam recursos</span>')+'</small></p>').join('');
+      +'<h4>Cidades dominadas</h4>'+pcs.map(c=>'<p style="margin:3px 0"><b>'+(bkHome(c)?'🏛 ':'')+bkName(c)+'</b> — '+typeLabel(c)+'<br><small>abundância: '+abundHtml(c)+'<br>precisa: '+needsLine(c)+'<br>humor: '+moodHtml(c)+' • no armazém: '+NEEDS.map(r=>resIcon(r)+storedOf(c,r)).join(' ')+' • '+(cityMet(c)?'<span class="ldok">✔ suprida</span>':'<span class="ldbad">⚠ faltam recursos</span>')+'</small></p>').join('')
+      +remoteCities().map(r=>'<p style="margin:3px 0"><b>'+(r.home?'🏛 ':'')+r.name+'</b><br><small>humor: '+remoteMoodHtml(r)+'</small></p>').join('');
     const R='<h3>Caravanas ativas</h3>'+(rd.routes.length?'<ul class="ldul">'+rd.routes.map(r=>'<li>'+routeName(r)+'</li>').join('')+'</ul>':'<p>Nenhuma caravana.</p>')
       +(STATE.round<1?'<h4>Rodada 0</h4><p class="ldsm">Não há decisões agora e nada é cobrado: a contagem começa na rodada 1. Veja de que suprimentos cada cidade precisa (aba <b>Cidades</b>) e comece a juntá-los: compre na loja ou ache na natureza (caça, pesca, baús) e entregue no <b>armazém</b> de cada cidade. Quando estiver pronto, encerre a rodada no quadro da prefeitura.</p>'
         :'<h4>Relatório da rodada</h4><h5>Rodada anterior</h5>'+(rd.report.length?'<ul class="ldul">'+rd.report.map(t=>'<li>'+t+'</li>').join('')+'</ul>':'<p class="ldsm">Nada a relatar.</p>')
@@ -50,12 +65,13 @@ function bookPages(){
     return[L,R];
   }
   if(LB.tab==='cidades'){
-    const L='<h3>Suas cidades</h3>'+pcs.map(c=>'<button class="ldcity'+(c.id===LB.city?' sel':'')+'" data-a="city" data-id="'+c.id+'"><span>'+(c.home?'🏛 ':'')+c.name+' (nível '+cityLvl(c)+')</span><small>'+typeLabel(c)+'</small><em>'+MOOD[moodOf(c)].icon+' '+MOOD[moodOf(c)].n+' • '+(cityMet(c)?'✔ suprida':'⚠ faltam recursos')+'</em></button>').join('');
-    const c=WORLD.cities[LB.city];let R='';
+    const L='<h3>Suas cidades</h3>'+pcs.map(c=>'<button class="ldcity'+(c.id===LB.city?' sel':'')+'" data-a="city" data-id="'+c.id+'"><span>'+(bkHome(c)?'🏛 ':'')+bkName(c)+' (nível '+cityLvl(c)+')</span><small>'+typeLabel(c)+'</small><em>'+MOOD[moodOf(c)].icon+' '+MOOD[moodOf(c)].n+' • '+(cityMet(c)?'✔ suprida':'⚠ faltam recursos')+'</em></button>').join('')
+      +remoteCities().map(r=>'<button class="ldcity'+(r.id===LB.city?' sel':'')+'" data-a="city" data-id="'+r.id+'"><span>'+(r.home?'🏛 ':'')+r.name+'</span><em>'+remoteMood(r).icon+' '+remoteMood(r).n+'</em></button>').join('');
+    const rc=remoteCities().find(r=>r.id===LB.city),c=WORLD.cities[LB.city];let R=rc?'<h3>'+rc.name+'</h3><p>Humor: '+remoteMoodHtml(rc)+'</p>':'';
     if(c&&c.owner==='player'){
       const e=ec(c);
       const w=whOf(c);
-      R='<h3>'+c.name+'</h3><p>'+typeLabel(c)+'<br>Humor: '+moodHtml(c)+'<br><small>'+MOOD_TXT[moodOf(c)]+(e.ups?' • rodadas seguidas em falta: '+e.ups+'/'+ECON.rebelUps:'')+'</small></p><table class="ldt">'+NEEDS.map(r=>{
+      R='<h3>'+bkName(c)+'</h3><p>'+typeLabel(c)+'<br>Humor: '+moodHtml(c)+'<br><small>'+MOOD_TXT[moodOf(c)]+(e.ups?' • rodadas seguidas em falta: '+e.ups+'/'+ECON.rebelUps:'')+'</small></p><table class="ldt">'+NEEDS.map(r=>{
         const need=needOf(c,r),st=storedOf(c,r),g=gotOf(c,r),cy=carryOf(c,r),miss=missingOf(c,r);
         const fedCv=cityFed(c)&&need>st,state=need===0&&st===0?'<span class="ldok">'+TXT_BOOK_PRODUCES+'</span>':fedCv?'<span class="ldok">'+TXT_BOOK_CARAVAN_FED+'</span>':miss>0?'<span class="ldbad">falta '+miss+'</span>':(g>Math.max(0,need-cy)?'<span class="ldok">★ bônus</span>':'<span class="ldok">✔</span>');
         return '<tr><td>'+resIcon(r)+' <b>'+resName(r)+'</b><br><small>precisa '+need+' • no armazém '+st+(cy?' (+'+cy+' da rodada anterior)':'')+''+'</small></td><td>'+state+'</td></tr>';
@@ -156,7 +172,7 @@ function bookClick(e){
   if(a==='polopen'){showPolicy();return}
   if(a==='rebopen'){wm3RebelCard();return}
   if(a==='polview'){const lg=STATE.pol.log[STATE.pol.log.length-1];if(lg)showPolicy(lg);return}
-  else if(a==='city'){LB.city=+t.dataset.id}
+  else if(a==='city'){const id=t.dataset.id;LB.city=/^w/.test(id)?id:+id}
   else if(a==='fac'){LB.fac=+t.dataset.id;LB.neg=null}else if(a&&a.indexOf('neg')===0){negClick(t)}
   else if(a==='fally'){if(isLeader())facAlly(+t.dataset.id)}
   else if(a==='fask'){if(isLeader())facAskPeace(+t.dataset.id)}
