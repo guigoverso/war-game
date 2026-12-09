@@ -4,6 +4,7 @@ const { erros, run } = require('./carregar')();
 let falhas = 0; const ok = (c, n, w) => { if (!c) falhas++; console.log((c ? 'OK    ' : 'FALHA ') + n + (w ? ' — ' + w : '')) };
 ok(erros.length === 0, 'camada macro carrega (inclui wtrebel.js)', erros.join(' | '));
 run('var P={coins:1000}; resetState(); STATE.round=3; STATE.rd={now:[],lvl:1}; STATE.rel={}; STATE.fac={color:0,flag:0,name:"Minha"}; var WORLD={factions:[{id:1,name:"A",color:1,flag:1},{id:2,name:"B",color:2,flag:2}]}');
+run('var relOf=fid=>STATE.rel[fid]||(STATE.rel[fid]={v:0})');   // stub: factions.js não é da camada macro
 run('var F=wfCreate(11,{format:"pangeia",dominant:"plains"}); var G=wgBuild(F); wtGraphLoad(F); wtApply({}); wtInit(G,true); var H=G.inicio.id');
 const cid = run('G.nodes.find(n=>n.tema==="cidade"&&!n.home).id');
 run(`wtAnnex(G,${cid})`);
@@ -42,6 +43,7 @@ const outra = run(`G.nodes.find(n=>n.tema==="cidade"&&!n.home&&n.id!==${cid}).id
 ok(run('wtRebelChoose(G,"recognize")') && run('wtRebel()') === null, 'reconhecer: a rebelião acaba na hora');
 const dono = run(`wtOwnerOf(G,${cid})`);
 ok(/^f\d+$/.test(dono), 'o tile passa a uma facção', dono);
+{ const nf = run('STATE.reb.nfacs[STATE.reb.nfacs.length-1]'); ok(!nf || run(`relOf(${nf.id}).v`) === run('REBT.relNew'), 'reconhecer: a facção nova nasce favorável (REBT.relNew)') }
 ok(run(`wtMood(G,${outra})`) === -1, 'as outras cidades suas ficam mais descontentes');
 // perda por sorteio, facção nova
 run('STATE.round=20; wtX().rebLast=-99; STATE.reb={cur:null,nfacs:[],cfid:{},last:-9}; WORLD.factions=[{id:1,name:"A",color:1,flag:1}]; STATE.fac={color:0,flag:0}');
@@ -50,6 +52,7 @@ run('STATE.round=21; wtRebel().sup=[]; wtRebel().win=true');
 run('wtRebelRound(G)');
 ok(run('wtRebel()') === null && /^f\d+$/.test(run(`wtOwnerOf(G,${cid})`)), 'sem apoio, os rebeldes vitoriosos criam facção nova');
 ok(run('STATE.reb.nfacs.length') === 1 && run('WORLD.factions.length') === 2, 'a facção nova é guardada para o save');
+ok(run('relOf(STATE.reb.nfacs[0].id).v') === run('REBT.relLost'), 'facção nascida da derrota (lutou e perdeu): relação REBT.relLost', String(run('relOf(STATE.reb.nfacs[0].id).v')));
 // perda com apoio: anexada
 run('STATE.round=40; wtX().rebLast=-99; STATE.reb.nfacs=[]; WORLD.factions=[{id:1,name:"A",color:1,flag:1}]');
 run(`wtAnnex(G,${cid}); wtRebelStart(G,${cid}); wtRebel().sup=[1]; wtRebel().win=true; REBT.annex=1`);
@@ -60,6 +63,7 @@ run('STATE.round=60; wtX().rebLast=-99; REBT.annex=0.6; WORLD.factions=[]; STATE
 run(`wtAnnex(G,${cid}); wtRebelStart(G,${cid}); wtX().log=[]; STATE.round=62; wtRebelRound(G)`);
 ok(run('wtX().log.some(t=>t.startsWith("Ninguém foi a"))'), 'sem luta, o relatório diz que ninguém foi');
 ok(run('wtRebel()') === null, 'sem luta, a rebelião resolve na rodada seguinte');
+{ const nf = run('(STATE.reb.nfacs[STATE.reb.nfacs.length-1]||{}).id'); if (nf) ok(run(`relOf(${nf}).v`) === run('REBT.relNobody'), 'sem soldados: a facção nova nasce neutra (REBT.relNobody)', String(run(`relOf(${nf}).v`))) }
 ok(run(`wtOwnerOf(G,${cid})`) !== 'player' && run(`wtOwnerOf(G,${cid})`) !== 'rebel', 'sem batalhão no tile, os rebeldes sempre vencem');
 // sair do tile no meio do Ataque só pausa
 run('STATE.round=70; wtX().rebLast=-99; WORLD.factions=[]');

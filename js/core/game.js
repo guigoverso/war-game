@@ -273,7 +273,7 @@ function refreshCheats(){
   {const ss=$('seedshow');if(ss&&typeof WORLD!=='undefined'&&WORLD.seed!==undefined)ss.textContent=WORLD.seed}
   $('cPolicyNext').textContent='Disparar evento na próxima rodada: '+(POL.forceNext?'SIM':'não');
   $('cSupplied').textContent='Cidades sempre supridas: '+(G.alwaysSupplied?'LIGADO':'desligado');
-  $('cNoWear').textContent='Desgaste das armas: '+(G.noWear?'desligado':'LIGADO');$('ledgerline').textContent='Rodada '+STATE.round+'  •  '+Ledger.summary()+(Ledger.anyDebt()?'  •  ⚠ EM DÍVIDA: compras bloqueadas':'');$('cInvis').textContent='Invisível: '+(G.invis?'LIGADO':'desligado');$('cMute').textContent='Som: '+(G.muted?'desligado':'LIGADO');{const bt=$('cToll');if(bt){bt.classList.toggle('hidden',!mapMundoOn());bt.textContent=txtTollSetting(mundoTollShow())}}$('cGod').textContent='Invencível: '+(G.god?'LIGADO':'desligado');$('cAmmo').textContent='Munição infinita: '+(G.infAmmo?'LIGADA':'desligada');$('cMag').textContent='Pente infinito (sem recarregar): '+(G.noReload?'LIGADO':'desligado')}
+  $('cNoWear').textContent='Desgaste das armas: '+(G.noWear?'desligado':'LIGADO');$('ledgerline').textContent='Rodada '+STATE.round+'  •  '+Ledger.summary()+(Ledger.anyDebt()?'  •  ⚠ EM DÍVIDA: compras bloqueadas':'');$('cInvis').textContent='Invisível: '+(G.invis?'LIGADO':'desligado');$('cMute').textContent='Som: '+(G.muted?'desligado':'LIGADO');{const bt=$('cToll');if(bt){bt.classList.toggle('hidden',!mapMundoOn());bt.textContent=txtTollSetting(mundoTollShow())}}$('cGod').textContent='Invencível: '+(G.god?'LIGADO':'desligado');$('cAmmo').textContent='Munição infinita: '+(G.infAmmo?'LIGADA':'desligada');$('cMag').textContent='Pente infinito (sem recarregar): '+(G.noReload?'LIGADO':'desligado');$('cOneShot').textContent=txtOneShotSetting(G.oneShot)}
 $('cMute').onclick=toggleMute;
 $('cToll').onclick=()=>{mundoTollSet(!mundoTollShow());refreshCheats()};   // opção do aviso do pedágio (mundo novo; ui/mundoturno.js)
 $('seedcopy').onclick=()=>{const s=String(WORLD.seed),done=()=>toast('Semente '+s+' copiada!',1800);
@@ -336,6 +336,7 @@ $('mixreset').onclick=()=>{for(const [k] of SND)setSndVol(k,1);buildMixer()};
 $('cInvis').onclick=()=>{toggleInvis();refreshCheats()};
 $('cGod').onclick=()=>{setGod(!G.god);refreshCheats()};
 $('cMag').onclick=()=>{G.noReload=!G.noReload;refreshCheats()};
+$('cOneShot').onclick=()=>{G.oneShot=!G.oneShot;refreshCheats()};
 $('cAmmo').onclick=()=>{G.infAmmo=!G.infAmmo;refreshCheats()};
 $('cCoins').onclick=()=>{P.coins+=1000;toast('+1000 moedas',1000)};
 $('cWeap').onclick=()=>{WEAPONS.forEach((w,i)=>{giveWeapon(i,true);WS.reserve[i]=Math.max(WS.reserve[i]||0,w.pack*3)});toast('Todas as armas liberadas',1200)};

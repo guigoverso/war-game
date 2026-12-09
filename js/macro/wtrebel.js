@@ -69,7 +69,7 @@ function wtRebelChoose(G, choice) {
   if (choice === 'fight' || choice === 'recognize') wtX().rebDec = { tile: r.tile, round: STATE.round, choice, nome: wtName(G, r.tile), sup: r.sup.slice() };
   if (choice === 'fight') { r.choice = 'fight'; r.stage = 'wait'; return true }
   if (choice !== 'recognize') return false;
-  r.choice = 'recognize'; wtRebelLeave(G);
+  r.choice = 'recognize'; wtRebelLeave(G, REBT.relNew);
   for (const n of G.nodes) if (n.tema === 'cidade' && wtOwnerOf(G, n.id) === 'player') wtMoodShift(G, n.id, -REBT.upsetOthers);
   return true;
 }
@@ -82,23 +82,23 @@ function wtRebelWon(G) {
   wtLog(txtRebelWon(wtName(G, id))); wtRebelEnd(); return true;
 }
 // Facção nova com a cor e a bandeira que os rebeldes escolheram (guardada em STATE.reb.nfacs, que rebApply devolve ao carregar).
-function wtRebelNewFaction(G, r, rg) {
+function wtRebelNewFaction(G, r, rg, rel) {
   const facs = wtRebelFacs(), id = Math.max(0, ...facs.map(f => f.id), ...(STATE.deadFacs || [])) + 1;
   const f = { id, name: typeof rebName === 'function' ? rebName() : 'Rebeldes de ' + wtName(G, r.tile), color: r.color, flag: r.flag,
     temper: rg.pick(['pacifica', 'neutra', 'neutra', 'agressiva']), seed: r.tile, rebel: true };
   const S = STATE.reb || (STATE.reb = { cur: null, nfacs: [], cfid: {}, last: -9 }); S.nfacs.push(Object.assign({}, f));
   if (typeof WORLD !== 'undefined' && WORLD.factions) WORLD.factions.push(f);
-  if (typeof relOf === 'function') relOf(id).v = REBT.relNew;
+  if (typeof relOf === 'function') relOf(id).v = rel;
   return f;
 }
 // A cidade deixa de ser sua: uma facção que apoiou os rebeldes a anexa (REBT.annex) ou nasce uma facção nova; no teto de facções, outra anexa. O tile passa a 'f<id>'.
-function wtRebelLeave(G) {
+function wtRebelLeave(G, rel = REBT.relLost) {
   const r = wtRebel(); if (!r) return false;
   const rg = wtRng(G), id = r.tile, nome = wtName(G, id), facs = wtRebelFacs(), cap = facs.length + 1 >= REBT.maxFacs;
   const sup = r.sup.filter(i => facs.find(f => f.id === i));
   let fid = -1, nova = false;
   if (sup.length && (cap || rg.chance(REBT.annex))) fid = rg.pick(sup);
-  else if (!cap) { fid = wtRebelNewFaction(G, r, rg).id; nova = true }
+  else if (!cap) { fid = wtRebelNewFaction(G, r, rg, rel).id; nova = true }
   else if (facs.length) fid = rg.pick(facs).id;
   const f = facs.find(x => x.id === fid), fnome = f ? f.name : 'os rebeldes';
   tileOwnerSet(wtKey(id), fid >= 0 ? 'f' + fid : null); tileSt(wtKey(id)).humor = 0; tileSt(wtKey(id)).fogo = 0;   // a cidade deixa de arder
@@ -109,8 +109,8 @@ function wtRebelRound(G) {
   const r = wtRebel(); if (!r) return wtRebelCheck(G);
   if (r.round >= STATE.round) return -1;   // começou nesta mesma rodada (economia do fim da rodada ou criativo): só resolve na seguinte
   if (r.paused) { r.paused = false; return -1 }   // o Ataque foi interrompido (saiu do tile): a rebelião segue pendente por mais uma rodada
-  if (r.win === null) { wtLog(txtRebelUnattended(wtName(G, r.tile))); r.win = true }   // sem batalhão no tile os rebeldes vencem; o sorteio é só facção nova x anexação (wtRebelLeave)
-  if (r.win) wtRebelLeave(G); else wtRebelWon(G);
+  if (r.win === null) { wtLog(txtRebelUnattended(wtName(G, r.tile))); r.win = true; r.nobody = true }   // sem batalhão no tile os rebeldes vencem; o sorteio é só facção nova x anexação (wtRebelLeave)
+  if (r.win) wtRebelLeave(G, r.nobody ? REBT.relNobody : REBT.relLost); else wtRebelWon(G);
   return -1;
 }
 // Rebeldes do Ataque (T3): base + por nível + por facção que apoia; sem teto de 30.

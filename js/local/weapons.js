@@ -208,6 +208,7 @@ function fireWeapon(){
       if(w.pellets>1)dmg*=1-clamp((best-12)/(w.range*0.9),0,0.65);
       const head=hy>tgt.y+tgt.lift+tgt.hitH*0.78&&tgt.kind==='enemy'&&!tgt.model.quad;
       if(head){dmg*=2;headshot=true}
+      if(tgt.kind==='enemy')dmg=oneShotDmg(dmg);   // criativo: "Matar com um tiro" (modifiers/creative-modifiers.js)
       hitAny=true;
       if(tgt.kind==='enemy'){const was=tgt.alive;damageEnemy(tgt,dmg,head);if(was&&!tgt.alive)killed=true}else damageNpc(tgt,dmg);
     }else if(kind){burst(hx,hy,hz,kind===1?[0x6b8a3a,0x7a5636]:[0xcccccc,0x888888],4,3.5,0.08)}
