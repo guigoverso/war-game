@@ -44,3 +44,13 @@ Arquivos: T4 `macro/wtrebel.js`, `ui/mundoturno.js`, `texts/rebel-texts.js`, `ma
 |---|---|---|---|---|
 | T7 Cartão da rebelião: aviso no canto, rever o cartão, dono/rótulo da cidade | 1, 2, 6 | Sonnet | médio | sim, com T8 |
 | T8 Ataque: teleportar o exército, marcadores de surgimento, bandeira da praça | 3, 4, 5 | Sonnet | alto | sim, com T7 (worktree) |
+
+# Terceira lista do usuário (2026-12-09)
+1. A cidade rebelde aparece como "Facção Azul" em vez da facção do jogador (se for implementação futura, ignorar).
+2. Ao vencer a rebelião, as cidades somem da aba Cidades do Livro.
+3. Ao morrer na rebelião, a mensagem não condiz com o contexto.
+4. Rebelião vitoriosa depois de o jogador morrer: a cidade aparece como "Facção extinta" e com as cores do jogador (se for implementação futura, ignorar).
+
+| Tarefa | Itens | Modelo | Effort | Paralelo |
+|---|---|---|---|---|
+| T9 Rótulos de dono, aba Cidades e mensagem de morte | 1, 2, 3, 4 | Sonnet | alto | não (única) |
