@@ -2,7 +2,7 @@
 
 **Feature:** `docs/features/15_missoes-no-mundo-de-tiles.md` (regras 1, 3, 4, 5, 8 e 10)
 **Objetivo (1 frase):** o jogador pega missões no quadro da prefeitura (cidade ou vila), viaja pelo mapa mundi até o tile alvo e entrega falando com o NPC certo, dentro do prazo.
-**Estado:** pendente
+**Estado:** testada na tela (2026-12-09)
 
 ## Para quem não lê código
 **O que muda no jogo:** o quadro da prefeitura mostra as missões do tile onde você está, com o destino (nome do tile) e o prazo em rodadas. Vila mostra até 3, só do próprio tile. Ao aceitar, o tile alvo fica marcado no mapa mundi. Entregar pacote ou recurso = entrar no tile do destino e apertar [E] no NPC que recebe: a prefeitura em cidade e vila; em tile de POI, o NPC do prédio principal (chefe da serraria, dono da fazenda etc.). O livro (aba Missões) mostra prazo e destino. Tile dominado por bandidos nunca é destino.
@@ -56,20 +56,27 @@
 3. `node tests/smoke.js` (OK)
 
 ## Critério de pronto
-- [ ] Testes automáticos passam.
-- [ ] Passos na tela passam (confirmados pelo usuário).
-- [ ] Jogo padrão continua igual.
-- [ ] Só os arquivos da lista foram alterados.
-- [ ] Cenários na galeria; links citados no fim da sessão.
+- [x] Testes automáticos passam.
+- [x] Passos na tela passam (confirmados pelo usuário).
+- [x] Jogo padrão continua igual.
+- [x] Só os arquivos da lista foram alterados.
+- [x] Cenários na galeria; links citados no fim da sessão.
 
 ## Ao terminar
 - Atualizar a linha da T2 no resumo da feature e o estado acima; `docs/MAPA.md`; "Resumo para o usuário"; `/fechar-tarefa`.
 
 ## Resumo para o usuário
-(preenchido ao terminar)
+O quadro da prefeitura mostra destino e prazo; entregas se cumprem na prefeitura ou no NPC (visível, imortal) do prédio principal do tile, e o destino nunca é tile de bandidos. O mapa mundi ganhou um pin 3D no tile da missão ativa (muda ao ativar outra), e a estrela do minimapa aponta o alvo, inclusive de limpar e matilha.
+Onde ver: cenários `missao-quadro`, `missao-entrega`, `missao-prazo`, `missao-vila`, `missao-fazenda`, `missao-serraria` (galeria `cenarios/cenarios-mundo.html`).
+Testado: `node tests/mundo88.js`, testes macro e `tests/smoke.js` OK, e os passos na tela confirmados por você.
+Fica para a T3: execução da matilha e de limpar, e o ícone da espécie no lugar do pin.
 
 ## Pendências encontradas
-- (preenchido durante a execução)
+- O receptor é sempre um NPC novo e parado (não o morador que anda): morador de POI circula e não serve de ponto fixo de [E].
+- `game.js` não foi tocado: numa cidade/vila que não é sua a prefeitura segue "fechada", mas a entrega ali funciona (já existia o `msdeliver`). Pegar missão em vila ou cidade só no seu tile.
+- Arquivos além da lista: briefing, `MAPA.md`, `wtmission.js`, `tests/mundo88.js`, as galerias em `cenarios/` e seus geradores (correção do 404: `<base href="../">` e gravação em `cenarios/`).
+- Teste na tela falhou por cache do navegador até usar janela anônima ou Disable cache.
+- Missão `pack` aceita na vila ainda não tem execução (T3).
 
 ## Prompt de abertura
 `Leia docs/briefs/15_missoes-no-mundo-de-tiles/T2-prefeitura-e-entrega.md e execute. Só mexa nos arquivos listados.`

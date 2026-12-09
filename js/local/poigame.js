@@ -635,9 +635,45 @@ function poiScan(lines){
     for(const s of p.svcSpec||[])if(poiSvcOk(p)&&p.civ.svc&&p.civ.svc[s.kind]&&p.civ.svc[s.kind].alive)cand(p,s.x,s.z,{type:'poisvc',p,s},s.label,s.r||2.4);
   }
   if(best){G.target=best.tg;lines.push('[E] '+best.txt)}
+  const rn=poiMsReceiver(),dm=rn&&msTileDelivery();   // quem recebe a entrega da missão (8.8 T2)
+  if(rn&&dm&&Math.hypot(P.x-rn.x,P.z-rn.z)<MS_RECEIVER_DIST&&Math.abs(P.y-rn.y)<2.6){
+    const pp=rn.msRecv;G.target={type:'poimsrecv',p:pp};lines.push('[E] '+txtMsReceiverPrompt(txtMsReceiverName(pp.type),msDeliverTxt(dm)))}
+}
+// Entrega de missão no tile de POI (8.8 T2): quem recebe é um NPC parado no prédio principal (âncora keepers, depois o primeiro serviço, senão perto do centro).
+// Só existe com uma entrega aceita para este tile e o POI principal fora das mãos de bandidos. Devolve o NPC (ou null).
+// Onde fica quem recebe: fora do portão do POI, um pouco para o lado do caminho (bem à vista de quem chega, nunca no meio da plantação).
+// Sem portão (ou sem lugar livre lá), um ponto livre perto do prédio principal, longe do baú (o [E] do baú vence o dele se estiverem juntos).
+function poiMsSpot(p){
+  const A=p.recipe&&p.recipe.anchors,g=A&&A.gate,R=poiR(p);
+  if(g){
+    const L=Math.hypot(g.x,g.z)||1,ux=g.x/L,uz=g.z/L,gy=tH(p.cx+g.x,p.cz+g.z);
+    const flat=(x,z)=>{const y=tH(x,z);return [[1.5,0],[-1.5,0],[0,1.5],[0,-1.5]].every(o=>Math.abs(tH(x+o[0],z+o[1])-y)<=0.6)};   // chão plano em volta (nada de encosta nem degrau)
+    for(const d of [3.5,2.8,4.5,-2.5,-3.5,5.5])for(const s of [1.6,-1.6,2.4,-2.4]){
+      const x=p.cx+g.x+ux*d-uz*s,z=p.cz+g.z+uz*d+ux*s,q=freeSpot(x,z,0.4,1.8,0.45);
+      if(q&&Math.hypot(q[0]-x,q[1]-z)<0.5&&Math.abs(tH(q[0],q[1])-gy)<1.2&&flat(q[0],q[1]))return q;
+    }
+  }
+  const ch=poiRewardSpot(p);let best=null;
+  for(const f of [0.35,0.5,0.65])for(let k=0;k<16;k++){
+    const a=k/16*6.2832+0.4,x=p.cx+Math.cos(a)*R*f,z=p.cz+Math.sin(a)*R*f,q=freeSpot(x,z,0.4,1.8,0.45);
+    if(!q||Math.hypot(q[0]-x,q[1]-z)>0.5||Math.abs(tH(q[0],q[1])-p.y)>1.5)continue;
+    const sc=Math.min(Math.hypot(q[0]-ch.x,q[1]-ch.z),8)*2-f*3;
+    if(!best||sc>best.sc)best={sc,q};
+  }
+  return best?best.q:freeSpot(p.cx+R*0.4,p.cz,0.3,1.8,0.45);
+}
+function poiMsReceiver(){
+  if(!mapMundoOn()||msTileCity()||!msTileDelivery())return null;
+  const p=(WORLD.pois||[]).find(q=>q.main);if(!p||p.owner==='bandit')return null;
+  if(p.msNpc&&p.msNpc.alive)return p.msNpc;
+  const q=poiMsSpot(p);
+  if(!p.msCiv)p.msCiv=p.civ||{id:2500+p.id,biome:p.biome,owner:'enemy',npcs:[],kind:'poiciv',cx:p.cx,cz:p.cz,half:12,enemies:[],state:'idle',walk:[]};
+  p.msNpc=spawnNpc(p.msCiv,{role:'clerk',x:q[0],z:q[1],y:tH(q[0],q[1]),yaw:0.0001,stationary:true});
+  p.msNpc.msRecv=p;return p.msNpc;
 }
 function poiAct(t){
   const p=t.p,X=poiX();
+  if(t.type==='poimsrecv'){const n=poiMsReceiver(),m=msTileDelivery();if(n&&m){npcSay(n,txtMsReceiverSay);msDeliver(m)}return}
   if(t.type==='poibar')return svcTavern(p);
   if(t.type==='poialtar')return svcSanctuary(p);
   if(t.type==='poisvc')return t.s.kind==='smith'?svcSmith(p):t.s.kind==='merc'?svcMerc(p):t.s.kind==='inn'?svcInn(p):svcPost(p);

@@ -15,3 +15,10 @@ const MS_TYPES_VILA=['clean','pack'];
 const MS_PACK_RANGE=[1,4];
 // Metros por tile de distância, só para a conta da recompensa de entrega (a mesma de antes: 70 + metros x 1,2 + sorteio). Padrão: 80
 const MS_TILE_METERS=80;
+// Distância (em blocos) até quem recebe a entrega no prédio principal de um tile de POI para o [E] aparecer. Padrão: 2.8
+const MS_RECEIVER_DIST=2.8;
+// Cor do pin 3D que marca no mapa mundi o tile de destino da missão ativa. Padrão: 0xffa31a (dourado alaranjado)
+const MS_PIN_COLOR=0xffa31a;
+// Altura (em unidades do mapa mundi) da ponta do pin acima do tile e tamanho do pin. Padrão: 13 e 2.6
+const MS_PIN_HEIGHT=13;
+const MS_PIN_SIZE=2.6;

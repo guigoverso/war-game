@@ -12,6 +12,8 @@
 //   cidade=1    anexa a cidade NPC mais perto (para entrar nela: o suprimento sai do armazém); indep=1  a chance de independência vira 100%
 //   armazem=1   o armazém único começa com madeira, minério e comida; armazem=cheio  todos os 24 slots cheios (a renda que sobra se perde em silêncio)
 //   ouro=N      saldo de ouro (padrão: o do modo criativo); nivel=N  nível da facção (pool de ações e batalhões)
+// Parâmetros da 8.8 (missões por tile): missao=quadro|entrega|prazo|vila|poi  começa dentro de um tile no turno do Comandante, rodada 1, perto da prefeitura (ou de quem recebe); entrega = pacote aceito para a capital;
+//   prazo = vale só nesta rodada; poi = entrega aceita para o tile carregado (use com tile=fazenda|serraria|... com dono=player, para o POI principal nascer seu); vila usa tile=vila (a vila passa a ser sua).
 // Só vale numa partida nova (um save, ou a página recarregada ao entrar num tile, já traz o estado e o cenário não refaz nada).
 const MUNDO_SCN = [
   { id: 'campo', t: 'Encontro no campo (Choque)', d: '10 soldados seus contra um bando de 14 num tile vizinho à capital. Botão Lutar no mapa mundi.', q: 'enc=campo&soldados=10&inim=14&mix=1' },
@@ -51,6 +53,12 @@ const MUNDO_SCN = [
   { id: 'reconquista', t: 'Retomar um tile com POI seu perto', d: 'Como o anterior, mas o POI dos bandidos mais perto do prédio principal já é seu: a reposição dos soldados nasce nele. Os POIs secundários longe seguem com bandidos e não começam a batalha.', q: 'sitio=fazenda&ped=bandido&soldados=30&meu=1&ouro=1000' },
   { id: 'raid-tile-tomado', t: 'Tile seu tomado por uma raid', d: 'A fazenda ao lado do batalhão era sua e uma raid a tomou (relatório: "Os bandidos dominaram"). Entre e retome-a pelo prédio principal, como num tile dos bandidos.', q: 'sitio=fazenda&ped=raid&soldados=30&ouro=1000' },
   { id: 'cidade-2', t: 'Entrar numa segunda cidade sua', d: 'A cidade NPC mais perto já é sua, com o armazém abastecido: ao entrar, os suprimentos dela saem do armazém único. Botão direito no tile > Entrar.', q: 'cidade=1&armazem=1&nivel=5' },
+  { id: 'missao-quadro', t: 'Missões: quadro da prefeitura', d: 'Na prefeitura da capital: o quadro mostra as missões deste tile com destino (nome do tile) e prazo. Aceite uma entrega e abra o mapa mundi (J): o tile do destino ganha um aro dourado.', q: 'missao=quadro&ouro=500' },
+  { id: 'missao-entrega', t: 'Missões: entregar na prefeitura', d: 'Uma entrega aceita que termina na capital: [E] na prefeitura e o botão Entregar cumpre a missão (o ouro chega). O destino aparece no livro (aba Missões) com o prazo.', q: 'missao=entrega&ouro=500' },
+  { id: 'missao-prazo', t: 'Missões: prazo vencendo', d: 'Uma entrega que vale só até esta rodada. Encerre o turno do comandante e deixe a rodada passar: a missão some, sem multa, com uma linha no relatório.', q: 'missao=prazo&ouro=500' },
+  { id: 'missao-vila', t: 'Missões: prefeitura da vila', d: 'Vila sua: o quadro mostra no máximo 3 missões, todas só deste tile, nenhuma de entrega.', q: 'missao=vila&tile=vila&ouro=500' },
+  { id: 'missao-fazenda', t: 'Missões: entrega na fazenda', d: 'Dentro de uma fazenda (livre) com uma entrega que termina aqui: [E] no dono da fazenda cumpre a missão.', q: 'missao=poi&tile=fazenda&dono=player&ouro=500' },
+  { id: 'missao-serraria', t: 'Missões: entrega na serraria', d: 'Como a anterior, numa serraria: quem recebe é o chefe da serraria.', q: 'missao=poi&tile=serraria&dono=player&ouro=500' },
 ];
 const MUNDO_SCN_BASE = 'mundo=1&auto=1&mute=1&seed=11&';
 // Parâmetros da 8.5 (POIs viram sítios), também com ?mundo=1&auto=1&mute=1&seed=11:
@@ -111,10 +119,32 @@ function mundoScnSite(q) {
   return true;
 }
 
+// Cenários da 8.8 (missao=...; parâmetros no topo do arquivo). Monta o turno do Comandante dentro do tile carregado e põe o jogador perto de quem vai atender.
+function mundoScnMissao(q) {
+  const k = q.get('missao'); if (!k || wtX().init) return false;
+  const G2 = wtGraph(), w = wtX(), home = G2.inicio.id;
+  G.introBook = false; STATE.phase = 'commander'; STATE.round = 1; STATE.rd.lvl = 3; STATE.rd.actions = maxActions();
+  if (q.has('ouro')) P.coins = +q.get('ouro');
+  wtInit(G2, true); w.actors = []; w.turn = 'leader'; wtCommanderBegin(G2);
+  const b = wtEnsureBat(G2); BAT.kinds.forEach((kd, i) => batGain(b, kd, i === 0 ? 10 : 0));
+  w.inTile = w.local; w.owed = 1; w.left = Math.max(0, w.left - 1); b.tile = wtKey(w.local); b.de = home;
+  const here = w.local, dest = k === 'poi' ? here : home, due = STATE.round + (k === 'prazo' ? 0 : 3);
+  if (k === 'entrega' || k === 'prazo' || k === 'poi') {
+    const m = msBase('city', { type: 'delivery', cityId: 0, tile: k === 'poi' ? home : G2.adj[home].map(x => x.to).find(id => !G2.nodes[id].mar), destTile: dest, due,
+      tier: 1, gang: GANGS[0], cargo: CARGO[0], dist: MS_TILE_METERS * 2, reward: { gold: 150 } });
+    msAdd(m);
+  }
+  const c = msTileCity(); if (c && k === 'vila') { c.owner = 'player'; wtAnnex(G2, here) }   // a vila do tile é sua (quadro e prefeitura abertos)
+  const n = k === 'poi' ? poiMsReceiver() : null, at = c && c.hall ? c.hall : n;
+  if (at) { const f = freeSpot(at.x + 2, at.z + 2, 0.5, 1.8, 0.45); P.x = f[0]; P.z = f[1]; P.y = (c ? cityYat(c, P.x, P.z) : tH(P.x, P.z)) + 0.1; P.vx = P.vz = P.vy = 0; P.camY = P.y;
+    P.yaw = Math.atan2(at.x - P.x, at.z - P.z) }
+  return true;
+}
+
 // Gancho de scenarioApply (scenario.js). Devolve true se montou um cenário (a partida nova pula o livro do Líder e já abre o turno do Comandante).
 function mundoScenario() {
   const q = new URLSearchParams(location.search); if (!mapMundoOn()) return false;
-  if (mundoScnSite(q) || mundoScnRaid(q) || mundoScnEcon(q)) return true;   // site primeiro: os dois aceitam ouro=
+  if (mundoScnMissao(q) || mundoScnSite(q) || mundoScnRaid(q) || mundoScnEcon(q)) return true;   // site primeiro: os dois aceitam ouro=
   if (q.get('mortal') === '1') setGod(false);   // vale também depois de recarregar o tile (o criativo religa o modo deus a cada partida)
   if (q.get('bandidos') === 'inicio' && !wtX().init) {   // 8.7: partida normal (tiles dominados e bandos soltos), já no turno do Comandante com o mapa mundi
     G.introBook = false; STATE.phase = 'commander'; STATE.round = 1; STATE.rd.lvl = 3; STATE.rd.actions = maxActions();

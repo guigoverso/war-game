@@ -8,7 +8,7 @@ const ROOT = path.resolve(__dirname, '..'), src = fs.readFileSync(path.join(ROOT
 const list = vm.runInNewContext('(' + src.match(/const MUNDO_SCN = (\[[\s\S]*?\n\]);/)[1] + ')'), base = vm.runInNewContext(src.match(/const MUNDO_SCN_BASE = ('[^']*');/)[1]);
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const html = `<!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>Cenários do mundo novo</title>
+<html lang="pt-BR"><head><base href="../"><meta charset="utf-8"><title>Cenários do mundo novo</title>
 <style>
 body{font-family:sans-serif;background:#1d2128;color:#e8e8e8;margin:20px}h1{font-size:20px}p{max-width:960px;color:#b8c0cc}
 .g{display:flex;flex-wrap:wrap;gap:14px}.c{width:420px;background:#2a303a;border-radius:6px;padding:10px 12px}
@@ -21,5 +21,5 @@ Todos têm o modo criativo ligado (<code>auto=1</code>); os de morte usam <code>
 Gerada por <code>cd tests &amp;&amp; node cenarios-mundo.js</code>.</p>
 <div class="g">${list.map((s, i) => `<div class="c"><p><b class="n">${i + 1}</b><a href="index.html?${base + s.q}">${esc(s.t)}</a><br>${esc(s.d)}<br><small>?${base + s.q}</small></p></div>`).join('')}</div></body></html>
 `;
-fs.writeFileSync(path.join(ROOT, 'cenarios-mundo.html'), html);
+fs.writeFileSync(path.join(ROOT, 'cenarios', 'cenarios-mundo.html'), html);
 console.log('gerado cenarios-mundo.html com ' + list.length + ' cenários numerados');

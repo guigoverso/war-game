@@ -18,7 +18,8 @@ Hooks.on('resetState',()=>{STATE.ms={seq:1,city:{},fac:{},taken:[],active:null,d
 function msNormalize(){const s=STATE.ms||(STATE.ms={});if(!s.seq)s.seq=1;s.city=s.city||{};s.fac=s.fac||{};s.taken=s.taken||[];if(s.active===undefined)s.active=null;s.done=s.done||0;s.gain=s.gain||{}}
 const msById=id=>(STATE.ms.taken.find(m=>m.id===id))||null;
 const msActive=()=>msById(STATE.ms.active);
-function msFixActive(){const s=STATE.ms;if(!msById(s.active))s.active=s.taken.length?s.taken[0].id:null}
+function msFixActive(){const s=STATE.ms;if(!msById(s.active))s.active=s.taken.length?s.taken[0].id:null;msPinRefresh()}
+const msPinRefresh=()=>{if(typeof wm3MissPin==='function')wm3MissPin()};   // o pin do mapa mundi segue a missão ativa
 const msLevel=c=>cityLvl(c);   // nível da cidade (a capital também tem o seu, rd.clv)
 
 // ---------- textos ----------
@@ -45,13 +46,19 @@ function msText0(m){
   if(m.type==='resource')return 'Leve '+m.qty+' unidades de '+resName(m.res).toLowerCase()+' (da bolsa) à prefeitura de '+c.name+' e entregue com [E].';
   return 'Traga uma relíquia encontrada numa dungeon (o portal fica marcado no mapa) e entregue na prefeitura de '+c.name+'. Se você vender a relíquia, a missão falha.';
 }
-const msWho=m=>m.src==='fac'?facOf(m.fid).name:'Prefeitura de '+WORLD.cities[m.cityId].name;
+const msWho=m=>m.src==='fac'?facOf(m.fid).name:'Prefeitura de '+(m.tile!==undefined?wtName(wtGraph(),m.tile):WORLD.cities[m.cityId].name);
 function msRewardTxt(m){
   const r=m.reward,p=[];
   if(r.gold)p.push('◉'+(m.src==='city'?qPay({reward:r.gold}):r.gold));
   for(const [id,n] of r.items||[])p.push(n+'× '+itemDef(id).icon+' '+itemDef(id).name);
   if(m.src==='fac')p.push('🤝 relação +'+relPreview(m.fid,MS.relGain)+' com '+facOf(m.fid).name);
   return p.join(' • ');
+}
+
+// Mundo novo: destino e prazo da missão (linha extra nos cartões do quadro e do livro); vazio no jogo antigo.
+function msDueLine(m){
+  if(m.due===undefined||m.due===null)return '';
+  return '<br>'+(msMark(m)!==undefined?txtMsDestDue(wtName(wtGraph(),msMark(m)),m.due):txtMsDueOnly(m.due));
 }
 
 // ---------- geração ----------
@@ -82,7 +89,11 @@ function msGenTile(c,node){
     if(type==='delivery'&&dest===null)m.type=type='clean';   // sem destino válido: vira limpar
     if(type==='delivery'){
       const hops=wgHops(G,[node])[dest];m.destTile=dest;m.dist=Math.round(hops*MS_TILE_METERS);m.due=STATE.round+wtMsDeadline(G,node,dest);gold=70+Math.round(m.dist*1.2)+rng.int(0,40);
-    }else{gold=110+m.tier*80+(c.rank||1)*10+rng.int(0,50);m.due=STATE.round+MS_DEADLINE_MIN}
+    }else{
+      gold=110+m.tier*80+(c.rank||1)*10+rng.int(0,50);
+      const cl=type==='clean'?wtMsBandNear(G,node):null,mk=type==='pack'?wtMsPackTile(G,node,rng):cl?cl.id:null;if(cl&&cl.dom)m.markDom=true;   // tile marcado no mapa mundi (a execução é da T3)
+      if(mk!==null){m.markTile=mk;m.due=STATE.round+wtMsDeadline(G,node,mk)}else m.due=STATE.round+MS_DEADLINE_MIN;
+    }
     const roll=rng.next(),item=rng.pick(MS_ITEMS),qty=rng.int(4,7)+m.tier;
     m.reward=roll<0.5?{gold}:roll<0.8?{items:[[item,qty]]}:{gold:Math.round(gold*0.5),items:[[item,Math.ceil(qty/2)]]};
     out.push(m);
@@ -140,6 +151,7 @@ function msPackPoint(c){
 }
 function msPrepare(m){   // devolve false (com aviso) se não deu para montar a missão
   const c=WORLD.cities[m.cityId];
+  if(m.markDom){wtDominate(wtGraph(),m.markTile);m.markDom=false}   // limpar sem tile de bandidos: eles tomam o tile marcado, em silêncio
   if(m.type==='camp'||m.type==='hostage'){
     let camp=WORLD.camps.find(k=>okQuestCamp(k,c,m.type));if(!camp)camp=respawnQuestCamp(c,m);if(!camp)camp=WORLD.camps.find(k=>okQuestCamp(k,c,m.type,true));
     if(!camp){toast('Nenhum local adequado para o acampamento foi encontrado. Tente outra missão.',3000);return false}
@@ -153,7 +165,7 @@ function msPrepare(m){   // devolve false (com aviso) se não deu para montar a 
   }
   return true;
 }
-function msAdd(m){const s=STATE.ms;m.state='taken';s.taken.push(m);if(s.active===null)s.active=m.id;sfx('coin',0)}   // a primeira aceita vira a ativa
+function msAdd(m){const s=STATE.ms;m.state='taken';s.taken.push(m);if(s.active===null)s.active=m.id;msPinRefresh();sfx('coin',0)}   // a primeira aceita vira a ativa
 function msTakeCity(c,m){
   const list=msBoard(c),i=list.indexOf(m);if(i<0||!msPrepare(m))return false;
   list.splice(i,1);msAdd(m);toast('📜 Missão aceita: '+msTitle(m),3500);return true;
@@ -169,11 +181,12 @@ function msTakeFac(fid){
   spendAct('mission');STATE.ms.fac[fid].m=null;msAdd(m);
   facNote('📜 Missão de '+f.name+' aceita: '+msTitle(m)+'. O comandante a cumpre ainda nesta rodada.');return true;
 }
-function msSetActive(id){if(msById(id)){STATE.ms.active=id;toast('⭐ Missão ativa: '+msTitle(msById(id)),2500)}}
+function msSetActive(id){if(msById(id)){STATE.ms.active=id;msPinRefresh();toast('⭐ Missão ativa: '+msTitle(msById(id)),2500)}}
 
 // ---------- alvo, mapa e HUD ----------
 function msTarget(m){
   const city=i=>{const c=WORLD.cities[i],h=c.hall;return{x:h?h.x:c.cx,z:h?h.z:c.cz}};   // o indicador vai para a prefeitura
+  if(msMark(m)!==undefined)return msTileSpot(m);   // mundo novo: o destino é um tile (o aro do mapa mundi); dentro dele, quem recebe
   if(m.ready)return city(m.cityId);   // objetivo cumprido: falta reportar na prefeitura
   if(m.type==='delivery')return city(m.destId);
   if(m.type==='camp'||m.type==='hostage'){const k=WORLD.camps.find(x=>x.id===m.campId);return k?{x:k.cx,z:k.cz}:null}
@@ -258,8 +271,35 @@ function msAfterLoad(){
 const msHas=(res)=>[...STATE.inv.slots,...STATE.inv.bar].filter(s=>s&&supplyOf(s.id)&&supplyOf(s.id).res===res).reduce((a,s)=>a+s.n,0);
 function msTake(res,n){let left=n;for(const s of[...STATE.inv.slots,...STATE.inv.bar]){if(left<=0)break;if(s&&supplyOf(s.id)&&supplyOf(s.id).res===res)left-=invRemove(s.id,Math.min(left,s.n))}return n-left}
 // onde a missão termina: entregas, recursos, relíquias e o relatório das missões de facção (acampamento/refém/matilha)
+// Mundo novo: a cidade/vila do tile carregado (a que tem prefeitura) e se a missão termina neste tile.
+const msTileCity=()=>mapMundoOn()&&WORLD.win&&typeof WORLD.win.node==='number'?WORLD.cities.find(c=>c.hall)||null:null;
+// Tile marcado no mapa mundi para a missão (destino da entrega, ou onde limpar e onde está a matilha); undefined se não há.
+const msMark=m=>m.destTile!==undefined?m.destTile:m.markTile;
+const msHere=m=>m.destTile!==undefined&&mapMundoOn()&&!!WORLD.win&&m.destTile===WORLD.win.node;
+// Entrega aceita cujo destino é o tile carregado (em tile de POI, quem recebe é o NPC do prédio principal: poigame.js, poiMsReceiver).
+const msTileDelivery=()=>STATE.ms.taken.find(m=>m.type==='delivery'&&msHere(m))||null;
+// Ponto onde a entrega termina dentro do tile do destino: prefeitura (cidade/vila) ou o NPC receptor; null fora do tile.
+function msTileSpot(m){
+  if(!mapMundoOn()||!WORLD.win||typeof WORLD.win.node!=='number')return null;
+  if(WORLD.win.node!==msMark(m))return msExitToward(msMark(m));   // em outro tile: a saída que leva ao destino
+  if(m.type==='clean'){const p=(WORLD.pois||[]).find(q=>q.main);if(p)return{x:p.cx,z:p.cz}}   // limpar: o prédio principal tomado
+  if(m.type==='pack')return{x:W/2,z:W/2};   // matilha: o centro do tile (o ponto exato é da T3)
+  const c=msTileCity();if(c)return{x:c.hall.x,z:c.hall.z};
+  const n=typeof poiMsReceiver==='function'&&poiMsReceiver();return n?{x:n.x,z:n.z}:null;
+}
+// A abertura do tile carregado que leva ao vizinho mais perto de `dest` (marcador do mapa e do minimapa); null se não há caminho.
+function msExitToward(dest){
+  const G=wtGraph(),cur=WORLD.win.node,h=wgHops(G,[dest]);let best=null;
+  for(const o of WORLD.win.openings||[]){const to=o.para&&o.para[0];if(typeof to==='number'&&h[to]<(best?h[best.para[0]]:h[cur]))best=o}
+  if(best)return{x:best.x,z:best.z};
+  // sem abertura para esse lado: aponta para a borda do tile na direção do vizinho de terra mais perto do destino
+  const A=G.nodes[cur],nb=G.adj[cur].map(x=>x.to).filter(id=>!G.nodes[id].mar&&h[id]<h[cur]).sort((a,b)=>h[a]-h[b])[0];
+  if(nb===undefined)return null;
+  const dx=G.nodes[nb].x-A.x,dz=G.nodes[nb].z-A.z,L=Math.hypot(dx,dz)||1,r=W/2-6;
+  return{x:W/2+dx/L*r,z:W/2+dz/L*r};
+}
 function msHallId(m){
-  if(m.destTile!==undefined)return -1;   // mundo novo: a entrega por tile é da T2 (NPC receptor)
+  if(m.destTile!==undefined){const c=msHere(m)&&msTileCity();return c?c.id:-1}   // mundo novo: a prefeitura do tile do destino
   if(m.type==='delivery')return m.destId;
   if(m.type==='resource'||m.type==='relic')return m.cityId;
   return m.src==='fac'&&m.ready?m.cityId:-1;
@@ -267,7 +307,7 @@ function msHallId(m){
 function msDeliverFor(c){return STATE.ms.taken.find(m=>msHallId(m)===c.id)||null}
 const msDeliverTxt=m=>m.type==='resource'?m.qty+' '+resName(m.res).toLowerCase():m.type==='relic'?'a relíquia':m.type==='delivery'?'o pacote':'o relatório';
 function msDeliver(m){
-  if(m.type==='delivery'){toast('📦 Pacote entregue em '+WORLD.cities[m.destId].name+'!',3000);msComplete(m)}
+  if(m.type==='delivery'){toast(m.destTile!==undefined?txtMsDelivered(wtName(wtGraph(),m.destTile)):'📦 Pacote entregue em '+WORLD.cities[m.destId].name+'!',3000);msComplete(m)}
   else if(m.ready){toast('📜 Missão reportada em '+WORLD.cities[m.cityId].name+'.',2500);msComplete(m)}
   else if(m.type==='resource'){
     if(msHas(m.res)<m.qty){toast('Faltam itens: você tem '+msHas(m.res)+' de '+m.qty+' ('+resName(m.res).toLowerCase()+' na bolsa).',3000);return}
@@ -304,13 +344,15 @@ function updateQuests(dt){
 }
 
 // ---------- prefeitura: quadro da cidade ----------
+// Quantas missões o quadro do tile (ou da cidade, no jogo antigo) oferece por rodada.
+const msBoardCap=c=>msTileOf(c)!==null?(wtGraph().nodes[msTileOf(c)].tema==='vila'?MS_VILA_MAX:msLevel(c)*MS.perLvl):msLevel(c)*MS.perLvl;
 function openQuests(c){G.questCity=c;openPanel('quests');renderQuests()}
 function renderQuests(){
-  const c=G.questCity,list=msBoard(c),cap=msLevel(c)*MS.perLvl,mine=STATE.ms.taken.filter(m=>m.src==='city').length;
+  const c=G.questCity,list=msBoard(c),cap=msBoardCap(c),mine=STATE.ms.taken.filter(m=>m.src==='city').length;
   if(prepOn()){$('qinfo').textContent='Missões de '+c.name;$('qbody').innerHTML='<p class="st">Rodada 0 (preparação): ainda não há missões. Elas começam na rodada 1.</p>';return}
   const dl=STATE.ms.taken.filter(m=>msHallId(m)===c.id);
   $('qinfo').textContent='Missões de '+c.name+' • nível '+msLevel(c)+' • restam '+list.length+' de '+cap+' (renovam na próxima rodada)';
-  $('qbody').innerHTML=(dl.length?'<div class="grid">'+dl.map(m=>'<div class="card"><b>'+msTitle(m)+'</b><div class="st">Entrega aqui.</div><button class="gold" data-d="'+m.id+'">Entregar '+msDeliverTxt(m)+'</button></div>').join('')+'</div>':'')+(list.length?'<div class="grid">'+list.map(m=>'<div class="card"><b>'+msTitle(m)+'</b><div class="st">'+msText(m)+'<br>Recompensa: <b style="color:#ffd23a">'+msRewardTxt(m)+'</b> '+(m.reward.gold?rewardTag():'')+'</div><button class="gold" data-q="'+m.id+'">Aceitar</button></div>').join('')+'</div>':'<p class="st">Todas as missões desta rodada já foram aceitas. Novas surgem na próxima rodada.</p>')
+  $('qbody').innerHTML=(dl.length?'<div class="grid">'+dl.map(m=>'<div class="card"><b>'+msTitle(m)+'</b><div class="st">Entrega aqui.</div><button class="gold" data-d="'+m.id+'">Entregar '+msDeliverTxt(m)+'</button></div>').join('')+'</div>':'')+(list.length?'<div class="grid">'+list.map(m=>'<div class="card"><b>'+msTitle(m)+'</b><div class="st">'+msText(m)+msDueLine(m)+'<br>Recompensa: <b style="color:#ffd23a">'+msRewardTxt(m)+'</b> '+(m.reward.gold?rewardTag():'')+'</div><button class="gold" data-q="'+m.id+'">Aceitar</button></div>').join('')+'</div>':'<p class="st">Todas as missões desta rodada já foram aceitas. Novas surgem na próxima rodada.</p>')
     +'<p class="st">Você tem '+mine+' missão(ões) de cidade aceita(s). Veja, ative e acompanhe no livro, aba 📋 Missões.</p>';
 }
 document.addEventListener('click',e=>{
@@ -324,12 +366,12 @@ document.addEventListener('click',e=>{
 // ---------- livro: aba Missões (esquerda: cidades • direita: facções) ----------
 function msCard(m,extra){
   const act=m.id===STATE.ms.active;
-  return '<div class="ldroute"><b>'+(act?'⭐ ':'')+msTitle(m)+'</b><br><small>'+msWho(m)+' • '+msRewardTxt(m)+'</small><br><small>'+msText(m)+'</small><br>'
+  return '<div class="ldroute"><b>'+(act?'⭐ ':'')+msTitle(m)+'</b><br><small>'+msWho(m)+' • '+msRewardTxt(m)+'</small><br><small>'+msText(m)+msDueLine(m).replace('<br>',' ')+'</small><br>'
     +'<button data-a="msmap" data-id="'+m.id+'">📍 Ver no mapa</button><button data-a="msact" data-id="'+m.id+'" '+(act?'disabled':'')+'>⭐ '+(act?'Ativa':'Ativar')+'</button><button class="red" data-a="msdrop" data-id="'+m.id+'">Abandonar</button></div>';
 }
 function msBookPages(){
   const s=STATE.ms,city=s.taken.filter(m=>m.src==='city'),fac=s.taken.filter(m=>m.src==='fac');
-  const boards=playerCities().map(c=>'<li>'+c.name+': '+msBoard(c).length+' de '+msLevel(c)*MS.perLvl+' disponíveis</li>').join('');
+  const boards=(mapMundoOn()?[msTileCity()].filter(Boolean):playerCities()).map(c=>'<li>'+c.name+': '+msBoard(c).length+' de '+msBoardCap(c)+' disponíveis</li>').join('');   // mundo novo: só a prefeitura do tile onde você está
   const L='<h3>Missões das cidades</h3><p class="ldsm">Pegue na prefeitura de uma cidade sua ([E]). Renovam a cada rodada; as aceitas não expiram.</p><h4>Nas prefeituras</h4><ul class="ldul">'+boards+'</ul>'
     +'<h4>Aceitas ('+city.length+')</h4>'+(city.length?city.map(m=>msCard(m)).join(''):'<p class="ldsm">Nenhuma.</p>');
   const offers=WORLD.factions.map(f=>{

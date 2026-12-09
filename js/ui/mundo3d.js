@@ -636,7 +636,7 @@ function wm3Build(F, G) {
       new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, depthTest: false, transparent: true, opacity: 0.9 }));
     m.rotation.x = -Math.PI / 2; m.renderOrder = 10; m.visible = false; sc.add(m); return m;
   };
-  const B = { scene: sc, T, G, F, S, edgePts, pick, nodeY, hoverRing: ring(6.2, 6.8, 0xffffff), selRing: ring(6.9, 7.8, 0xffd23a), batRing: ring(7.9, 8.7, 0x6bff6b),
+  const B = { scene: sc, T, G, F, S, edgePts, pick, nodeY, hoverRing: ring(6.2, 6.8, 0xffffff), selRing: ring(6.9, 7.8, 0xffd23a), batRing: ring(7.9, 8.7, 0x6bff6b), missPin: wm3PinBuild(sc), missPinY: 0,
     path: new THREE.Group(), token: null, hemi, sun, moon, wmat, wave, labels, clouds, ships };
   sc.add(B.path); wm3Backdrop(B); return B;
 }
@@ -868,6 +868,23 @@ function wm3HeroAt(mx, my) {
 function wm3ArmRing() {
   const B = WM.built, on = WM.armed && !WM.walk && !WM.seq && !!wtActive(); B.batRing.visible = on;
   if (on) { const p = B.T.pos[WM.at]; B.batRing.position.set(p.x, B.nodeY[WM.at] + 0.22, p.z); B.batRing.scale.setScalar(wm3Half(B.G.nodes[WM.at]) / 6.2 * 1.25) }
+  wm3MissPin();
+}
+// Pin 3D no tile de destino da missão ativa (muda de lugar quando outra missão é ativada); some sem missão ativa com destino em tile.
+function wm3MissPin() {
+  const B = WM.built, m = typeof msActive === 'function' && STATE.ms ? msActive() : null, id = m && msMark(m) !== undefined ? msMark(m) : -1;
+  if (!B || !B.missPin) return;
+  B.missPin.visible = id >= 0 && !!B.T.pos[id];
+  if (B.missPin.visible) { const p = B.T.pos[id]; B.missPinY = B.nodeY[id] + MS_PIN_HEIGHT; B.missPin.position.set(p.x, B.missPinY, p.z) }
+}
+// Modelo do pin: gota dourada (cone com a ponta para baixo e esfera em cima) com um miolo branco. A origem do grupo é a ponta.
+function wm3PinBuild(sc) {
+  const g = new THREE.Group(), S = MS_PIN_SIZE, mat = c => new THREE.MeshBasicMaterial({ color: c, depthTest: false });
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.62 * S, 1.9 * S, 20), mat(MS_PIN_COLOR)); cone.rotation.x = Math.PI; cone.position.y = 0.95 * S;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.85 * S, 24, 16), mat(MS_PIN_COLOR)); head.position.y = 2.3 * S;
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.34 * S, 16, 12), mat(0xffffff)); dot.position.y = 2.3 * S;
+  for (const o of [cone, head, dot]) { o.renderOrder = 11; g.add(o) }
+  g.visible = false; sc.add(g); return g;
 }
 // Solta o batalhão: o clique esquerdo volta a só mostrar a informação do tile.
 function wm3Disarm() { WM.armed = false; wm3ArmRing(); wm3ShowPath(null) }
@@ -958,6 +975,7 @@ function wm3Frame(dt) {
   wm3Pan((on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown')) * sp, (on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft')) * sp);
   if (k.KeyQ) WM.yaw -= dt * 1.4; if (k.KeyE) WM.yaw += dt * 1.4;
   wm3TurnAnim(dt);
+  if (B.missPin.visible) { B.missPin.position.y = B.missPinY + Math.sin(performance.now() / 350) * 0.5; B.missPin.rotation.y += dt * 1.2 }   // pin da missão: balança e gira
   WM.hud.el.querySelector('[data-v="volta"]').style.display = !WM.standalone && !wm3Locked() ? '' : 'none';   // só para olhar: dá para voltar ao jogo
   if (document.pointerLockElement) document.exitPointerLock();   // o pedido de mouse travado do closePanel pode chegar depois de abrir o mapa: o mouse tem que ficar livre
   if (WM.walk) wm3WalkStep(dt); else if (B.token) B.token.position.y = B.tokenY + Math.abs(Math.sin(performance.now() / 700)) * 0.05;

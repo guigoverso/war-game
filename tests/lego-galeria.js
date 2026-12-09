@@ -78,7 +78,7 @@ let fails = 0; const rep = (ok, n, w) => { if (!ok) fails++; console.log((ok ? '
   await browser.close(); srv.close();
   const nm = { farm: 'Fazenda', mine: 'Mina', sawmill: 'Serraria' };
   const html = `<!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>POIs lego (L2)</title>
+<html lang="pt-BR"><head><base href="../"><meta charset="utf-8"><title>POIs lego (L2)</title>
 <style>body{font-family:sans-serif;background:#1d2128;color:#e8e8e8;margin:20px}h1{font-size:20px}h2{font-size:16px;margin-top:22px}p{max-width:960px;color:#b8c0cc}
 .g{display:flex;flex-wrap:wrap;gap:14px}.c{width:450px;background:#2a303a;border-radius:6px;padding:8px}.c img{width:450px;display:block}.c a{color:#ffd24a;font-weight:bold}.c small{color:#9aa4b2}</style></head><body>
 <h1>POIs lego: fazenda, mina e serraria (L2)</h1>
@@ -86,5 +86,5 @@ let fails = 0; const rep = (ok, n, w) => { if (!ok) fails++; console.log((ok ? '
 <a href="index.html?cenario=lego&auto=1&mute=1&seed=${SEED}">?cenario=lego</a> (tecla N liga o voo). Dados: <code>js/modifiers/lego-modifiers.js</code>; montador: <code>js/local/poilego.js</code>. Gerada por <code>cd tests &amp;&amp; node lego-galeria.js</code>.</p>` +
   Object.keys(g).map(k => `<h2>${nm[k.split('-')[0]]} ${k.split('-')[1] === 'M' ? 'média' : 'pequena'}</h2><div class="g">` + L.filter(i => i.key === k).map(i =>
     `<div class="c">${i.img ? `<img src="${i.img}">` : ''}<p>Variação ${i.n}<br><small>esqueleto <b>${i.sk}</b>, rotação ${i.rot}${i.mir ? ', espelhada' : ''}, raio ${i.r}<br>peças: ${i.pieces.join(', ')}</small></p></div>`).join('') + '</div>').join('') + '</body></html>\n';
-  fs.writeFileSync(path.join(ROOT, 'cenarios-lego.html'), html); console.log(fails ? '\n' + fails + ' FALHA(S)' : '\nTudo OK'); process.exit(fails ? 1 : 0);
+  fs.writeFileSync(path.join(ROOT, 'cenarios', 'cenarios-lego.html'), html); console.log(fails ? '\n' + fails + ' FALHA(S)' : '\nTudo OK'); process.exit(fails ? 1 : 0);
 })();

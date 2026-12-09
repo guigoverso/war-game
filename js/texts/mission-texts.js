@@ -9,3 +9,20 @@ const txtMsCleanTitle = bando => 'Limpar a região dos ' + bando;
 const txtMsCleanText = bando => 'Os ' + bando + ' tomaram uma estrada dessas bandas. Mande alguém acabar com eles.';
 // Cartão da missão de entrega entre tiles (quadro e livro).
 const txtMsDeliveryTile = (carga, lugar) => 'Levar ' + carga + ' até ' + lugar + ' antes que o prazo passe.';
+
+// ---- Entrega no tile do destino (T2) ----
+// Prazo da missão no quadro, no cartão do livro e na prefeitura: onde levar e até quando (rodada limite). Só o prazo quando a missão não tem destino (limpar).
+const txtMsDestDue = (lugar, due) => 'Destino: ' + lugar + ' • Prazo: até a rodada ' + due + '.';
+const txtMsDueOnly = due => 'Prazo: até a rodada ' + due + '.';
+// Cartão da prefeitura (quadro) onde se entrega: aparece no lugar do botão de aceitar da missão que termina aqui.
+const txtMsDeliverHere = 'Entrega aqui.';
+// Nome de quem recebe a entrega no prédio principal do tile, por tipo de POI (aparece na linha do [E] e no livro). Tipo sem nome próprio usa o último.
+const TXT_MS_RECEIVER = { farm: 'Dono da fazenda', sawmill: 'Chefe da serraria', mine: 'Capataz da mina', hunters: 'Chefe dos caçadores', fort: 'Capitão do forte',
+  ruinvil: 'Último morador das ruínas', _: 'Responsável do lugar' };
+const txtMsReceiverName = tipo => TXT_MS_RECEIVER[tipo] || TXT_MS_RECEIVER._;
+// Linha do [E] perto de quem recebe a entrega no tile do destino.
+const txtMsReceiverPrompt = (nome, oque) => 'Entregar ' + oque + ' (' + nome + ')';
+// Fala de quem recebe a entrega (legenda ao entregar); tom de gente, sem mecânica.
+const txtMsReceiverSay = 'Chegou a tempo. Deixe aí que eu cuido do resto.';
+// Toast ao entregar o pacote num tile (o lugar é o nome do tile do destino).
+const txtMsDelivered = lugar => '📦 Pacote entregue em ' + lugar + '!';

@@ -46,7 +46,7 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   await browser.close(); srv.close();
   const sec = (h, a) => `<h2>${h}</h2><div class="g">${a.map(([c, q]) => card(c, q)).join('')}</div>`;
   const html = `<!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>Cenários dos POIs</title>
+<html lang="pt-BR"><head><base href="../"><meta charset="utf-8"><title>Cenários dos POIs</title>
 <style>
 body{font-family:sans-serif;background:#1d2128;color:#e8e8e8;margin:20px}h1{font-size:20px}h2{font-size:16px;margin-top:26px;color:#ffd24a}p{max-width:960px;color:#b8c0cc}
 .g{display:flex;flex-wrap:wrap;gap:14px}.c{width:384px;background:#2a303a;border-radius:6px;padding:8px}
@@ -57,7 +57,7 @@ body{font-family:sans-serif;background:#1d2128;color:#e8e8e8;margin:20px}h1{font
 Os procedurais aceitam <code>piso=planicie|floresta|deserto|neve|montanha</code>. Sem <code>tipo</code> nem <code>micro</code>, <code>?cenario=lego</code> mostra só fazenda, mina e serraria (a grade de 14 tipos não cabe no mapa) e os micro-POIs. Gerada por <code>cd tests &amp;&amp; node cenarios-pois.js</code>.</p>
 ${sec('POIs sem variações (um desenho fixo cada)', out.fixo)}${sec('POIs procedurais (lego): um link por tipo', out.proc)}${sec('Micro-POIs (só cenário)', out.micro)}</body></html>
 `;
-  fs.writeFileSync(path.join(ROOT, 'cenarios-pois.html'), html);
+  fs.writeFileSync(path.join(ROOT, 'cenarios', 'cenarios-pois.html'), html);
   if (errs.length) console.log('FALHA erros no jogo:\n' + errs.slice(0, 5).join('\n')); else console.log('OK    ' + (out.fixo.length + out.proc.length + out.micro.length) + ' vistas abertas sem erros');
   process.exit(errs.length ? 1 : 0);
 })();

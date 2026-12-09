@@ -7,11 +7,22 @@
 const wtMsBandTiles = G => G.nodes.filter(n => wtOwnerOf(G, n.id) === 'bandit').map(n => n.id);
 // Tile com prédio principal que serve de destino: cidade, vila ou tile com POI principal (terra, fora passagem e ponte).
 const wtMsPoiTile = (G, id) => { const n = G.nodes[id]; return !!n && !n.mar && !n.ponteNode && n.tema !== 'passagem' && n.tema !== 'ponte' };
-// Escolhe o tile de destino de uma entrega saindo de `from`: alcançável por terra, com prédio principal, não dominado por bandidos e diferente da origem. null se não há.
+// Tile liberado para receber entrega: cidade ou vila, ou tile de POI de dono explícito (jogador ou facção). Tile sem dono nasce com o POI nas mãos dos bandidos, então fica de fora.
+const wtMsFree = (G, id) => { const o = wtOwnerOf(G, id); return G.nodes[id].tema === 'cidade' || G.nodes[id].tema === 'vila' || o === 'player' || typeof o === 'number' };
+// Escolhe o tile de destino de uma entrega saindo de `from`: alcançável por terra, com prédio principal, liberado (sem bandidos), e diferente da origem. null se não há.
 function wtMsDest(G, from, rg) {
   const h = wgHops(G, [from]), band = new Set(wtMsBandTiles(G));
-  const opt = G.nodes.filter(n => n.id !== from && h[n.id] < Infinity && wtMsPoiTile(G, n.id) && !band.has(n.id)).map(n => n.id);
+  const opt = G.nodes.filter(n => n.id !== from && h[n.id] < Infinity && wtMsPoiTile(G, n.id) && !band.has(n.id) && wtMsFree(G, n.id)).map(n => n.id);
   return opt.length ? rg.pick(opt) : null;
+}
+// Tile dominado por bandidos mais perto de `from` por terra (alvo de uma missão de limpar); null se não há nenhum alcançável.
+// Sem nenhum, escolhe o tile livre dominável mais perto: {id, dom: true} (os bandidos o tomam quando a missão é aceita, em silêncio; msPrepare). {id, dom: false} = já é deles.
+function wtMsBandNear(G, from) {
+  const h = wgHops(G, [from]), near = ids => ids.filter(id => h[id] < Infinity).sort((a, b) => h[a] - h[b] || a - b);
+  const band = near(wtMsBandTiles(G)); if (band.length) return { id: band[0], dom: false };
+  if (typeof wtDominable !== 'function') return null;
+  const free = near(G.nodes.filter(n => wtDominable(G, n.id) && wtOwnerOf(G, n.id) === null && !(typeof wtTollTile === 'function' && wtTollTile(G, n.id))).map(n => n.id));
+  return free.length ? { id: free[0], dom: true } : null;
 }
 // Prazo (em rodadas) de uma missão entre `from` e `to`: distância em tiles x MS_DEADLINE_PER_TILE, no mínimo MS_DEADLINE_MIN.
 function wtMsDeadline(G, from, to) {

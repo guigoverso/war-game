@@ -81,7 +81,7 @@ const DRAW = () => {
   await browser.close(); srv.close();
   const groups = [...new Set(L.map(l => l.g))];
   const html = `<!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>Cenários da composição do tile (sessão 4E)</title>
+<html lang="pt-BR"><head><base href="../"><meta charset="utf-8"><title>Cenários da composição do tile (sessão 4E)</title>
 <style>
 body{font-family:sans-serif;background:#1d2128;color:#e8e8e8;margin:20px}h1{font-size:20px}h2{font-size:16px;margin-top:26px;color:#ffd24a}p{max-width:960px;color:#b8c0cc}
 .g{display:flex;flex-wrap:wrap;gap:14px}.c{width:384px;background:#2a303a;border-radius:6px;padding:8px}
@@ -95,5 +95,5 @@ Na pausa (Tab) -> aba <b>Facções</b> há o resumo da composição e atalhos de
 <code>batalha</code> (conquista, defesa, choque), <code>entrada</code>/<code>entrada2</code> (N, S, E, W), <code>compor=0</code> (tile vazio), <code>dono=player</code>. Gerada por <code>cd tests &amp;&amp; node tile-cenarios.js</code>.</p>
 ` + groups.map(gr => `<h2>${gr}</h2><div class="g">` + L.filter(l => l.g === gr).map(l => { const u = 'index.html?cenario=tile&auto=1&mute=1&' + l.qs;
     return `<div class="c"><img src="${l.img}"><p><a href="${u}">${l.t}</a><br><small>${l.info}</small><br><small>${u.replace('index.html', '')}</small></p></div>` }).join('') + '</div>').join('\n') + '\n</body></html>\n';
-  fs.writeFileSync(path.join(ROOT, 'cenarios-tiles.html'), html); console.log('\ncenarios-tiles.html escrito com', L.length, 'cenários');
+  fs.writeFileSync(path.join(ROOT, 'cenarios', 'cenarios-tiles.html'), html); console.log('\ncenarios-tiles.html escrito com', L.length, 'cenários');
 })();

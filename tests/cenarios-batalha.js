@@ -38,7 +38,7 @@ const card = c => c.status === 'pronto'
   ? `<div class="c"><p><b>Passo ${c.passo}</b><br><a href="/?${c.q}">${esc(c.t)}</a><br><small>${esc(c.d)}</small><br><small>?${c.q}</small></p></div>`
   : `<div class="c off"><p><b>Passo ${c.passo}</b> (pendente)<br>${esc(c.t)}<br><small>?${c.q}</small></p></div>`;
 const html = `<!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>Cenários da batalha no tile</title>
+<html lang="pt-BR"><head><base href="../"><meta charset="utf-8"><title>Cenários da batalha no tile</title>
 <style>
 body{font-family:sans-serif;background:#1d2128;color:#e8e8e8;margin:20px}h1{font-size:20px}p{max-width:960px;color:#b8c0cc}
 .g{display:flex;flex-wrap:wrap;gap:14px}.c{width:384px;background:#2a303a;border-radius:6px;padding:8px}.c.off{opacity:.45}
@@ -49,5 +49,5 @@ body{font-family:sans-serif;background:#1d2128;color:#e8e8e8;margin:20px}h1{font
 Especificação em <code>docs/features/12_batalha-no-tile.md</code>. Gerada por <code>cd tests &amp;&amp; node cenarios-batalha.js</code>; cada passo acrescenta os seus cenários.</p>
 <div class="g">${CENARIOS.map(card).join('')}</div></body></html>
 `;
-fs.writeFileSync(path.join(ROOT, 'cenarios-batalha.html'), html);
+fs.writeFileSync(path.join(ROOT, 'cenarios', 'cenarios-batalha.html'), html);
 console.log('cenarios-batalha.html gerado (' + CENARIOS.filter(c => c.status === 'pronto').length + ' pronto, ' + CENARIOS.filter(c => c.status !== 'pronto').length + ' pendentes)');
