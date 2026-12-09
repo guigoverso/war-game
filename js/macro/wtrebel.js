@@ -67,7 +67,7 @@ function wtRebelEnd() { const w = wtX(); w.reb = null; w.rebLast = STATE.round }
 // Os rebeldes foram vencidos (batalha ou sorteio): o tile é seu de novo, humor REBT.moodAfterWin e REBT.noReb rodadas sem rebelião.
 function wtRebelWon(G) {
   const r = wtRebel(); if (!r) return false;
-  const id = r.tile, k = wtKey(id); wtAnnex(G, id, 'player'); tileSt(k).humor = REBT.moodAfterWin; tileSt(k).noReb = STATE.round + REBT.noReb;
+  const id = r.tile, k = wtKey(id); wtAnnex(G, id, 'player'); tileSt(k).humor = REBT.moodAfterWin; tileSt(k).noReb = STATE.round + REBT.noReb; tileSt(k).fogo = 0;   // a cidade retomada deixa de arder
   wtLog(txtRebelWon(wtName(G, id))); wtRebelEnd(); return true;
 }
 // Facção nova com a cor e a bandeira que os rebeldes escolheram (guardada em STATE.reb.nfacs, que rebApply devolve ao carregar).

@@ -23,3 +23,7 @@ const TXT_REBEL_RECOGNIZE_HINT = 'A cidade deixa de ser sua; as outras cidades f
 // Mapa mundi: legenda do ícone do punho sobre o tile rebelde e botão do modo criativo.
 const TXT_REBEL_TILE = 'Rebelião';
 const TXT_REBEL_INVOKE = 'Rebelar a cidade';
+// Notificação ao tomar a prefeitura rebelde enquanto ainda há rebeldes nas ruas (substitui o aviso da tomada comum no Ataque à cidade rebelde).
+const txtRebelPrefeitura = nome => 'A prefeitura de ' + nome + ' caiu, mas ainda se ouve tiro nas ruas.';
+// Notificação de vitória do Ataque à cidade rebelde (no lugar da vitória de território conquistado).
+const TXT_REBEL_WIN = 'Os últimos rebeldes baixaram as armas. A bandeira volta ao mastro e a cidade respira.';

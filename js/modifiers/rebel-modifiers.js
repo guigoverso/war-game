@@ -23,5 +23,13 @@ const REBT = {
   // Ícone do punho no mapa mundi: tamanho e altura sobre o tile, e o tamanho do círculo (fração do quadro). Padrão: 7, 15 e 0.42
   iconSize: 7,
   iconUp: 15,
-  iconCircle: 0.42
+  iconCircle: 0.42,
+  // Ataque à cidade rebelde: a luta começa quando o comandante chega a esta distância (em blocos) da borda da cidade. Padrão: 6
+  enter: 6,
+  // Os reforços rebeldes saem de 3 pontos DENTRO da cidade, a esta fração da meia-largura dela (mínimo e máximo em blocos). Padrão: 0.4, 20 e 55
+  satFrac: 0.4,
+  satMin: 20,
+  satMax: 55,
+  // Tipos dos soldados rebeldes e o peso de cada um (todos vestem a cor da facção rebelde). Padrão: soldier 85, brute 15
+  types: [['soldier', 85], ['brute', 15]]
 };

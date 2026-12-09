@@ -140,9 +140,11 @@ function rebClear(c){rebRuinsClear(c);c.rebel=null;delete STATE.burnt[c.id];if(t
 // Mundo novo (8.9): a cidade do tile carregado mostra a rebelião enquanto ela dura (bandeira dos rebeldes, fumaça, casas queimadas, crateras e corpos) e volta ao normal
 // quando acaba. Chamada ao abrir o tile (mundoAfterStart) e ao vencer o Ataque (tbRetakeWin).
 const rebTileOn=c=>typeof wtRebel==='function'&&mapMundoOn()&&!!wtRebel()&&!!WORLD.win&&wtRebel().tile===WORLD.win.node&&c===WORLD.home;
+// Os guardas do jogador da cidade rebelde saem de cena (expulsos; os corpos caídos nas ruas já vêm das ruínas): senão ficariam parados nos portões.
+function rebGuardsRemove(c){for(const n of NPCS)if(n.role==='guard'&&n.city===c&&!n.gone){n.alive=false;n.gone=true;if(n.group)scene.remove(n.group)}}
 function rebTileSync(c){
   const r=typeof wtRebel==='function'?wtRebel():null,here=!!r&&WORLD.win&&r.tile===WORLD.win.node;
-  if(here){c.rebel={color:r.color,flag:r.flag};facSetFlag(c);igniteCity(c);rebRuinsEnsure(c)}
+  if(here){c.rebel={color:r.color,flag:r.flag};facSetFlag(c);igniteCity(c);rebGuardsRemove(c);rebRuinsEnsure(c)}
   else if(c.rebel)rebClear(c);
 }
 
@@ -399,7 +401,7 @@ function rebRuinsEnsure(c){
     for(let k=0;k<8;k++){const a=k/8*6.28+rn(t,k,15),rr=2.2+rn(t,k,16)*1.2,qx=px+Math.cos(a)*rr,qz=pz+Math.sin(a)*rr,sz=0.3+rn(t,k,17)*0.4;box(sz,sz*0.8,sz,qx,tH(qx,qz)+sz*0.4,qz,new THREE.MeshLambertMaterial({color:rn(t,k,22)<0.5?0x6a5a4a:0x4a4038}))}
   }
   // corpos: soldados dos dois lados e civis, caídos com uma poça de sangue
-  const r=rebS().cur,rc=r?FAC_COLORS[r.color].c:0xb02a2a,oc=r&&facColor(r.owner)||0x2a4a9a,civ=[0x8a6a4a,0x6a7a8a,0x9a8a5a,0x7a4a4a];
+  const r=rebS().cur,tr=rebTileOn(c)?wtRebel():null,rc=tr?FAC_COLORS[tr.color].c:r?FAC_COLORS[r.color].c:0xb02a2a,oc=tr?facColor(0)||0x2a4a9a:r&&facColor(r.owner)||0x2a4a9a,civ=[0x8a6a4a,0x6a7a8a,0x9a8a5a,0x7a4a4a];
   pick(RUIN.bodies[0]+RUIN.bodies[1]*rk,30).forEach((p,i)=>{
     const kind=rn(i,31,23),shirt=kind<0.35?rc:kind<0.7?oc:civ[i%civ.length],soldier=kind<0.7;
     const look={skin:SKINS[i%SKINS.length],shirt,pants:0x2a2a3a,hairStyle:soldier?'helmet':'none',hat:0x8a9ab0,gun:{len:0.75},scarf:0xe0e0e0};

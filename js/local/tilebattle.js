@@ -172,7 +172,7 @@ function tbRetakeTick() {
   if (!mapMundoOn() || !G.running || BATTLE.on || BATTLE.real || P.dead || G.panel || G.office) return;
   const w = wtX(), G2 = wtGraph(); if (!G2 || w.enc || w.turn !== 'commander' || STATE.phase !== 'commander') return;
   if (w.inTile === null || !WORLD.win || w.inTile !== WORLD.win.node || (typeof WM !== 'undefined' && WM.open)) return;
-  const m = tbMainPoint(); if (Math.hypot(P.x - m.x, P.z - m.z) > m.half + BATTLE_MOD.ataque.alert) return;
+  const m = tbMainPoint(); if (Math.hypot(P.x - m.x, P.z - m.z) > m.half + (wtRebelOn(w.inTile) ? REBT.enter : BATTLE_MOD.ataque.alert)) return;   // cidade rebelde: só ao chegar à borda dela
   if (wtRetakeOk(G2, w.inTile)) tbRetakeStart(m);
 }
 // Monta e começa o Ataque de retomada (m = tbMainPoint). Inimigos = guarnição do principal (ou WT.siegeStr sem POI principal, vila tomada) + a dos POIs usados.
@@ -189,6 +189,9 @@ function tbRetakeStart(m) {
   const F = tbForces({ tile: id, n }), geo = tbGeo({ x: P.x, z: P.z, ix: 0, iz: 0 });
   geo.ataque.start = { x: P.x, z: P.z }; geo.ataque.base = ex ? { x: ex.poi.cx, z: ex.poi.cz } : null;
   Object.assign(geo, F, { real: { retake: true, tile: id, used, layout: 'invasao', mode: 'ataque' } });
+  if (wtRebelOn(id)) {   // cor, nome e ponto de saída dos reforços (dentro da cidade) dos rebeldes: battle.js usa em uniformes, bandeiras e textos
+    geo.rebel = { color: FAC_COLORS[wtRebel().color].c, name: wtName(wtGraph(), id), satR: clamp(m.half * REBT.satFrac, REBT.satMin, REBT.satMax) };
+  }
   tbDirty = true; BATTLE.geo = geo; G.introBook = false;
   battleStartAtaque({ poi: main, pois: used });
 }
@@ -199,6 +202,11 @@ function tbRetakeWin(mortos) {
   wtRetakeEnd(wtGraph(), r.tile, true, mortos); r.out = { fim: false, steps: [] };
   if (WORLD.home) rebTileSync(WORLD.home);   // rebelião vencida: a cidade carregada perde fumaça e ruínas (rebellion.js)
   if (typeof WM !== 'undefined') WM.key = null;   // o mapa mundi refaz as bandeiras
+}
+// Vitória sobre os rebeldes: o placar some e os soldados do jogador se dispersam (a cidade volta à rotina); o comandante fica no tile.
+function tbRebelDismiss() {
+  for (const a of ALLIES) { a.alive = false; a.gone = true; if (a.group) scene.remove(a.group) }
+  if (BATTLE.hud) { BATTLE.hud.remove(); BATTLE.hud = null }
 }
 // Derrota no Ataque de retomada: como no Ataque do encontro (forma 3: o batalhão ativo se desfaz), com a tela de morte narrativa.
 function tbRetakeLose(key) {

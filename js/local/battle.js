@@ -62,7 +62,7 @@ function battleMakeArea() {
 function battleAddGen(x, z, reserve, o) {
   o = o || {};
   const y = tH(x, z), grp = new THREE.Group(), side = o.side || 'enemy', post = o.kind === 'post';
-  part(grp, GEO_BOX, 0.4, 3.2, 0.4, 0x4a3a2a, 0, 1.6, 0); part(grp, GEO_BOX, 1.5, 0.9, 0.1, side === 'player' ? (facColor(0) || 0x2a4a9a) : 0xb02020, 0.85, 2.7, 0);
+  part(grp, GEO_BOX, 0.4, 3.2, 0.4, 0x4a3a2a, 0, 1.6, 0); part(grp, GEO_BOX, 1.5, 0.9, 0.1, side === 'player' ? (facColor(0) || 0x2a4a9a) : battleFoeColor(), 0.85, 2.7, 0);
   grp.position.set(x, y, z); scene.add(grp);
   const g = { x, z, y, side, kind: post ? 'post' : 'gen', radius: o.radius || BATTLE_MOD.genRadius, reserve, reserve0: reserve, awake: post, lot: null, nextAt: 0, group: grp };
   if (!post && BATTLE_MOD.showRings && new URLSearchParams(location.search).get('raios') !== '0') {
@@ -72,11 +72,21 @@ function battleAddGen(x, z, reserve, o) {
   BATTLE.gens.push(g); return g;
 }
 
+// Cor das bandeiras e dos uniformes do inimigo: a da facção rebelde no Ataque à cidade rebelde (BATTLE.geo.rebel), senão o vermelho de sempre.
+const battleFoeColor = () => BATTLE.geo && BATTLE.geo.rebel ? BATTLE.geo.rebel.color : 0xb02020;
+// Tipo do próximo soldado inimigo: o padrão do modo ou, contra rebeldes, um sorteio pelos pesos de REBT.types (todos vestem o uniforme da cor deles).
+function battleFoeType() {
+  if (!(BATTLE.geo && BATTLE.geo.rebel)) return BATTLE_MOD.enemyType;
+  const T = REBT.types; let k = Math.random() * T.reduce((s, t) => s + t[1], 0);
+  for (const t of T) { k -= t[1]; if (k < 0) return t[0]; }
+  return T[0][0];
+}
+
 // Lança um soldado em volta do gerador, já em guarda (reage ao jogador).
 function battleSpawnFrom(g) {
   const R = BATTLE_MOD.spawnRing, a = Math.random() * 6.283, r = R[0] + Math.random() * (R[1] - R[0]);
   const f = battleFree(g.x + Math.cos(a) * r, g.z + Math.sin(a) * r);   // nunca nasce dentro de obstáculo
-  const e = spawnEnemy(BATTLE.area, BATTLE_MOD.enemyType, f[0], f[1]);
+  const e = spawnEnemy(BATTLE.area, battleFoeType(), f[0], f[1]);
   e.btl = g; e.aggro = true; e.unseenT = 99; e.reactT = 0.4 + Math.random() * 0.4; e.homeX = g.x; e.homeZ = g.z;
   if (g.kind === 'post') { e.homeX = BATTLE.center.x; e.homeZ = BATTLE.center.z; e.recall = BATTLE.center; }   // sai do posto marchando ao centro
   return e;
@@ -248,9 +258,11 @@ function battleWin() {
   BATTLE.over = true; battleRecord('vitoria'); BATTLE.area.state = 'cleared';
   battleSquadStand();   // os soldados deixam de seguir o jogador e patrulham onde a batalha terminou
   if (BATTLE.real) tbWin();   // tile real: as contas vão para o macro
-  toast(TXT_BATTLE_WIN.titulo + ': ' + (TXT_BATTLE_WIN[BATTLE.mode] || TXT_BATTLE_WIN.nucleo).replace('{fac}', facOf(0).name), 8000);
+  const reb = BATTLE.geo && BATTLE.geo.rebel;   // Ataque à cidade rebelde: texto próprio e os soldados vão embora, sem placar (tilebattle.js tbRebelDismiss)
+  toast(TXT_BATTLE_WIN.titulo + ': ' + (reb ? TXT_REBEL_WIN : (TXT_BATTLE_WIN[BATTLE.mode] || TXT_BATTLE_WIN.nucleo).replace('{fac}', facOf(0).name)), 8000);
   const t = $('toasts').lastChild; if (t) { t.style.background = 'rgba(20,90,40,.92)'; t.style.borderColor = '#2a8a3a'; t.style.color = '#b8ffc8'; }
-  battleHudDraw(); sfx('win', 0);
+  if (reb) tbRebelDismiss(); else battleHudDraw();
+  sfx('win', 0);
 }
 // Derrota (chamada por die() em game.js): morte do comandante. No protótipo: tela de derrota com Reiniciar (recarrega o cenário).
 function battleDefeat(key) {
@@ -477,6 +489,7 @@ function battleTickStuck() {
 // ---------- Modo ataque (passo 4; ?cenario=batalha&modo=ataque; 4B-2 e 4B-12) ----------
 // POI alvo (marcador provisório do cenário: bandeira inimiga e sacos de areia; o POI real entra na integração, passo 10). Devolve a bandeira (muda de cor ao conquistar).
 function battleBuildTarget(x, z) {
+  if (BATTLE.geo && BATTLE.geo.rebel) return new THREE.Mesh();   // cidade rebelde: sem mastro nem sacos de areia (a cidade já ergue a bandeira dos rebeldes); só guarda o material que muda ao tomar
   const grp = new THREE.Group(), y = tH(x, z);
   part(grp, GEO_BOX, 0.5, 6, 0.5, 0x4a3a2a, 0, 3, 0); const flag = part(grp, GEO_BOX, 2.4, 1.4, 0.1, 0xb02020, 1.3, 5.2, 0);
   grp.position.set(x, y, z); scene.add(grp);
@@ -486,7 +499,11 @@ function battleBuildTarget(x, z) {
 
 // Pontos dos 3 satélites (4B-12): POIs reais do dono do tile (pois, a 100-150 do alvo) primeiro; o que faltar vira posto temporário em arco ([graus, distância]).
 function battleSatSpots(T, pois) {
-  const A = battleCfg('ataque'), out = [];
+  const A = battleCfg('ataque'), out = [], R = BATTLE.geo && BATTLE.geo.rebel;
+  if (R) {   // cidade rebelde: os reforços saem de dentro da cidade, em volta do centro
+    for (let k = 0; k < 3; k++) { const a = k / 3 * 6.283 + 0.5, f = battleFree(T.x + Math.cos(a) * R.satR, T.z + Math.sin(a) * R.satR); out.push({ x: f[0], z: f[1] }); }
+    return out;
+  }
   for (const p of pois || []) {
     const d = Math.hypot(p.cx - T.x, p.cz - T.z);
     if (out.length < 3 && d >= A.satRange[0] && d <= A.satRange[1]) out.push({ x: p.cx, z: p.cz, poi: p });
@@ -510,6 +527,7 @@ function battleStartAtaque(opts) {
   P.x = f[0]; P.z = f[1]; P.y = tH(P.x, P.z) + 0.1; P.vx = P.vz = P.vy = 0; P.camY = P.y;
   P.yaw = Math.atan2(-(c.x - P.x), -(c.z - P.z)); P.pitch = -0.05;
   battleConfig('ataque');
+  if (BATTLE.geo && BATTLE.geo.rebel) BATTLE.area.uniform = BATTLE.geo.rebel.color;   // rebeldes vestem a cor da facção deles (entities.js buildEnemyModel)
   BATTLE.base = A.base ? { x: A.base.x, z: A.base.z } : { x: A.start.x, z: A.start.z };   // a reposição do seu lado nasce num POI seu perto do alvo (tile real) ou na abertura da trilha (4B-11)
   const bat = !!BATTLE.geo || battleParam('batalhao', 1) !== 0, tot = battleEnemyTot(), base = BATTLE.geo ? Math.min(A.garrison, tot) : battleParam('guarnicao', A.garrison);
   const er = bat ? (BATTLE.geo ? tot - base : tot) : 0;   // no tile real o total do bando já inclui a guarnição (o resto é a reserva)
@@ -551,7 +569,7 @@ function battleTickAtaque() {
   const T = BATTLE.target; if (BATTLE.small || !T || T.captured || P.dead || BATTLE.area.enemies.some(e => e.alive && e.btl === T.gen)) return;
   battleAnnex(T);
   const more = BATTLE.area.aliveEnemies > 0 || BATTLE.gens.some(g => g.side === 'enemy' && g.reserve > 0);
-  if (more) toast(txtBattleTomado(T.name), 6000);
+  if (more) toast(BATTLE.geo && BATTLE.geo.rebel ? txtRebelPrefeitura(BATTLE.geo.rebel.name) : txtBattleTomado(T.name), 6000);
 }
 
 // ---------- Modo pequena (passo 7; ?cenario=batalha&modo=pequena; 4B-3, 4B-7 e 4B-16) ----------

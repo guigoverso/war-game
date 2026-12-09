@@ -52,7 +52,7 @@ srv.listen(0, '127.0.0.1', async () => {
     await page.waitForTimeout(2500);
     const vis = await page.evaluate(() => ({ reb: !!(WORLD.home && WORLD.home.rebel) }));
     ok(vis.reb, 'ataque: a cidade carregada mostra a rebelião (bandeira dos rebeldes)', JSON.stringify(vis));
-    await page.evaluate(() => { closePanel(); const m = tbMainPoint(); P.x = m.x + m.half + 8; P.z = m.z; P.y = tH(P.x, P.z) + 0.1 });
+    await page.evaluate(() => { closePanel(); const m = tbMainPoint(); P.x = m.x + m.half + 4; P.z = m.z; P.y = tH(P.x, P.z) + 0.1 });
     await page.waitForFunction(() => BATTLE.on && BATTLE.real && BATTLE.real.retake, null, { timeout: 20000 }).catch(() => {});
     const a = await page.evaluate(() => ({ on: !!BATTLE.on, retake: !!(BATTLE.real && BATTLE.real.retake), enc: !!wtX().enc, total: BATTLE.geo ? BATTLE.geo.enemies : -1,
       stage: wtRebel() && wtRebel().choice }));
