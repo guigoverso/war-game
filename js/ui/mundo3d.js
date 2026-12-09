@@ -872,7 +872,8 @@ function wm3ArmRing() {
 }
 // Pin 3D no tile de destino da missão ativa (muda de lugar quando outra missão é ativada); some sem missão ativa com destino em tile.
 function wm3MissPin() {
-  const B = WM.built, m = typeof msActive === 'function' && STATE.ms ? msActive() : null, id = m && msMark(m) !== undefined ? msMark(m) : -1;
+  const B = WM.built, m = typeof msActive === 'function' && STATE.ms ? msActive() : null;
+  const id = m && m.type !== 'pack' && msMark(m) !== undefined ? msMark(m) : -1;   // matilha: o ícone da espécie faz o papel do pin (wm3TurnActors)
   if (!B || !B.missPin) return;
   B.missPin.visible = id >= 0 && !!B.T.pos[id];
   if (B.missPin.visible) { const p = B.T.pos[id]; B.missPinY = B.nodeY[id] + MS_PIN_HEIGHT; B.missPin.position.set(p.x, B.missPinY, p.z) }
@@ -885,6 +886,36 @@ function wm3PinBuild(sc) {
   const dot = new THREE.Mesh(new THREE.SphereGeometry(0.34 * S, 16, 12), mat(0xffffff)); dot.position.y = 2.3 * S;
   for (const o of [cone, head, dot]) { o.renderOrder = 11; g.add(o) }
   g.visible = false; sc.add(g); return g;
+}
+// Ícone da matilha de uma missão (8.8 T3): boneco de voxels da espécie (wolf, bear, spider, boar, scorpion) sobre um disco dourado, olhando para +z.
+// A origem é a base do disco; o tamanho sai de MS_PACK_ICON_SCALE. Espécie desconhecida vira lobo.
+function wm3PackIcon(species) {
+  const g = new THREE.Group(), b = (x, y, z, w, h, d, c) => wmBox(g, x, y, z, w, h, d, c);
+  const legs = (xs, zs, w, h, c) => { for (const x of xs) for (const z of zs) b(x, 0.12, z, w, h, w, c) };
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 0.12, 24), wmMat(MS_PIN_COLOR)); disc.position.y = 0.06; g.add(disc);
+  if (species === 'bear') {
+    const c = 0x5a3a22; b(0, 0.62, 0, 1.1, 0.85, 1.7, c); legs([-0.38, 0.38], [-0.6, 0.6], 0.32, 0.5, c);
+    b(0, 0.9, 1.05, 0.72, 0.6, 0.55, c); b(0, 0.92, 1.42, 0.34, 0.28, 0.25, 0x8a6a4a); b(0, 1.08, 1.56, 0.12, 0.1, 0.05, 0x111111);
+    b(-0.26, 1.5, 1.0, 0.18, 0.16, 0.12, c); b(0.26, 1.5, 1.0, 0.18, 0.16, 0.12, c);
+  } else if (species === 'spider') {
+    const c = 0x2a2a2a; b(0, 0.45, -0.45, 1.0, 0.75, 1.0, c); b(0, 0.82, -0.45, 0.3, 0.06, 0.5, 0xb02a2a); b(0, 0.4, 0.35, 0.65, 0.45, 0.6, c);
+    for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) { const z = 0.6 - i * 0.38; b(sx * 0.75, 0.6, z, 0.9, 0.09, 0.09, c); b(sx * 1.2, 0.12, z, 0.09, 0.5, 0.09, c) }
+    b(-0.14, 0.62, 0.66, 0.1, 0.1, 0.04, 0xff3a3a); b(0.14, 0.62, 0.66, 0.1, 0.1, 0.04, 0xff3a3a);
+  } else if (species === 'boar') {
+    const c = 0x4a3426; b(0, 0.45, 0, 0.9, 0.7, 1.4, c); b(0, 1.12, -0.1, 0.18, 0.12, 1.1, 0x2a1e16); legs([-0.28, 0.28], [-0.5, 0.5], 0.2, 0.35, c);
+    b(0, 0.5, 0.88, 0.62, 0.55, 0.45, c); b(0, 0.55, 1.18, 0.34, 0.28, 0.18, 0x9a7060);
+    b(-0.22, 0.5, 1.2, 0.07, 0.25, 0.07, 0xf0ead8); b(0.22, 0.5, 1.2, 0.07, 0.25, 0.07, 0xf0ead8);
+  } else if (species === 'scorpion') {
+    const c = 0xb0803a, k = 0x6a4a1a; b(0, 0.25, 0, 0.8, 0.32, 1.2, c);
+    b(0, 0.3, -0.85, 0.26, 0.26, 0.5, c); b(0, 0.5, -1.1, 0.26, 0.6, 0.26, c); b(0, 1.0, -0.95, 0.26, 0.26, 0.45, c); b(0, 0.82, -0.62, 0.12, 0.22, 0.12, k);
+    for (const sx of [-1, 1]) { b(sx * 0.45, 0.32, 0.8, 0.16, 0.16, 0.5, c); b(sx * 0.5, 0.28, 1.15, 0.3, 0.24, 0.3, k);
+      for (let i = 0; i < 3; i++) { const z = 0.35 - i * 0.35; b(sx * 0.6, 0.22, z, 0.45, 0.08, 0.08, c); b(sx * 0.82, 0.12, z, 0.08, 0.2, 0.08, c) } }
+  } else {
+    const c = 0x8a8a8e; b(0, 0.6, -0.05, 0.62, 0.5, 1.3, c); legs([-0.2, 0.2], [-0.5, 0.45], 0.16, 0.5, c);
+    b(0, 0.8, 0.75, 0.5, 0.42, 0.45, c); b(0, 0.82, 1.08, 0.26, 0.2, 0.28, 0x5a5a5e); b(0, 0.96, 1.22, 0.1, 0.08, 0.05, 0x111111);
+    b(-0.15, 1.22, 0.68, 0.12, 0.2, 0.1, c); b(0.15, 1.22, 0.68, 0.12, 0.2, 0.1, c); b(0, 0.85, -0.85, 0.14, 0.14, 0.5, 0xb8b8bc);
+  }
+  g.scale.setScalar(MS_PACK_ICON_SCALE); return g;
 }
 // Solta o batalhão: o clique esquerdo volta a só mostrar a informação do tile.
 function wm3Disarm() { WM.armed = false; wm3ArmRing(); wm3ShowPath(null) }
@@ -976,6 +1007,7 @@ function wm3Frame(dt) {
   if (k.KeyQ) WM.yaw -= dt * 1.4; if (k.KeyE) WM.yaw += dt * 1.4;
   wm3TurnAnim(dt);
   if (B.missPin.visible) { B.missPin.position.y = B.missPinY + Math.sin(performance.now() / 350) * 0.5; B.missPin.rotation.y += dt * 1.2 }   // pin da missão: balança e gira
+  for (const o of wm3TurnState.packs || []) { o.position.y = o.userData.y + Math.sin(performance.now() / 350) * 0.5; o.rotation.y += dt * 0.8 }   // ícones das matilhas: idem
   WM.hud.el.querySelector('[data-v="volta"]').style.display = !WM.standalone && !wm3Locked() ? '' : 'none';   // só para olhar: dá para voltar ao jogo
   if (document.pointerLockElement) document.exitPointerLock();   // o pedido de mouse travado do closePanel pode chegar depois de abrir o mapa: o mouse tem que ficar livre
   if (WM.walk) wm3WalkStep(dt); else if (B.token) B.token.position.y = B.tokenY + Math.abs(Math.sin(performance.now() / 700)) * 0.05;

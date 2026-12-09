@@ -13,13 +13,17 @@ const MS={relGain:1,relFail:1,relCap:2,facGold:60,facGoldLvl:20,perLvl:2,resQty:
 const MS_RT={packs:{}};   // execução: matilhas criadas pelas missões (não vão para o save)
 const MS_ITEMS=['tora','minerio','couro','carne'],MS_RES=['wood','ore','leather','food'];
 const MS_SPECIES_NAME={wolf:'lobos',bear:'ursos',spider:'aranhas',boar:'javalis',scorpion:'escorpiões'};
+const msPackName=m=>MS_SPECIES_NAME[m.species]||'animais';   // espécie da matilha, no plural
 
 Hooks.on('resetState',()=>{STATE.ms={seq:1,city:{},fac:{},taken:[],active:null,done:0,gain:{}}});
 function msNormalize(){const s=STATE.ms||(STATE.ms={});if(!s.seq)s.seq=1;s.city=s.city||{};s.fac=s.fac||{};s.taken=s.taken||[];if(s.active===undefined)s.active=null;s.done=s.done||0;s.gain=s.gain||{}}
 const msById=id=>(STATE.ms.taken.find(m=>m.id===id))||null;
 const msActive=()=>msById(STATE.ms.active);
 function msFixActive(){const s=STATE.ms;if(!msById(s.active))s.active=s.taken.length?s.taken[0].id:null;msPinRefresh()}
-const msPinRefresh=()=>{if(typeof wm3MissPin==='function')wm3MissPin()};   // o pin do mapa mundi segue a missão ativa
+const msPinRefresh=()=>{   // o pin do mapa mundi segue a missão ativa; os ícones das matilhas seguem as missões aceitas
+  if(typeof wm3MissPin==='function')wm3MissPin();
+  if(typeof wm3TurnActors==='function'&&typeof WM!=='undefined'&&WM.open&&WM.built)wm3TurnActors();
+};
 const msLevel=c=>cityLvl(c);   // nível da cidade (a capital também tem o seu, rd.clv)
 
 // ---------- textos ----------
@@ -28,6 +32,7 @@ function msTitle(m){
   if(m.type==='hostage')return 'Resgatar um refém dos '+m.gang;
   if(m.type==='clean')return txtMsCleanTitle(m.gang);
   if(m.type==='delivery')return 'Entregar '+m.cargo+' em '+(m.destTile!==undefined?wtName(wtGraph(),m.destTile):WORLD.cities[m.destId].name);
+  if(m.type==='pack'&&m.markTile!==undefined)return txtMsPackTitle(msPackName(m),wtName(wtGraph(),m.markTile));
   if(m.type==='pack')return 'Eliminar uma matilha de animais';
   if(m.type==='resource')return 'Entregar '+m.qty+' '+resIcon(m.res)+' '+resName(m.res).toLowerCase();
   return 'Entregar uma relíquia de dungeon';
@@ -42,6 +47,7 @@ function msText0(m){
   if(m.type==='clean')return txtMsCleanText(m.gang);
   if(m.type==='delivery'&&m.destTile!==undefined)return txtMsDeliveryTile(m.cargo,wtName(wtGraph(),m.destTile));
   if(m.type==='delivery')return 'Leve o pacote até a prefeitura de '+WORLD.cities[m.destId].name+' ('+m.dist+' m) e entregue com [E]. Bandidos podem emboscar você na estrada.';
+  if(m.type==='pack'&&m.markTile!==undefined)return txtMsPackText(msPackName(m),wtName(wtGraph(),m.markTile));
   if(m.type==='pack')return 'Vá até o ponto marcado no mapa: uma matilha de animais selvagens vai aparecer. Elimine todos.';
   if(m.type==='resource')return 'Leve '+m.qty+' unidades de '+resName(m.res).toLowerCase()+' (da bolsa) à prefeitura de '+c.name+' e entregue com [E].';
   return 'Traga uma relíquia encontrada numa dungeon (o portal fica marcado no mapa) e entregue na prefeitura de '+c.name+'. Se você vender a relíquia, a missão falha.';
@@ -93,6 +99,7 @@ function msGenTile(c,node){
       gold=110+m.tier*80+(c.rank||1)*10+rng.int(0,50);
       const cl=type==='clean'?wtMsBandNear(G,node):null,mk=type==='pack'?wtMsPackTile(G,node,rng):cl?cl.id:null;if(cl&&cl.dom)m.markDom=true;   // tile marcado no mapa mundi (a execução é da T3)
       if(mk!==null){m.markTile=mk;m.due=STATE.round+wtMsDeadline(G,node,mk)}else m.due=STATE.round+MS_DEADLINE_MIN;
+      if(type==='pack')m.species=new RNG((WORLD.seed*53+node*17+STATE.round*7+i)>>>0).pick(MS_PACK_SPECIES);   // espécie (ícone e bichos); RNG à parte para não mudar o resto do quadro
     }
     const roll=rng.next(),item=rng.pick(MS_ITEMS),qty=rng.int(4,7)+m.tier;
     m.reward=roll<0.5?{gold}:roll<0.8?{items:[[item,qty]]}:{gold:Math.round(gold*0.5),items:[[item,Math.ceil(qty/2)]]};
@@ -151,12 +158,13 @@ function msPackPoint(c){
 }
 function msPrepare(m){   // devolve false (com aviso) se não deu para montar a missão
   const c=WORLD.cities[m.cityId];
-  if(m.markDom){wtDominate(wtGraph(),m.markTile);m.markDom=false}   // limpar sem tile de bandidos: eles tomam o tile marcado, em silêncio
+  if(m.type==='clean'&&m.tile!==undefined&&wtMsCleanPrep(wtGraph(),m)===null){toast('Não achei a região para limpar. Tente outra missão.',3000);return false}   // sem tile de bandidos: eles tomam um, em silêncio
   if(m.type==='camp'||m.type==='hostage'){
     let camp=WORLD.camps.find(k=>okQuestCamp(k,c,m.type));if(!camp)camp=respawnQuestCamp(c,m);if(!camp)camp=WORLD.camps.find(k=>okQuestCamp(k,c,m.type,true));
     if(!camp){toast('Nenhum local adequado para o acampamento foi encontrado. Tente outra missão.',3000);return false}
     camp.questTarget=true;camp.name='Acampamento dos '+m.gang;m.campId=camp.id;
     if(m.type==='hostage'&&camp.reward==='hostage'&&camp.hostagePos)campHostage(camp,m.src==='fac'?m.fid:0);   // refém nas cores de quem pediu ajuda
+  }else if(m.type==='pack'&&m.markTile!==undefined){m.spawned=false;m.species=m.species||'wolf'   // mundo novo: a matilha nasce ao entrar no tile marcado
   }else if(m.type==='pack'){
     const p=msPackPoint(c);if(!p){toast('Não achei um ponto livre para a matilha. Tente outra missão.',3000);return false}
     m.pack=p;m.spawned=false;
@@ -203,6 +211,7 @@ function questLine(){
 }
 let msWin=null;
 function msShowMap(m){   // o mapa aparece num popup (não abre a aba Mapa do caderno)
+  if(mapMundoOn()&&msMark(m)!==undefined&&typeof wm3MissGoto==='function'){wm3MissGoto(msMark(m));return}   // mundo novo: a câmera do mapa mundi vai até o tile alvo
   const t=msTarget(m);if(!t){toast('Esta missão ainda não tem um local marcado.',2000);return}
   if(!msWin)msWin=UI.window({title:'',width:Math.min(540,innerWidth-30),z:70,buttons:[{label:'Fechar',cls:'gold'}]});
   msWin.setTitle('📍 '+msTitle(m));
@@ -283,7 +292,10 @@ function msTileSpot(m){
   if(!mapMundoOn()||!WORLD.win||typeof WORLD.win.node!=='number')return null;
   if(WORLD.win.node!==msMark(m))return msExitToward(msMark(m));   // em outro tile: a saída que leva ao destino
   if(m.type==='clean'){const p=(WORLD.pois||[]).find(q=>q.main);if(p)return{x:p.cx,z:p.cz}}   // limpar: o prédio principal tomado
-  if(m.type==='pack')return{x:W/2,z:W/2};   // matilha: o centro do tile (o ponto exato é da T3)
+  if(m.type==='pack'){   // matilha: um bicho vivo; antes de nascer, o POI que ela tomou
+    const a=MS_RT.packs[m.id],e=a&&a.enemies.find(x=>x.alive),p=msPackPoiOf(m);
+    return e?{x:e.x,z:e.z}:p?{x:p.cx,z:p.cz}:{x:P.x,z:P.z};
+  }
   const c=msTileCity();if(c)return{x:c.hall.x,z:c.hall.z};
   const n=typeof poiMsReceiver==='function'&&poiMsReceiver();return n?{x:n.x,z:n.z}:null;
 }
@@ -319,17 +331,62 @@ function msDeliver(m){
 }
 
 // ---------- por frame: entregas, matilhas e emboscadas ----------
-function msSpawnPack(m){
-  const x=m.pack.x,z=m.pack.z,s={x,z,y:Math.max(tH(x,z),SEA)},rng=new RNG((Math.random()*1e9)|0),species=packSpecies(rng,B[z*W+x]);
-  const c=newArea('pack',900+WORLD.packs.length,'Animais selvagens',s,rng,{rank:2,owner:'wild',leash:50,species,ax:x,az:z,tx:x,tz:z,rt:10,temp:true});
+function msSpawnPack(m,fixo){   // fixo: a matilha mora num POI e não sai vagando (rt enorme)
+  const x=m.pack.x,z=m.pack.z,s={x,z,y:Math.max(tH(x,z),SEA)},rng=new RNG((Math.random()*1e9)|0),species=m.species||packSpecies(rng,B[z*W+x]);
+  const c=newArea('pack',900+WORLD.packs.length,'Animais selvagens',s,rng,{rank:2,owner:'wild',leash:50,species,ax:x,az:z,tx:x,tz:z,rt:fixo?1e9:10,temp:true});
   WORLD.packs.push(c);WORLD.areas.push(c);populatePack(c);MS_RT.packs[m.id]=c;m.spawned=true;
+  if(fixo)msPackGrow(c,rng);
   toast('🐾 Uma matilha de '+(MS_SPECIES_NAME[species]||'animais')+' apareceu! Elimine todos ('+c.enemies.length+').',4000);sfx('alarm',0);
 }
+// Matilha que tomou um POI: mais bichos que a do mato (MS_PACK_POI_COUNT por espécie), espalhados pelo POI.
+function msPackGrow(c,rng){
+  const [a,b]=MS_PACK_POI_COUNT[c.species]||MS_PACK_POI_COUNT.wolf,n=rng.int(a,b);
+  for(let i=c.enemies.length;i<n;i++){
+    const t=rng.range(0,6.283),r=2+rng.range(0,MS_PACK_POI_SPREAD),e=spawnEnemy(c,c.species,c.ax+Math.cos(t)*r,c.az+Math.sin(t)*r);
+    e.pkx=Math.cos(t)*r;e.pkz=Math.sin(t)*r;e.homeX=c.ax+e.pkx;e.homeZ=c.az+e.pkz;
+  }
+}
+// Mundo novo: a matilha toma um POI secundário do tile alvo (nunca o principal; os bandidos dele saem) e fica lá; morta a última, a missão
+// se cumpre e o POI passa a ser seu (como limpar uma guarnição). Sem POI secundário, ela nasce perto do jogador (questPackSpot, quests.js).
+// Sair do tile no meio da luta não cancela: ao voltar (a página recarrega), ela nasce de novo no mesmo POI.
+const msPackHere=m=>mapMundoOn()&&!!WORLD.win&&WORLD.win.node===m.markTile;
+// POI que a matilha da missão tomou no tile carregado (escolhido na 1ª vez e guardado em m.poiId; duas matilhas no tile tomam POIs diferentes).
+function msPackPoiOf(m){
+  if(!msPackHere(m)||typeof POI_READY==='undefined'||!POI_READY)return null;
+  const L=WORLD.pois||[];if(m.poiId!==undefined)return L.find(p=>p.id===m.poiId)||null;
+  const used=STATE.ms.taken.filter(x=>x!==m&&x.type==='pack'&&x.markTile===m.markTile).map(x=>x.poiId);
+  const ok=L.filter(p=>!p.main&&!p.show&&poiLive(p)&&!MS_PACK_POI_SKIP.includes(p.type)&&!used.includes(p.id)).sort((a,b)=>a.id-b.id);
+  const chest=q=>!!POI_CHEST[q.type],foe=q=>q.owner!=='player';   // prefere POI com baú de recompensa e que não seja seu
+  const p=ok.find(q=>chest(q)&&foe(q))||ok.find(chest)||ok.find(foe)||ok[0];if(!p)return null;
+  m.poiId=p.id;poiGarrisonSync(p);return p;   // os bandidos do POI saem (poiGarrisonSync consulta msPackPoiTaken)
+}
+// O POI está tomado por uma matilha de missão? (poigame.js não põe guarnição nele)
+const msPackPoiTaken=p=>!!STATE.ms&&STATE.ms.taken.some(m=>m.type==='pack'&&m.poiId===p.id&&msPackHere(m));
+function msPackTileTick(m){
+  if(!msPackHere(m)||P.dead)return;
+  if(!m.spawned){
+    const q=msPackPoiOf(m),p=q?{x:Math.floor(q.cx),z:Math.floor(q.cz)}:POI_READY?questPackSpot(MS_PACK_SPAWN_DIST):null;
+    if(p){m.pack=p;msSpawnPack(m,!!q);if(q&&q.rewChest&&!q.rewChest.opened)q.rewChest.lockedBy=MS_RT.packs[m.id]}   // o baú do POI fica com a matilha
+    return;
+  }
+  const a=MS_RT.packs[m.id];if(!a){m.spawned=false;return}
+  if(a.enemies.some(e=>e.alive))return;
+  a.state='cleared';   // destranca o baú do POI (addChest/openChest olham lockedBy.state)
+  const q=msPackPoiOf(m);if(q&&q.rewChest&&q.rewChest.lockedBy===a)q.rewChest.lockedBy=null;
+  toast('🐾 Matilha eliminada!',3000);msObjective(m);
+  if(q&&q.owner!=='player')poiSetOwner(q,'player');   // o lugar fica livre e passa a ser seu
+}
+// Tile retomado dos bandidos (wtRetakeEnd, macro/wtraid.js): cumpre as missões de limpar que apontam para ele.
+function msTileRetaken(id){if(STATE.ms)for(const m of wtMsCleanOf(STATE.ms.taken,id))msObjective(m)}
 function updateQuests(dt){
   const s=STATE.ms;if(!s)return;let delivery=false;
   for(const m of s.taken.slice()){
     if(m.type==='delivery'){
       delivery=true;   // a entrega é feita na prefeitura do destino ([E])
+    }else if(m.type==='pack'&&m.markTile!==undefined){
+      msPackTileTick(m);
+    }else if(m.type==='clean'&&m.markTile!==undefined){
+      if(mapMundoOn()&&wtOwnerOf(wtGraph(),m.markTile)==='player')msObjective(m);   // o tile voltou a ser seu (Ataque vencido ou outra conquista)
     }else if(m.type==='pack'&&m.pack){
       if(!m.spawned){if(!P.dead&&Math.hypot(P.x-m.pack.x,P.z-m.pack.z)<55)msSpawnPack(m)}
       else{const a=MS_RT.packs[m.id];if(!a||!a.enemies.some(e=>e.alive)){toast('🐾 Matilha eliminada!',3000);msObjective(m)}}

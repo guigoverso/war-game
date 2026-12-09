@@ -40,5 +40,9 @@ Levantamento validado em `docs/features/13_etapa-8-migracao-mecanicas.md` (seç�
 - **2026-12-03:** T1 (bandos soltos com alvo, tiles dominados) e T2 (raids com saque, humor, chamas e aviso único); briefings em `docs/briefs/14_raids-e-bandidos/`.
 - **2026-12-08:** T3 (retomar o tile vencendo o Ataque no prédio principal, POI de saída automático, "{tile} foi reconquistado.", cenários 34 a 36). Reforços lentos/presos corrigidos em `battle.js` (`foeFar`). Testada na tela pelo usuário. Pendência: `mundo83 invasao` falha em "vencer conquista o POI principal" (já falhava antes).
 
+## 8.8 Missões (M) — feature 15
+- **2026-12-08:** T1 (quadro por tile, prazo em rodadas, destino em tile, `SAVE_VERSION` 33). Testada.
+- **2026-12-09:** T2 (prefeitura de cidade e vila, NPC que recebe no POI, entrega, pin do tile alvo) e T3 (matilha com ícone 3D da espécie só da missão ativa, animais tomam um POI secundário com baú e o jogador limpa; limpar POI de bandidos cumpre ao retomar o tile, ou o jogo toma um em silêncio; "Ver no mapa" do livro leva a câmera ao tile). Testada na tela pelo usuário. Briefings em `docs/briefs/15_missoes-no-mundo-de-tiles/`.
+
 ## Pendência herdada da etapa 6 (2026-11-26)
 No mapa mundi 3D a ponte é reta, com arcos nas pontas (`wm3BridgeBuild`; as bifurcações foram descartadas). O tile local de ponte (`tcBridge`, `tilecompose.js`) ainda tem ponte simples e deve ganhar o mesmo modelo com ramos, um por estrada que chega ao vão. Foi prevista para a 8.5, ficou de fora e agora está na ficha da 8.11.

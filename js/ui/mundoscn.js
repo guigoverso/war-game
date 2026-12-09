@@ -14,6 +14,9 @@
 //   ouro=N      saldo de ouro (padrão: o do modo criativo); nivel=N  nível da facção (pool de ações e batalhões)
 // Parâmetros da 8.8 (missões por tile): missao=quadro|entrega|prazo|vila|poi  começa dentro de um tile no turno do Comandante, rodada 1, perto da prefeitura (ou de quem recebe); entrega = pacote aceito para a capital;
 //   prazo = vale só nesta rodada; poi = entrega aceita para o tile carregado (use com tile=fazenda|serraria|... com dono=player, para o POI principal nascer seu); vila usa tile=vila (a vila passa a ser sua).
+//   (T3) missao=matilha  matilha aceita num tile vizinho da capital; especie=wolf|bear|spider|boar|scorpion (padrão wolf); missao=matilha-aqui  o alvo é o tile carregado (use com tile=...)
+//   dupla=1  uma 2ª matilha (urso) no mesmo tile, aceita depois (a ativa segue a 1ª)
+//   missao=limpar  junto de sitio=fazenda&ped=bandido: a missão de limpar a fazenda dos bandidos já aceita; missao=limpar-sem  sem tile de bandidos, o quadro da capital traz uma missão de limpar
 // Só vale numa partida nova (um save, ou a página recarregada ao entrar num tile, já traz o estado e o cenário não refaz nada).
 const MUNDO_SCN = [
   { id: 'campo', t: 'Encontro no campo (Choque)', d: '10 soldados seus contra um bando de 14 num tile vizinho à capital. Botão Lutar no mapa mundi.', q: 'enc=campo&soldados=10&inim=14&mix=1' },
@@ -53,11 +56,17 @@ const MUNDO_SCN = [
   { id: 'reconquista', t: 'Retomar um tile com POI seu perto', d: 'Como o anterior, mas o POI dos bandidos mais perto do prédio principal já é seu: a reposição dos soldados nasce nele. Os POIs secundários longe seguem com bandidos e não começam a batalha.', q: 'sitio=fazenda&ped=bandido&soldados=30&meu=1&ouro=1000' },
   { id: 'raid-tile-tomado', t: 'Tile seu tomado por uma raid', d: 'A fazenda ao lado do batalhão era sua e uma raid a tomou (relatório: "Os bandidos dominaram"). Entre e retome-a pelo prédio principal, como num tile dos bandidos.', q: 'sitio=fazenda&ped=raid&soldados=30&ouro=1000' },
   { id: 'cidade-2', t: 'Entrar numa segunda cidade sua', d: 'A cidade NPC mais perto já é sua, com o armazém abastecido: ao entrar, os suprimentos dela saem do armazém único. Botão direito no tile > Entrar.', q: 'cidade=1&armazem=1&nivel=5' },
-  { id: 'missao-quadro', t: 'Missões: quadro da prefeitura', d: 'Na prefeitura da capital: o quadro mostra as missões deste tile com destino (nome do tile) e prazo. Aceite uma entrega e abra o mapa mundi (J): o tile do destino ganha um aro dourado.', q: 'missao=quadro&ouro=500' },
+  { id: 'missao-quadro', t: 'Missões: quadro da prefeitura', d: 'Na prefeitura da capital: o quadro mostra as missões deste tile com destino (nome do tile) e prazo, inclusive matilhas. Aceite uma entrega e abra o mapa mundi (J): o tile do destino ganha o pin; aceite uma matilha e o tile ganha o bicho da espécie.', q: 'missao=quadro&ouro=500' },
   { id: 'missao-entrega', t: 'Missões: entregar na prefeitura', d: 'Uma entrega aceita que termina na capital: [E] na prefeitura e o botão Entregar cumpre a missão (o ouro chega). O destino aparece no livro (aba Missões) com o prazo.', q: 'missao=entrega&ouro=500' },
   { id: 'missao-prazo', t: 'Missões: prazo vencendo', d: 'Uma entrega que vale só até esta rodada. Encerre o turno do comandante e deixe a rodada passar: a missão some, sem multa, com uma linha no relatório.', q: 'missao=prazo&ouro=500' },
   { id: 'missao-vila', t: 'Missões: prefeitura da vila', d: 'Vila sua: o quadro mostra no máximo 3 missões, todas só deste tile, nenhuma de entrega.', q: 'missao=vila&tile=vila&ouro=500' },
   { id: 'missao-fazenda', t: 'Missões: entrega na fazenda', d: 'Dentro de uma fazenda (livre) com uma entrega que termina aqui: [E] no dono da fazenda cumpre a missão.', q: 'missao=poi&tile=fazenda&dono=player&ouro=500' },
+  { id: 'missao-matilha', t: 'Missões: matilha num tile vizinho', d: 'Uma matilha de lobos aceita. Abra o mapa mundi (J): o lobo de voxels gira sobre o tile alvo. Marche e entre: os lobos tomaram um POI que não é o principal (a estrela do minimapa aponta para ele). Mate todos para cumprir: o POI vira seu e o ícone some. Saia no meio da luta: eles seguem lá e o ícone fica.', q: 'missao=matilha&ouro=500' },
+  { id: 'missao-matilha-urso', t: 'Missões: matilha de ursos (outros ícones)', d: 'Como a anterior, com ursos. Troque especie= na URL por spider, boar ou scorpion para ver os outros ícones.', q: 'missao=matilha&especie=bear&ouro=500' },
+  { id: 'missao-matilha-dupla', t: 'Missões: duas matilhas no mesmo tile', d: 'Lobos (ativa) e ursos no mesmo tile vizinho. No mapa mundi (J) só aparece o lobo; no livro (aba Missões), ative a dos ursos e o ícone vira urso. Missão de outro tipo ativa = só o pin.', q: 'missao=matilha&dupla=1&ouro=500' },
+  { id: 'missao-matilha-aqui', t: 'Missões: matilha no tile em que você está', d: 'O alvo é a fazenda em que você começa: os lobos tomaram um dos POIs secundários (os bandidos de lá sumiram); siga a estrela do minimapa. Elimine todos: a missão se cumpre e o POI vira seu.', q: 'missao=matilha-aqui&tile=fazenda&dono=player&ouro=500' },
+  { id: 'missao-limpar-poi', t: 'Missões: limpar POI dos bandidos', d: 'A fazenda ao lado é dos bandidos e a missão de limpá-la já está aceita (pin no mapa mundi). Entre com o batalhão de 30, vá ao prédio principal e vença o Ataque: o tile vira seu e a missão se cumpre.', q: 'missao=limpar&sitio=fazenda&ped=bandido&soldados=30&ouro=1000' },
+  { id: 'missao-limpar-sem-poi', t: 'Missões: limpar sem tile de bandidos', d: 'Nenhum tile é dos bandidos. Na prefeitura, aceite a missão de limpar: o jogo entrega um tile perto aos bandidos, sem aviso, e o pin aponta para ele (bandeira dos bandidos no mapa mundi).', q: 'missao=limpar-sem&ouro=500' },
   { id: 'missao-serraria', t: 'Missões: entrega na serraria', d: 'Como a anterior, numa serraria: quem recebe é o chefe da serraria.', q: 'missao=poi&tile=serraria&dono=player&ouro=500' },
 ];
 const MUNDO_SCN_BASE = 'mundo=1&auto=1&mute=1&seed=11&';
@@ -122,6 +131,7 @@ function mundoScnSite(q) {
 // Cenários da 8.8 (missao=...; parâmetros no topo do arquivo). Monta o turno do Comandante dentro do tile carregado e põe o jogador perto de quem vai atender.
 function mundoScnMissao(q) {
   const k = q.get('missao'); if (!k || wtX().init) return false;
+  if (k === 'limpar') return mundoScnLimpar(q);
   const G2 = wtGraph(), w = wtX(), home = G2.inicio.id;
   G.introBook = false; STATE.phase = 'commander'; STATE.round = 1; STATE.rd.lvl = 3; STATE.rd.actions = maxActions();
   if (q.has('ouro')) P.coins = +q.get('ouro');
@@ -134,13 +144,40 @@ function mundoScnMissao(q) {
       tier: 1, gang: GANGS[0], cargo: CARGO[0], dist: MS_TILE_METERS * 2, reward: { gold: 150 } });
     msAdd(m);
   }
-  const c = msTileCity(); if (c && k === 'vila') { c.owner = 'player'; wtAnnex(G2, here) }   // a vila do tile é sua (quadro e prefeitura abertos)
+  if (k === 'matilha' || k === 'matilha-aqui') {   // T3: matilha aceita; o alvo é um vizinho de terra da capital (fora cidade/vila/ponte) ou o próprio tile
+    const wild = id => !G2.nodes[id].mar && !G2.nodes[id].ponteNode && !['cidade', 'vila', 'ponte', 'passagem'].includes(G2.nodes[id].tema);
+    const tgt = k === 'matilha-aqui' ? here : G2.adj[home].map(x => x.to).find(wild);
+    const m = msBase('city', { type: 'pack', cityId: 0, tile: home, markTile: tgt, species: q.get('especie') || 'wolf', due: STATE.round + 3, tier: 1, gang: GANGS[0],
+      cargo: CARGO[0], reward: { gold: 150 } });
+    if (tgt !== undefined && msPrepare(m)) msAdd(m);
+    if (tgt !== undefined && q.get('dupla') === '1') { const { id, state, ...rest } = m, m2 = msBase('city', Object.assign(rest, { species: 'bear', spawned: false }));
+      if (msPrepare(m2)) msAdd(m2) }
+  }
+  const c = msTileCity();
+  if (c && k === 'limpar-sem') {   // T3: o quadro da capital ganha uma missão de limpar; sem tile de bandidos, o tile marcado é tomado ao aceitar
+    const cl = wtMsBandNear(G2, home), L = msBoard(c);
+    if (cl) L.unshift(msBase('city', { type: 'clean', cityId: c.id, tile: home, markTile: cl.id, markDom: cl.dom, due: STATE.round + wtMsDeadline(G2, home, cl.id), tier: 1,
+      gang: GANGS[0], cargo: CARGO[0], reward: { gold: 200 } }));
+  }
+  if (c && k === 'quadro') {   // o quadro da capital sempre traz uma entrega (o sorteio pode não trazer; a matilha entrou no quadro da cidade na T3)
+    const L = msBoard(c), d = wtMsDest(G2, here, wtRng(G2)), i = L.findIndex(m => m.type === 'clean');
+    if (d !== null && !L.some(m => m.type === 'delivery')) L[i >= 0 ? i : L.length - 1] = msBase('city', { type: 'delivery', cityId: c.id, tile: here, destTile: d,
+      dist: wgHops(G2, [here])[d] * MS_TILE_METERS, due: STATE.round + wtMsDeadline(G2, here, d), tier: 1, gang: GANGS[0], cargo: CARGO[0], reward: { gold: 150 } });
+  }
+  if (c && k === 'vila') { c.owner = 'player'; wtAnnex(G2, here) }   // a vila do tile é sua (quadro e prefeitura abertos)
   const n = k === 'poi' ? poiMsReceiver() : null, at = c && c.hall ? c.hall : n;
   if (at) { const f = freeSpot(at.x + 2, at.z + 2, 0.5, 1.8, 0.45); P.x = f[0]; P.z = f[1]; P.y = (c ? cityYat(c, P.x, P.z) : tH(P.x, P.z)) + 0.1; P.vx = P.vz = P.vy = 0; P.camY = P.y;
     P.yaw = Math.atan2(at.x - P.x, at.z - P.z) }
   return true;
 }
 
+// Cenário missao=limpar (T3): o tile dos bandidos do sitio=... (mundoScnSite) e a missão de limpá-lo já aceita, como se viesse da prefeitura da capital.
+function mundoScnLimpar(q) {
+  if (!mundoScnSite(q)) return false;
+  const G2 = wtGraph(), home = G2.inicio.id, cl = wtMsBandNear(G2, home); if (!cl || cl.dom) return true;
+  const m = msBase('city', { type: 'clean', cityId: 0, tile: home, markTile: cl.id, due: STATE.round + 3, tier: 1, gang: GANGS[0], cargo: CARGO[0], reward: { gold: 200 } });
+  if (msPrepare(m)) msAdd(m); return true;
+}
 // Gancho de scenarioApply (scenario.js). Devolve true se montou um cenário (a partida nova pula o livro do Líder e já abre o turno do Comandante).
 function mundoScenario() {
   const q = new URLSearchParams(location.search); if (!mapMundoOn()) return false;

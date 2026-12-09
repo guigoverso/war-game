@@ -41,6 +41,19 @@ function respawnQuestCamp(c,q){
   return best;
 }
 
+// ---------- matilha das missões no mundo de tiles (8.8 T3) ----------
+// Ponto livre de terra a uma distância [mín, máx] do jogador (fora de cidade, água e borda) onde a matilha da missão nasce; null se não achou.
+function questPackSpot(rg){
+  const [a,b]=rg;
+  for(let t=0;t<60;t++){
+    const ang=Math.random()*6.283,d=a+Math.random()*(b-a),x=Math.floor(P.x+Math.cos(ang)*d),z=Math.floor(P.z+Math.sin(ang)*d);
+    if(x<12||z<12||x>W-12||z>W-12||tH(x,z)<SEA+1)continue;
+    if(WORLD.cities.some(c=>Math.max(Math.abs(x-c.cx),Math.abs(z-c.cz))<c.half+10))continue;
+    return{x,z};
+  }
+  return null;
+}
+
 // ---------- emboscadas durante entregas ----------
 function spawnAmbush(){
   const rng=new RNG((Math.random()*1e9)|0);

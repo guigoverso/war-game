@@ -36,6 +36,18 @@ ok(run(`wtMsDeadline(G,${cid},${cid})`) >= MIN(), 'prazo nunca abaixo do mínimo
 // matilha cai em terra
 run('var rg=wtRng(G)');
 ok(run(`(function(){for(let i=0;i<60;i++){const t=wtMsPackTile(G,${cid},rg);if(t===null||G.nodes[t].mar||G.nodes[t].ponteNode)return false}return true})()`), 'tile da matilha só em terra');
+// T3: matilha nunca em cidade/vila; sem tile de bandidos o jogo escolhe um e o domina; retomar cumpre a missão e limpa a marca
+ok(run(`(function(){for(let i=0;i<60;i++){const t=wtMsPackTile(G,${cid},rg);if(t===null||['cidade','vila'].includes(G.nodes[t].tema))return false}return true})()`), 'matilha nunca em cidade nem vila');
+run('for(const id of wtMsBandTiles(G))tileOwnerSet(wtKey(id),null)');   // o começo do mundo domina alguns: o caso aqui é "nenhum"
+ok(run('wtMsBandTiles(G).length') === 0, 'cenário sem tiles de bandidos');
+run(`var mc={id:70,src:'city',type:'clean',tile:${cid},cityId:0,gang:'Corvos',due:9,reward:{gold:10}}; var near0=wtMsBandNear(G,${cid}); mc.markTile=near0.id; mc.markDom=near0.dom`);
+ok(run('near0.dom') === true, 'sem bandidos: o mais perto é um tile livre a dominar');
+const tk = run('wtMsCleanPrep(G,mc)');
+ok(tk !== null && run(`wtOwnerOf(G,${tk})`) === 'bandit' && run('mc.markDom') === false, 'aceitar limpar domina o tile em silêncio', tk);
+run(`var meetS=()=>({eff:null}); var c0=P.coins; var addCoins=g=>{P.coins+=g}; var itemDef=()=>({name:'x',icon:''}); STATE.ms.taken=[mc]; STATE.ms.active=70; STATE.rd.now=[]`);
+run(`wtRetakeEnd(G,${tk},true,0)`);
+ok(run('STATE.ms.taken.length') === 0 && run('P.coins-c0') > 0, 'retomar o tile cumpre a missão de limpar (paga)', run('P.coins-c0'));
+ok(run('STATE.ms.active') === null && run('msActive()') === null, 'cumprir limpa a marca (sem missão ativa)');
 // vencida some sem multa e gera linha
 run(`STATE.round=5; STATE.rel={}; STATE.ms.taken=[{id:90,src:'city',type:'clean',gang:'Corvos',cityId:0,due:5,reward:{gold:1}},{id:91,src:'city',type:'clean',gang:'Corvos',cityId:0,due:6,reward:{gold:1}}]; STATE.ms.active=90; STATE.rd.now=[]`);
 run('STATE.round=6; msRoundEnd()');

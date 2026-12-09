@@ -29,11 +29,22 @@ function wtMsDeadline(G, from, to) {
   const d = wgHops(G, [from])[to];
   return Math.max(MS_DEADLINE_MIN, Math.ceil((d < Infinity ? d : 0) * MS_DEADLINE_PER_TILE));
 }
-// Tile de terra (nunca mar nem ponte) onde a matilha de uma missão aparece, a MS_PACK_RANGE tiles de `from`. null se não há.
+// Tile de terra (nunca mar, ponte, cidade nem vila) onde a matilha de uma missão aparece, a MS_PACK_RANGE tiles de `from`. null se não há.
 function wtMsPackTile(G, from, rg) {
-  const h = wgHops(G, [from]), [a, b] = MS_PACK_RANGE;
-  const opt = G.nodes.filter(n => !n.mar && !n.ponteNode && h[n.id] >= a && h[n.id] <= b).map(n => n.id);
+  const h = wgHops(G, [from]), [a, b] = MS_PACK_RANGE, wild = n => !n.mar && !n.ponteNode && n.tema !== 'cidade' && n.tema !== 'vila';
+  const opt = G.nodes.filter(n => wild(n) && h[n.id] >= a && h[n.id] <= b).map(n => n.id);
   return opt.length ? rg.pick(opt) : null;
 }
 // A missão passou do prazo? (vale até a rodada `due`, inclusive)
 const wtMsExpired = (m, round) => m.due !== undefined && m.due !== null && round > m.due;
+// Ao aceitar uma missão de limpar (T3): garante que o tile marcado é dos bandidos. Sem tile deles (markDom), ou se o marcado já não é deles,
+// escolhe de novo o mais perto de m.tile e, se for um livre, os bandidos o tomam em silêncio (wtDominate). Devolve o tile ou null.
+function wtMsCleanPrep(G, m) {
+  if (!m.markDom && m.markTile !== undefined && wtOwnerOf(G, m.markTile) === 'bandit') return m.markTile;
+  const cl = m.markDom && m.markTile !== undefined && wtOwnerOf(G, m.markTile) === null ? { id: m.markTile, dom: true } : wtMsBandNear(G, m.tile);
+  m.markDom = false; if (!cl) return null;
+  if (cl.dom && !wtDominate(G, cl.id)) return null;
+  m.markTile = cl.id; return cl.id;
+}
+// Tile retomado dos bandidos: as missões de limpar que apontam para ele. Puro (a lista vem de STATE.ms.taken).
+const wtMsCleanOf = (taken, id) => taken.filter(m => m.type === 'clean' && m.markTile === id && !m.ready);

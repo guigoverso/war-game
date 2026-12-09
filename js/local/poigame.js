@@ -81,7 +81,7 @@ function poiGarrisonRemove(p){
 }
 function poiGarrisonSync(p){   // POI de guerra fora da guerra fica sem bandidos
   if(!POI_READY)return;
-  if(!p.show){const want=poiLive(p)&&(p.type==='ruins'?!poiX().done[p.id]:p.owner==='bandit'||(typeof warOpArmed==='function'&&typeof p.owner==='number'&&warOpArmed(p)));if(want)poiGarrisonPopulate(p);else poiGarrisonRemove(p)}
+  if(!p.show){const want=poiLive(p)&&!(typeof msPackPoiTaken==='function'&&msPackPoiTaken(p))&&(p.type==='ruins'?!poiX().done[p.id]:p.owner==='bandit'||(typeof warOpArmed==='function'&&typeof p.owner==='number'&&warOpArmed(p)));if(want)poiGarrisonPopulate(p);else poiGarrisonRemove(p)}
   poiCivSync(p);
   if(typeof poiRewardSync==='function')poiRewardSync(p);   // mundo novo: baú de recompensa (poisite.js)
 }

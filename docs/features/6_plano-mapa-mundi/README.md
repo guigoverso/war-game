@@ -30,15 +30,15 @@ Estado: pendente | em andamento | feita | testada. Tamanho: P (sessão curta), M
 | 8.5 | POIs viram sítios, torre nova, ponte e fortaleza | 8.4 | nova | - | G | histórico | testada |
 | 8.6 | Caravanas | 8.4, 8.5 | nova | - | M | histórico | testada |
 | 8.7 | Raids e bandidos | 8.3, 8.5, 8.6 | nova | - | G | [ficha](fichas/8.7-raids-e-bandidos.md) (briefings: `docs/briefs/14_raids-e-bandidos/`) | testada (2026-12-08) |
-| 8.8 | Missões | 8.7 | nova | 8.9 | M | [ficha](fichas/8.8-missoes.md) (briefings: `docs/briefs/15_missoes-no-mundo-de-tiles/`) | pendente |
+| 8.8 | Missões | 8.7 | nova | 8.9 | M | [ficha](fichas/8.8-missoes.md) (briefings: `docs/briefs/15_missoes-no-mundo-de-tiles/`) | testada (2026-12-09) |
 | 8.9 | Rebelião e dungeons | 8.5, 8.7 | nova | 8.8 | M | [ficha](fichas/8.9-rebeliao-e-dungeons.md) | pendente |
 | 8.10 | Facções NPC no mapa e o livro | 8.6, 8.7, 8.8, 8.9 | nova | - | G | [ficha](fichas/8.10-faccoes-npc-e-livro.md) | pendente |
 | 8.11 | Mapas, UI e acabamento | 8.10 | nova | - | M | [ficha](fichas/8.11-mapas-ui-acabamento.md) | pendente |
 | 8.12 | Salvar completo, cenários, smoke e troca do padrão | todas | nova, sozinha | - | M | [ficha](fichas/8.12-save-final-e-padrao.md) | pendente |
 
-Ordem: 8.7 (feita) -> **(8.8 | 8.9) -> 8.10 -> 8.11 -> 8.12.** Etapas que mexem nos mesmos arquivos não rodam em paralelo (o porquê de cada "nova" está na ficha).
+Ordem: 8.7 e 8.8 (feitas) -> **8.9 -> 8.10 -> 8.11 -> 8.12.** Etapas que mexem nos mesmos arquivos não rodam em paralelo (o porquê de cada "nova" está na ficha).
 
-**Prompt de abertura da próxima:** `/iniciar-feature` com "Etapa 8.8 do plano do mapa mundi: leia docs/features/6_plano-mapa-mundi/README.md e a ficha fichas/8.8-missoes.md" (ou a 8.9, que pode vir antes).
+**Prompt de abertura da próxima:** `/iniciar-feature` com "Etapa 8.9 do plano do mapa mundi: leia docs/features/6_plano-mapa-mundi/README.md e a ficha fichas/8.9-rebeliao-e-dungeons.md".
 
 ## Fora da etapa 8
 - **Etapas 0 a 7:** feitas ou com código pronto; detalhes e o que ficou sem teste na tela em [`historico-etapas-0-4.md`](historico-etapas-0-4.md) e [`historico-etapas-5-7.md`](historico-etapas-5-7.md).

@@ -50,6 +50,12 @@ function wm3TurnActors() {
     const s = wm3Sprite(128, 128, (c, w, h) => { c.font = '88px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🔥', w / 2, h / 2) }), p = wm3Anchor(t);
     s.scale.set(CVN.fightIconSize, CVN.fightIconSize, 1); s.renderOrder = 41; s.position.set(p.x, p.y + CVN.fightIconUp * 0.8, p.z); g.add(s);
   }
+  wm3TurnState.packs = [];
+  const am = STATE.ms && typeof msActive === 'function' ? msActive() : null;   // só a missão ativa (8.8 T3): se for matilha, o boneco da espécie sobre o tile alvo
+  if (am && am.type === 'pack' && am.markTile !== undefined && B.T.pos[am.markTile]) {
+    const o = wm3PackIcon(am.species), p = B.T.pos[am.markTile]; o.userData.y = B.nodeY[am.markTile] + MS_PACK_ICON_UP;
+    o.position.set(p.x, o.userData.y, p.z); g.add(o); wm3TurnState.packs.push(o);
+  }
   sc.add(g); wm3TurnState.grp = g;
   if (wtFightTiles().size && !wm3TurnState.fa) { wm3TurnState.fa = true; document.fonts.load(FA_FONT).then(() => { if (WM.open && WM.built) wm3TurnActors() }) }   // a fonte dos ícones pode chegar depois: redesenha uma vez
 }
@@ -74,6 +80,8 @@ function wm3CaravanGoto(tile) {
   if (!WM.open) wm3Open();
   const B = WM.built, p = B.T.pos[tile]; WM.follow = false; WM.tx = p.x; WM.tz = p.z; WM.dist = Math.min(WM.dist, 70); wm3Select(tile);
 }
+// "Ver no mapa" de uma missão no livro (8.8 T3): abre o mapa mundi (se preciso), leva a câmera ao tile alvo e aproxima (MS_MAP_ZOOM).
+function wm3MissGoto(tile) { wm3CaravanGoto(tile); WM.dist = Math.min(WM.dist, MS_MAP_ZOOM) }
 // ---- marcha em sequência: um passo do batalhão (uma ação) e logo os NPCs dão o deles, tudo andando na tela ----
 // WM.seq = {steps:[{from,node,edge,npc:[{id,from,to,e}]}], i, tw}. Chamado por wm3Go (e por "Encerrar ações", que só tem passos de NPC).
 function wm3SeqNext() {

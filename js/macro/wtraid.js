@@ -224,5 +224,7 @@ function wtRetakeExit(pois, x, z, range) {
 function wtRetakeEnd(G, id, venceu, baixas) {
   wtLoseSplit(wtForces({ tile: id }), baixas || 0);
   if (!venceu) return false;
-  tileOwnerSet(wtKey(id), 'player'); wtLog(txtRaidRetaken(wtName(G, id))); return true;
+  tileOwnerSet(wtKey(id), 'player'); wtLog(txtRaidRetaken(wtName(G, id)));
+  if (typeof msTileRetaken === 'function') msTileRetaken(id);   // missão de limpar este tile (missions.js, 8.8 T3)
+  return true;
 }

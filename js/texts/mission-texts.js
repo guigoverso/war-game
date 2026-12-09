@@ -26,3 +26,9 @@ const txtMsReceiverPrompt = (nome, oque) => 'Entregar ' + oque + ' (' + nome + '
 const txtMsReceiverSay = 'Chegou a tempo. Deixe aí que eu cuido do resto.';
 // Toast ao entregar o pacote num tile (o lugar é o nome do tile do destino).
 const txtMsDelivered = lugar => '📦 Pacote entregue em ' + lugar + '!';
+
+// ---- Matilha no mundo de tiles (T3) ----
+// Título da missão de matilha (quadro, livro, toast de aceitar e de cumprir): a espécie e o tile onde ela anda.
+const txtMsPackTitle = (bicho, lugar) => 'Caçar ' + bicho + ' em ' + lugar;
+// Cartão da missão de matilha (quadro e livro); tom de gente do povo pedindo ajuda.
+const txtMsPackText = (bicho, lugar) => 'Os ' + bicho + ' tomaram conta de um dos lugares de ' + lugar + ' e ninguém mais chega perto. Vá até lá e acabe com eles.';
