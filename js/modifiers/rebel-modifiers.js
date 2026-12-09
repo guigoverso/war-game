@@ -30,6 +30,8 @@ const REBT = {
   satFrac: 0.4,
   satMin: 20,
   satMax: 55,
+  // Ataque à cidade rebelde: se o jogador está a esta distância (blocos) além do anel de entrada e um soldado seu ficou a mais de BATTLE_MOD.teleFar dele, o soldado é levado para perto. Padrão: 12
+  teleMargin: 12,
   // Tipos dos soldados rebeldes e o peso de cada um (todos vestem a cor da facção rebelde). Padrão: soldier 85, brute 15
   types: [['soldier', 85], ['brute', 15]]
 };
