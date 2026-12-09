@@ -463,6 +463,7 @@ function mundoAfterStart(entering) {
   if (!mapMundoOn()) return false;
   const w = wtX(); if (w.spawn) { w.spawn = false; mundoPlaceEntry(w.entry >= 0 ? w.entry : null) }
   if (WORLD.home && !WORLD.home.vila) whSupplyFromStore(WORLD.home);   // entrou na cidade sua: os suprimentos saem do armazém único (tileeconomy.js)
+  if (WORLD.home && typeof rebTileSync === 'function') rebTileSync(WORLD.home);   // cidade em rebelião (8.9)
   if (typeof tilePortalEnsure === 'function') tilePortalEnsure();   // dungeon achada pela torre neste tile: o portal (8.9)
   tileCaravansSpawn();   // caravana do mapa mundi que está no tile: carroça na estrada (local/tilecaravan.js)
   mundoLoadHide();

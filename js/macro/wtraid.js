@@ -211,7 +211,7 @@ function wtRaidFlee(G, e) {
 // Ataque (local/tilebattle.js). Vencer dá o tile ao jogador; fugir (sair do tile) só pausa: perdem-se os soldados já mortos e o tile segue dos bandidos.
 
 // Dá para começar o Ataque de retomada no tile `id`? Tile dos bandidos e algum batalhão seu nele com soldados.
-const wtRetakeOk = (G, id) => wtOwnerOf(G, id) === 'bandit' && wtForces({ tile: id }).some(b => batTotal(b) > 0);
+const wtRetakeOk = (G, id) => (wtOwnerOf(G, id) === 'bandit' || wtRebelOn(id)) && wtForces({ tile: id }).some(b => batTotal(b) > 0);   // rebelde: 8.9 (wtrebel.js)
 // POI de onde saem os soldados do Ataque (pois = [{cx, cz, owner}], sem o principal): o seu mais perto do alvo (x, z) até `range`; sem ele, o dos bandidos mais
 // perto, que o jogo toma em silêncio (auto). Devolve {poi, auto} ou null (sem POI: saem de onde o comandante está).
 function wtRetakeExit(pois, x, z, range) {
@@ -223,6 +223,7 @@ function wtRetakeExit(pois, x, z, range) {
 // entre os batalhões seus no tile. Devolve true se o tile mudou de dono.
 function wtRetakeEnd(G, id, venceu, baixas) {
   wtLoseSplit(wtForces({ tile: id }), baixas || 0);
+  if (wtRebelOn(id)) return venceu && wtRebelWon(G);   // rebelião (8.9): vencer devolve a cidade e fecha a rebelião; fugir só pausa
   if (!venceu) return false;
   tileOwnerSet(wtKey(id), 'player'); wtLog(txtRaidRetaken(wtName(G, id)));
   if (typeof msTileRetaken === 'function') msTileRetaken(id);   // missão de limpar este tile (missions.js, 8.8 T3)

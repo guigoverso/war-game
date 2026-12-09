@@ -64,6 +64,11 @@ ok(run('wtRebel()') === null, 'sem luta, o sorteio resolve na rodada seguinte');
 run('STATE.round=80; wtX().rebLast=-99; wtX().actors=[{id:90,kind:"caravan",own:"player",city:'+cid+',tile:'+cid+',route:['+cid+'],ri:0}]');
 run(`wtAnnex(G,${cid}); wtRebelStart(G,${cid})`);
 ok(run('wtX().actors.filter(a=>a.kind==="caravan").length') === 0, 'caravanas do tile caem');
-ok(run(`wtRebelTroops(G,${cid})`) >= 28, 'rebeldes passam de 30 com apoio ou nível', String(run(`wtRebelTroops(G,${cid})`)));
+ok(run(`wtRebelTroops(G,${cid})`) > 30, 'rebeldes passam de 30 (nível 1)', String(run(`wtRebelTroops(G,${cid})`)));
+// salvar e carregar: a rebelião, a folga e a marca da dungeon sobrevivem
+run('wtRebelChoose(G,"fight"); wtX().dung=[{tile:5,r:80,done:true}]; wtX().rebLast=70');
+const js = run('JSON.stringify(Object.assign({},wtX()))'); run('resetState()'); run('wtApply(JSON.parse(' + JSON.stringify(js) + '))');
+ok(run('JSON.stringify(wtX())') === js, 'a rebelião em curso sobrevive ao salvar/carregar');
+ok(run('wtX().dung[0].done') === true, 'a marca de dungeon limpa (done) sobrevive');
 console.log(falhas ? '\n' + falhas + ' FALHA(S)' : '\nTudo OK');
 process.exit(falhas ? 1 : 0);

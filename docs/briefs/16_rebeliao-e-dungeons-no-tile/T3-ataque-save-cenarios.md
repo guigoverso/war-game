@@ -2,7 +2,7 @@
 
 **Feature:** `docs/features/16_rebeliao-e-dungeons-no-tile.md`
 **Objetivo (1 frase):** lutar contra a rebelião é um Ataque no prédio principal; SAVE_VERSION 34; cenários na galeria; testes e docs fechados.
-**Estado:** pendente
+**Estado:** feita e verificada (2026-12-09; Playwright mundo89.js todo OK)
 **Modelo:** opus
 **Effort:** alto
 **Paralela com:** nenhuma (arquivos disjuntos; worktree próprio)

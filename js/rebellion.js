@@ -137,6 +137,15 @@ function rebRound(rep){
 }
 function rebClear(c){rebRuinsClear(c);c.rebel=null;delete STATE.burnt[c.id];if(typeof clearSmoke==='function')clearSmoke(c);facSetFlag(c)}
 
+// Mundo novo (8.9): a cidade do tile carregado mostra a rebelião enquanto ela dura (bandeira dos rebeldes, fumaça, casas queimadas, crateras e corpos) e volta ao normal
+// quando acaba. Chamada ao abrir o tile (mundoAfterStart) e ao vencer o Ataque (tbRetakeWin).
+const rebTileOn=c=>typeof wtRebel==='function'&&mapMundoOn()&&!!wtRebel()&&!!WORLD.win&&wtRebel().tile===WORLD.win.node&&c===WORLD.home;
+function rebTileSync(c){
+  const r=typeof wtRebel==='function'?wtRebel():null,here=!!r&&WORLD.win&&r.tile===WORLD.win.node;
+  if(here){c.rebel={color:r.color,flag:r.flag};facSetFlag(c);igniteCity(c);rebRuinsEnsure(c)}
+  else if(c.rebel)rebClear(c);
+}
+
 // ---------- facção nova e anexações ----------
 function rebNewFaction(c,v,why){
   const S=rebS(),r=S.cur,id=Math.max(0,...WORLD.factions.map(f=>f.id),...(STATE.deadFacs||[]))+1;   // nunca reaproveita o id de uma facção destruída (deadFacs apagaria a nova ao carregar)
@@ -568,7 +577,7 @@ function rebSweep(){
   if(--rebSweepT>0)return;rebSweepT=60;
   const S=rebS(),cur=S.cur;
   for(const c of WORLD.cities){
-    if(c.rebel&&!(cur&&cur.cid===c.id))rebClear(c);
+    if(c.rebel&&!(cur&&cur.cid===c.id)&&!rebTileOn(c))rebClear(c);   // (a rebelião por tile do mundo novo, 8.9, não é a do STATE.reb)
     if(c.owner==='enemy'&&c.fid&&!c.rebel&&c.kind!=='camp'&&c.kind!=='raid'&&!(WORLD.factions||[]).some(f=>f.id===c.fid)&&!(cur&&cur.cid===c.id)){
       const ids=(WORLD.factions||[]).filter(f=>facCities(f.id).length).map(f=>f.id);
       if(ids.length){const g=rebNearest(c,ids);if(g!==null)rebAnnexBy(c,g)}

@@ -7,8 +7,8 @@ const REBT = {
   cool: 2,
   // Rodadas em que uma cidade retomada não se rebela de novo. Padrão: 5
   noReb: 5,
-  // Rebeldes no Ataque: [base, por nível da cidade] mais REBT.supTroop por facção que os apoia (sem teto de 30). Padrão: [20, 8] e 2
-  troops: [20, 8],
+  // Rebeldes no Ataque: [base, por nível da cidade] mais REBT.supTroop por facção que os apoia (sem teto de 30). Padrão: [30, 8] e 2
+  troops: [30, 8],
   supTroop: 2,
   // Se o jogador não luta, sorteio: chance de os rebeldes vencerem = pWin + pSup por facção que os apoia (entre 0,1 e 0,9). Padrão: 0.5 e 0.1
   pWin: 0.5,

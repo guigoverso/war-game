@@ -2,7 +2,7 @@
 
 **Feature:** `docs/features/16_rebeliao-e-dungeons-no-tile.md`
 **Objetivo (1 frase):** a cidade sua com humor -4 se rebela no tile, arde e mostra o punho erguido em círculo colorido; as consequências (vencer, perder, reconhecer, ignorar) valem no grafo.
-**Estado:** feita e verificada (2026-12-09; punho conferido no navegador; falta só o visual dentro do tile, na T3)
+**Estado:** feita e verificada (2026-12-09)
 **Modelo:** opus
 **Effort:** alto
 **Paralela com:** T2 (arquivos disjuntos; worktree próprio)

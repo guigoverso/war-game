@@ -17,6 +17,7 @@
 //   (T3) missao=matilha  matilha aceita num tile vizinho da capital; especie=wolf|bear|spider|boar|scorpion (padrão wolf); missao=matilha-aqui  o alvo é o tile carregado (use com tile=...)
 //   dupla=1  uma 2ª matilha (urso) no mesmo tile, aceita depois (a ativa segue a 1ª)
 //   missao=limpar  junto de sitio=fazenda&ped=bandido: a missão de limpar a fazenda dos bandidos já aceita; missao=limpar-sem  sem tile de bandidos, o quadro da capital traz uma missão de limpar
+// Parâmetros da 8.9 (rebelião e dungeons): reb=gatilho|carta|ataque|sorteio (soldados=N) e dung=portal; ver mundoScnRebel.
 // Só vale numa partida nova (um save, ou a página recarregada ao entrar num tile, já traz o estado e o cenário não refaz nada).
 const MUNDO_SCN = [
   { id: 'campo', t: 'Encontro no campo (Choque)', d: '10 soldados seus contra um bando de 14 num tile vizinho à capital. Botão Lutar no mapa mundi.', q: 'enc=campo&soldados=10&inim=14&mix=1' },
@@ -68,6 +69,11 @@ const MUNDO_SCN = [
   { id: 'missao-limpar-poi', t: 'Missões: limpar POI dos bandidos', d: 'A fazenda ao lado é dos bandidos e a missão de limpá-la já está aceita (pin no mapa mundi). Entre com o batalhão de 30, vá ao prédio principal e vença o Ataque: o tile vira seu e a missão se cumpre.', q: 'missao=limpar&sitio=fazenda&ped=bandido&soldados=30&ouro=1000' },
   { id: 'missao-limpar-sem-poi', t: 'Missões: limpar sem tile de bandidos', d: 'Nenhum tile é dos bandidos. Na prefeitura, aceite a missão de limpar: o jogo entrega um tile perto aos bandidos, sem aviso, e o pin aponta para ele (bandeira dos bandidos no mapa mundi).', q: 'missao=limpar-sem&ouro=500' },
   { id: 'missao-serraria', t: 'Missões: entrega na serraria', d: 'Como a anterior, numa serraria: quem recebe é o chefe da serraria.', q: 'missao=poi&tile=serraria&dono=player&ouro=500' },
+  { id: 'rebeliao-gatilho', t: 'Rebelião: o humor chega ao fundo', d: 'A cidade NPC mais perto já é sua, com humor -4 (Rebelião). Encerre o turno do comandante: ela se rebela (relatório "a fome virou punhal"), o ícone do punho aparece no mapa mundi (J) e o cartão vem no turno do Líder.', q: 'reb=gatilho' },
+  { id: 'rebeliao-carta', t: 'Rebelião: o cartão do Líder', d: 'A rebelião acabou de começar na cidade sua mais perto: tile rebelde, chamas e o ícone do punho (círculo na cor que os rebeldes escolheram). O cartão abre sozinho (e pelo botão "Rebelião" do Líder, M). A) Lutar ou B) Reconhecer a independência.', q: 'reb=carta' },
+  { id: 'rebeliao-ataque', t: 'Rebelião: retomar a cidade (Ataque)', d: 'Rebelião em curso e seu batalhão de 30 no tile vizinho. Botão direito no tile > Entrar e vá à cidade: o Ataque começa (rebeldes passam de 30; vêm como reserva). Vencer devolve a cidade (humor -1) e some a fumaça.', q: 'reb=ataque&soldados=30' },
+  { id: 'rebeliao-sorteio', t: 'Rebelião: ninguém vai lutar', d: 'A rebelião está em curso e você não vai ao tile. Encerre o turno duas vezes: "Ninguém foi a ... Os rebeldes decidiram sozinhos." e, pelo sorteio, a cidade volta a você ou nasce uma facção (cor no mapa mundi).', q: 'reb=sorteio' },
+  { id: 'dungeon-portal', t: 'Dungeon: portal no tile', d: 'A torre achou uma dungeon no tile em que você está (marca válida só nesta rodada). Procure o portal roxo numa clareira: [E] entra, sem gastar ação. Dentro, tentar encerrar o turno avisa que não dá. A marca roxa aparece no minimapa e no Mapa M.', q: 'dung=portal' },
 ];
 const MUNDO_SCN_BASE = 'mundo=1&auto=1&mute=1&seed=11&';
 // Parâmetros da 8.5 (POIs viram sítios), também com ?mundo=1&auto=1&mute=1&seed=11:
@@ -181,7 +187,7 @@ function mundoScnLimpar(q) {
 // Gancho de scenarioApply (scenario.js). Devolve true se montou um cenário (a partida nova pula o livro do Líder e já abre o turno do Comandante).
 function mundoScenario() {
   const q = new URLSearchParams(location.search); if (!mapMundoOn()) return false;
-  if (mundoScnMissao(q) || mundoScnSite(q) || mundoScnRaid(q) || mundoScnEcon(q)) return true;   // site primeiro: os dois aceitam ouro=
+  if (mundoScnMissao(q) || mundoScnSite(q) || mundoScnRaid(q) || mundoScnEcon(q) || mundoScnRebel(q)) return true;   // site primeiro: os dois aceitam ouro=
   if (q.get('mortal') === '1') setGod(false);   // vale também depois de recarregar o tile (o criativo religa o modo deus a cada partida)
   if (q.get('bandidos') === 'inicio' && !wtX().init) {   // 8.7: partida normal (tiles dominados e bandos soltos), já no turno do Comandante com o mapa mundi
     G.introBook = false; STATE.phase = 'commander'; STATE.round = 1; STATE.rd.lvl = 3; STATE.rd.actions = maxActions();
@@ -238,6 +244,27 @@ function mundoScnRaid(q) {
   if (m !== 'defesa' && nb !== undefined) { b.tile = wtKey(nb); b.de = home }   // o batalhão sai da capital
   if (m === 'defesa' && nb !== undefined) a.tile = nb;
   if (m === 'saque') { a.tile = home; wtRaidArrive(G2, a, rg) }
+  return true;
+}
+
+// Cenários da 8.9 (reb=gatilho|carta|ataque|sorteio e dung=portal; soldados=N): a cidade NPC mais perto da capital vira sua; o batalhão de 30 fica num tile de terra vizinho dela
+// (b.de = a cidade). gatilho = humor -4 sem rebelião (encerre o turno); carta = rebelião nova no turno do Líder, com o cartão aberto; ataque e sorteio = rebelião em curso e já
+// escolhida (lutar), no turno do Comandante. dung=portal: o comandante já está no tile da capital e a torre marcou esse tile nesta rodada (o portal nasce ao abrir o tile).
+function mundoScnRebel(q) {
+  const m = q.get('reb'), d = q.get('dung'); if ((!m && !d) || wtX().init) return false;
+  const G2 = wtGraph(), home = G2.inicio.id, H = G2.nodes[home], w = wtX();
+  G.introBook = false; STATE.phase = 'commander'; STATE.round = 1; STATE.rd.lvl = 3; STATE.rd.actions = maxActions(); P.coins = q.has('ouro') ? +q.get('ouro') : 1000;
+  wtInit(G2, true); w.actors = []; w.turn = 'leader'; wtCommanderBegin(G2);
+  const b = wtEnsureBat(G2); BAT.kinds.forEach((kd, i) => batGain(b, kd, i === 0 ? (q.has('soldados') ? +q.get('soldados') : 20) : 0));
+  if (d) { w.dung = [{ tile: home, r: STATE.round }]; w.inTile = home; w.owed = 1; w.left = Math.max(0, w.left - 1); return true }
+  const city = G2.nodes.filter(n => n.tema === 'cidade' && !n.home).sort((a, c) => Math.hypot(a.x - H.x, a.z - H.z) - Math.hypot(c.x - H.x, c.z - H.z))[0]; if (!city) return false;
+  wtAnnex(G2, city.id); tileSt(wtKey(city.id)).humor = RAID_MOOD_MIN;
+  if (m === 'gatilho') return true;
+  wtRebelStart(G2, city.id); w.log = [];
+  if (m === 'carta') { w.turn = 'leader'; STATE.phase = 'leader'; setTimeout(() => { if (typeof wm3RebelCard === 'function') wm3RebelCard() }, 2200); return true }
+  wtRebelChoose(G2, 'fight');
+  const nb = G2.adj[city.id].map(x => x.to).find(t => !G2.nodes[t].mar && G2.nodes[t].tema !== 'cidade' && G2.nodes[t].tema !== 'vila');
+  if (m === 'ataque' && nb !== undefined) { b.tile = wtKey(nb); b.de = city.id }
   return true;
 }
 

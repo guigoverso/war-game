@@ -183,7 +183,8 @@ function tbRetakeStart(m) {
   const ex = wtRetakeExit(side, m.x, m.z, BATTLE_TILE.supplyRange);
   if (ex && ex.auto) { poiGarrisonRemove(ex.poi); poiSetOwner(ex.poi, 'player') }   // POI de saída tomado em silêncio
   const used = tbRetakeUsed(main, m), id = wtX().inTile;
-  const n = (main ? tbGarN(main) : WT.siegeStr) + used.reduce((s, p) => s + tbGarN(p), 0);
+  if (wtRebelOn(id)) wtRebelChoose(wtGraph(), 'fight');   // entrar para atacar a cidade rebelde vale como escolher lutar (8.9)
+  const n = (wtRebelOn(id) ? wtRebelTroops(wtGraph(), id) : main ? tbGarN(main) : WT.siegeStr) + used.reduce((s, p) => s + tbGarN(p), 0);   // rebeldes: sem teto de 30
   for (const p of (main ? [main] : []).concat(used)) if (p.gar) poiGarrisonRemove(p);   // quem defende é a guarnição e os reforços da batalha
   const F = tbForces({ tile: id, n }), geo = tbGeo({ x: P.x, z: P.z, ix: 0, iz: 0 });
   geo.ataque.start = { x: P.x, z: P.z }; geo.ataque.base = ex ? { x: ex.poi.cx, z: ex.poi.cz } : null;
@@ -196,6 +197,7 @@ function tbRetakeWin(mortos) {
   const r = BATTLE.real;
   for (const p of r.used) if (p.owner === 'bandit') { poiX().conq[p.id] = STATE.round; poiSetOwner(p, 'player') }
   wtRetakeEnd(wtGraph(), r.tile, true, mortos); r.out = { fim: false, steps: [] };
+  if (WORLD.home) rebTileSync(WORLD.home);   // rebelião vencida: a cidade carregada perde fumaça e ruínas (rebellion.js)
   if (typeof WM !== 'undefined') WM.key = null;   // o mapa mundi refaz as bandeiras
 }
 // Derrota no Ataque de retomada: como no Ataque do encontro (forma 3: o batalhão ativo se desfaz), com a tela de morte narrativa.

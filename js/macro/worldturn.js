@@ -26,7 +26,12 @@ function wtApply(s) {
     w.enc = s.enc && typeof s.enc === 'object' ? s.enc : null; w.inTile = typeof s.inTile === 'number' ? s.inTile : null;
     w.local = typeof s.local === 'number' ? s.local : null; w.spawn = !!s.spawn; w.entry = typeof s.entry === 'number' ? s.entry : -1;
     w.tow = s.tow && typeof s.tow === 'object' ? { r: +s.tow.r || 0, n: +s.tow.n || 0 } : null;   // torre de vigia: usos da rodada (macro/toll.js)
-    w.dung = Array.isArray(s.dung) ? s.dung.filter(d => d && typeof d.tile === 'number').map(d => ({ tile: d.tile, r: +d.r || 0 })) : [];   // dungeons achadas (só valem na rodada em que r = STATE.round)
+    w.dung = Array.isArray(s.dung) ? s.dung.filter(d => d && typeof d.tile === 'number').map(d => ({ tile: d.tile, r: +d.r || 0, done: !!d.done })) : [];   // dungeons achadas (só valem na rodada em que r = STATE.round)
+    const rb = s.reb;   // rebelião do tile em curso (macro/wtrebel.js, 8.9)
+    if (rb && typeof rb === 'object' && typeof rb.tile === 'number') w.reb = { tile: rb.tile, round: +rb.round || 0, stage: rb.stage === 'wait' ? 'wait' : 'decide',
+      choice: rb.choice === 'fight' || rb.choice === 'recognize' ? rb.choice : null, sup: Array.isArray(rb.sup) ? rb.sup.filter(i => typeof i === 'number') : [],
+      color: +rb.color || 0, flag: +rb.flag || 0, win: rb.win === true || rb.win === false ? rb.win : null };
+    if (typeof s.rebLast === 'number') w.rebLast = s.rebLast;
   }
   STATE.wt = w;
 }
