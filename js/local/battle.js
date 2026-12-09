@@ -61,10 +61,15 @@ function battleMakeArea() {
 // o.kind 'post' (Choque): posto sempre acordado, sem raio nem coleira, que manda soldados ao centro; o.side 'player' lança soldados do jogador (padrão: 'enemy').
 function battleAddGen(x, z, reserve, o) {
   o = o || {};
-  const y = tH(x, z), grp = new THREE.Group(), side = o.side || 'enemy', post = o.kind === 'post';
-  part(grp, GEO_BOX, 0.4, 3.2, 0.4, 0x4a3a2a, 0, 1.6, 0); part(grp, GEO_BOX, 1.5, 0.9, 0.1, side === 'player' ? (facColor(0) || 0x2a4a9a) : battleFoeColor(), 0.85, 2.7, 0);
-  grp.position.set(x, y, z); scene.add(grp);
-  const g = { x, z, y, side, kind: post ? 'post' : 'gen', radius: o.radius || BATTLE_MOD.genRadius, reserve, reserve0: reserve, awake: post, lot: null, nextAt: 0, group: grp };
+  const y = tH(x, z), side = o.side || 'enemy', post = o.kind === 'post';
+  const rebelFoe = side === 'enemy' && !!(BATTLE.geo && BATTLE.geo.rebel);   // cidade rebelde: surgimento e centro do alvo sem bandeira nem marcador (8.9 T8)
+  let grp = null;
+  if (!rebelFoe) {
+    grp = new THREE.Group();
+    part(grp, GEO_BOX, 0.4, 3.2, 0.4, 0x4a3a2a, 0, 1.6, 0); part(grp, GEO_BOX, 1.5, 0.9, 0.1, side === 'player' ? (facColor(0) || 0x2a4a9a) : battleFoeColor(), 0.85, 2.7, 0);
+    grp.position.set(x, y, z); scene.add(grp);
+  }
+  const g = { x, z, y, side, noMark: rebelFoe, kind: post ? 'post' : 'gen', radius: o.radius || BATTLE_MOD.genRadius, reserve, reserve0: reserve, awake: post, lot: null, nextAt: 0, group: grp };
   if (!post && BATTLE_MOD.showRings && new URLSearchParams(location.search).get('raios') !== '0') {
     g.ring = battleRing(x, z, g.radius, BATTLE_MOD.ringColor, 0.8);
     g.leashRing = battleRing(x, z, g.radius * BATTLE_MOD.leashMul, BATTLE_MOD.leashColor, 0.5);
@@ -162,6 +167,16 @@ function battleHeadTick() {
 function battleTickCatchUp() {
   const A = battleCfg('ataque'), T = BATTLE.target, c = BATTLE.mode === 'ataque' && T ? T : BATTLE.mode === 'choque' ? BATTLE.center : null;
   if (!c || P.dead) return;
+  const rb = BATTLE.mode === 'ataque' && BATTLE.geo && BATTLE.geo.rebel;
+  if (rb) {   // cidade rebelde: o jogador começa na borda do anel (REBT.enter); quem ficou longe dele é levado para perto, na formação (8.9 T8)
+    if (Math.hypot(P.x - c.x, P.z - c.z) > rb.edgeR + REBT.teleMargin) return;
+    for (const a of ALLIES) {
+      if (!a.alive || Math.hypot(a.x - P.x, a.z - P.z) < BATTLE_MOD.teleFar) continue;
+      const s = battleFormSpot(a), f = battleFree(s.x, s.z);
+      a.x = f[0]; a.z = f[1]; a.y = tH(a.x, a.z); a.vy = 0; a.path = null; if (a.group) a.group.position.set(a.x, a.y, a.z);
+    }
+    return;
+  }
   const R = BATTLE.mode === 'ataque' ? A.alert : BATTLE.centerR;
   if (Math.hypot(P.x - c.x, P.z - c.z) > R) return;
   if (BATTLE.mode === 'ataque') battleFoeCatchUp(c);
@@ -226,6 +241,7 @@ function battleMarks(g, f, sc, k, units) {
       g.lineWidth = 2 * k; g.strokeStyle = hex6(BATTLE_MOD.ringColor); g.beginPath(); g.arc(x, y, q.radius * sc, 0, 6.283); g.stroke();
       g.strokeStyle = hex6(BATTLE_MOD.leashColor); g.setLineDash([6 * k, 5 * k]); g.beginPath(); g.arc(x, y, q.radius * BATTLE_MOD.leashMul * sc, 0, 6.283); g.stroke(); g.setLineDash([]);
     }
+    if (q.noMark) continue;   // cidade rebelde: sem o quadrado do ponto de surgimento
     g.fillStyle = q.side === 'player' || (T && q === T.gen && T.captured) ? hex6(facColor(0) || 0x2a4a9a) : '#b02020'; g.strokeStyle = '#fff'; g.lineWidth = 1.5 * k; g.fillRect(x - 5 * k, y - 5 * k, 10 * k, 10 * k); g.strokeRect(x - 5 * k, y - 5 * k, 10 * k, 10 * k);
   }
   if (units) {

@@ -190,7 +190,7 @@ function tbRetakeStart(m) {
   geo.ataque.start = { x: P.x, z: P.z }; geo.ataque.base = ex ? { x: ex.poi.cx, z: ex.poi.cz } : null;
   Object.assign(geo, F, { real: { retake: true, tile: id, used, layout: 'invasao', mode: 'ataque' } });
   if (wtRebelOn(id)) {   // cor, nome e ponto de saída dos reforços (dentro da cidade) dos rebeldes: battle.js usa em uniformes, bandeiras e textos
-    geo.rebel = { color: FAC_COLORS[wtRebel().color].c, name: wtName(wtGraph(), id), satR: clamp(m.half * REBT.satFrac, REBT.satMin, REBT.satMax) };
+    geo.rebel = { color: FAC_COLORS[wtRebel().color].c, name: wtName(wtGraph(), id), edgeR: m.half + REBT.enter, satR: clamp(m.half * REBT.satFrac, REBT.satMin, REBT.satMax) };
   }
   tbDirty = true; BATTLE.geo = geo; G.introBook = false;
   battleStartAtaque({ poi: main, pois: used });
