@@ -58,6 +58,8 @@ O usuário decide **uma vez no começo** e testa **uma vez no fim**; no meio a I
 3. `/fechar-feature`: entrega a V1 com a lista de todas as decisões, o cenário de testes (`MUNDO_SCN` + galeria) e o roteiro de teste. O usuário testa a feature inteira e manda **uma lista única**; as correções vêm em lote até ele aprovar.
 Isto vale no lugar de "esperar aprovação a cada passo" nas skills antigas; as demais regras deste arquivo continuam valendo.
 
+**Sessões (regra do usuário, 2026-12-09; repetida duas vezes, não esquecer):** a sessão **pai** faz só o briefing, as decisões e o planejamento em tarefas. Cada tarefa informa o **modelo** do Claude (Opus, Sonnet ou Haiku), o **effort** e se pode rodar **em paralelo** com outra. Depois, **cada tarefa é feita em uma sessão NOVA, aberta pela sessão pai** (`start_session`) com as configurações da tarefa, para manter o contexto pequeno. A sessão pai **não implementa tarefas**: abre as sessões, confere o resultado (diff e testes) e entrega. Vale também para os lotes de correção depois do teste do usuário (`/fechar-feature`, parte B).
+
 ## Como responder
 - **Notificações (toast, aviso na tela, relatório da rodada):** nenhuma notificação nova entra sem aprovação do usuário. Antes de criar, diga qual é o **gatilho** e qual é a **mensagem**; no fluxo acima, a aprovação acontece no briefing único (o que não foi listado e aprovado fica silencioso).
 - Quando o usuário perguntar se algo é possível ("tem como...?", "dá para...?"), responda com uma **previsão** (viabilidade, como ficaria, custo e riscos) e **não implemente** até ele pedir.
