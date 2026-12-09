@@ -88,11 +88,12 @@ ok(!w1.fim && run('wtX().enc')===null && run('wtX().actors.some(a=>a.id===99)')=
 // derrota: morre, perde ouro, sem dívida
 run(`wtX().actors.push({id:98,kind:"bandit",tile:${alvo},str:30,stay:0})`); run('wtX().enc={actor:98,bat:wtActive().id,tile:wtNode(wtActive().tile),mover:"player",layout:"campo",n:30}');
 const d1 = JSON.parse(run('JSON.stringify(wtBattleEnd(G,false,0))'));
-ok(d1.fim === true && run('batList("player").length')===0 && run('Ledger.get("gold")')===350 && run('wtX().left')===0, 'derrota: batalhão destruído, perde 150 de ouro, a rodada acaba');
+ok(d1.fim === true && run('batList("player").length')===1 && run('batList("player")[0].tile')===run('wtKey(G.inicio.id)') && run('Ledger.get("gold")')===350 && run('wtX().left')===0, 'derrota: batalhão destruído, perde 150 de ouro, a rodada acaba e nasce um de resgate na capital');
 run('Ledger.set("gold",40)'); run('batCreate("player","w1",{soldier:5},{},1)'); run('wtX().act=batList("player")[0].id');
 run('wtX().enc={actor:0,bat:wtX().act,tile:1,mover:"npc",layout:"defesa",n:5}'); run('wtBattleEnd(G,false,0)');
 ok(run('Ledger.get("gold")')===0, 'ouro baixo: perde só o que tem (nunca dívida)');
 // sem batalhão: o turno do Comandante fica sem ninguém; o Líder cria o de resgate (só o ponto) no turno dele
+run('for(const b of batList("player"))batDestroy(b.id); wtX().act=0');
 run('wtX().turn="leader"; wtCommanderBegin(G)');
 ok(run('batList("player").length')===0 && run('wtActive()')===null, 'sem batalhão: nada nasce sozinho no turno do Comandante');
 run('wtX().turn="leader"; STATE.phase="leader"; STATE.rd.actions=1');
@@ -253,8 +254,9 @@ const f2b = JSON.parse(run(`JSON.stringify(wtDeath(G,${oth},2))`));
 ok(f2b.form===3 && f2b.sozinho===true && run(`batGet(${oth})`)===null, 'forma 2 sem soldados vira forma 3 ("atacou sozinho"): o batalhão se desfaz');
 ok(run('Ledger.get("gold")')>=0, 'nunca dívida');
 const f3 = JSON.parse(run('JSON.stringify(wtDeath(G,wtActive().id,3))'));
-ok(f3.form===3 && f3.restam===0 && f3.fim===true && run('wtX().left')===0 && run('wtX().act')===0, 'forma 3 sem outro batalhão: o turno do Comandante acaba');
+ok(f3.form===3 && f3.restam===0 && f3.fim===true && run('wtX().left')===0 && run('batList("player").length')===1 && run('wtX().act')===run('batList("player")[0].id'), 'forma 3 sem outro batalhão: o turno do Comandante acaba e nasce um de resgate na capital');
 // forma 3 com outro batalhão: passa o comando
+run('for(const b of batList("player"))batDestroy(b.id)');
 run('wtX().turn="leader"; wtCommanderBegin(G); wtX().actors=[]');
 run('{const a=batCreate("player",wtKey(G.inicio.id),{soldier:5},{},3),b=batCreate("player",wtKey(G.inicio.id),{soldier:5},{},3); wtX().act=a.id; wtX().second=b.id}');
 const f4 = JSON.parse(run('JSON.stringify(wtDeath(G,wtActive().id,3))'));

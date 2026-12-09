@@ -322,6 +322,7 @@ function wtDeath(G, id, form) {
     wtLog(txtWtFainted(name, form));
   }
   w.enc = null; const lv = w.inTile !== null || w.owed > 0 ? wtLeave(G) : null, restam = batList('player').length;
+  if (form === 3 && !restam && G.inicio) wtCreate(G, G.inicio.id, true);   // era o último batalhão: um de resgate nasce na capital, sem ponto nem ouro (o turno acaba igual)
   return { form, sozinho, soldados: form === 3 ? sold : lostSold, ouro: gold, restam, fim: restam === 0, steps: lv ? lv.steps : [], mun: form !== 3 };
 }
 // A batalha encerrou a ação do jogador (qualquer que seja o movimento que sobrava): agora os NPCs dão o passo deles. Devolve [{npc}].
