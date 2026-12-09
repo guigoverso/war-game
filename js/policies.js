@@ -85,7 +85,7 @@ function rollPolicy(force){
   const mc=typeof fevMedCard==='function'?fevMedCard():null;   // mediação entre facções NPC rivais (facevents.js): só o raid de bandidos passa na frente
   if(mc&&!(pick&&pick.d.id==='raid')){P.pending=mc;polNoteUpdate();return}
   if(!(pick&&pick.d.id==='raid')){const gc=typeof gevCard==='function'?gevCard():null;if(gc){P.pending=gc;polNoteUpdate();return}}   // evento global (globalev.js, F5c): o raid passa na frente
-  if(!pick)return;
+  if(!pick){polNoteUpdate();return}
   P.pending={pid:pick.d.id,city:pick.city?pick.city.id:-1,round:STATE.round};
   if(pick.d.id==='raid'&&mapMundoOn()&&WORLD.win&&typeof WORLD.win.node==='number'&&wtGraph())P.pending.raidId=wtRaidPolicy(wtGraph(),WORLD.win.node);   // mundo novo: a raid nasce no mapa mundi, a 3 a 5 tiles (macro/wtraid.js)
   if(pick.d.data)P.pending.data=pick.d.data(rng);   // dados extras sorteados (ex.: qual rota de caravana)
@@ -95,15 +95,16 @@ function rollPolicy(force){
 Hooks.on('leaderTurn',()=>{const f=POL.forceNext;POL.forceNext=false;rollPolicy(f)});
 
 // ---------- notificação no canto superior direito ----------
+const polRebTile=()=>typeof wtRebel==='function'&&mapMundoOn()&&!!wtRebel()&&wtRebel().stage==='decide';   // há cartão de rebelião do tile esperando decisão
 function polNoteUpdate(){
   let el=document.getElementById('polnote');
   if(!el){
     el=document.createElement('div');el.id='polnote';
     el.style.cssText='position:fixed;top:14px;right:14px;z-index:45;max-width:290px;background:#4a2a12;border:3px solid #1e1006;color:#ffe9b0;padding:10px 14px;font-size:15px;line-height:1.4;box-shadow:0 4px 0 rgba(0,0,0,.4);cursor:pointer;display:none';
-    el.onclick=()=>{if(STATE.pol&&STATE.pol.pending)showPolicy()};
+    el.onclick=()=>{if(STATE.pol&&STATE.pol.pending)showPolicy();else if(polRebTile())wm3RebelCard()};
     document.body.appendChild(el);
   }
-  const pd=STATE.pol&&STATE.pol.pending,d=pd&&POL.byId[pd.pid];
+  const pd=STATE.pol&&STATE.pol.pending,rt=!pd&&polRebTile(),d=pd?POL.byId[pd.pid]:rt?{name:TXT_REBEL_TILE}:null;   // rebelião do tile (8.9) pede decisão: mesmo aviso, sem ser política sorteada
   const show=!!d&&STATE.phase==='leader'&&!G.panel&&!(polWin&&polWin.isOpen());   // com algum painel aberto (livro, pausa...) a notificação some; o livro tem o botão "Abrir"
   el.style.display=show?'block':'none';
   if(show)el.innerHTML='📜 <b>Política a decidir</b><br><small>'+d.name+' — abra o livro na mesa (E) para decidir. Você só encerra o turno depois.</small>';
@@ -243,7 +244,8 @@ function polInfoHtml(){
 function polBookHtml(){
   normalizePol();const P=STATE.pol;let h=polInfoHtml();
   if(P.pending)h+='<p class="ldwarn"><button data-a="polopen">Abrir a política a decidir</button></p>';
-  if(typeof wtRebel==='function'&&mapMundoOn()&&wtRebel()&&wtRebel().stage==='decide')h+='<p class="ldwarn"><button data-a="rebopen">'+TXT_REBEL_TILE+'</button></p>';   // cartão da rebelião do tile (8.9): só abre por aqui ou pelo botão do modo Líder
+  if(polRebTile())h+='<p class="ldwarn"><button data-a="rebopen">'+TXT_REBEL_TILE+'</button></p>';   // cartão da rebelião do tile (8.9): só abre por aqui ou pelo botão do modo Líder
+  else if(typeof wtRebelDecided==='function'&&wtRebelDecided())h+='<p><button data-a="rebopen">Ver a política decidida ('+TXT_REBEL_TILE+')</button></p>';   // já decidida: só leitura
   else{const lg=P.log.length?P.log[P.log.length-1]:null;if(lg&&lg.round===STATE.round&&POL.byId[lg.pid])h+='<p><button data-a="polview">Ver a política decidida</button></p>'}
   h+=typeof meetBookHtml==='function'?meetBookHtml():'';
   const pr=playerCities().filter(c=>ec(c).press);

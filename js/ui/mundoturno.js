@@ -279,12 +279,20 @@ function wm3LeadAct(a) {
 // Cartão da rebelião (etapa 8.9, turno do Líder): lutar (o Ataque no tile) ou reconhecer a independência. Reabre pelo botão "Rebelião" do modo Líder enquanto não escolhe.
 let wm3RebelWin = null;
 function wm3RebelCard() {
-  const r = wtRebel(), G2 = wtGraph(); if (!r || r.stage !== 'decide' || !G2) return;
-  const nome = wtName(G2, r.tile), apoio = r.sup.length ? r.sup.map(i => facOf(i).name).join(', ') : '';
+  const r = wtRebel(), G2 = wtGraph(), dec = wtRebelDecided(), ro = !(r && r.stage === 'decide');   // ro: já decidida, só leitura
+  if (!G2 || (ro && !dec)) return;
+  const src = ro ? dec : r, nome = ro ? dec.nome : wtName(G2, r.tile), apoio = src.sup.length ? src.sup.map(i => facOf(i).name).join(', ') : '';
   if (!wm3RebelWin) wm3RebelWin = UI.window({ title: txtRebelCardTitle(nome), width: 480, z: 70 });
   wm3RebelWin.body.innerHTML = '<p style="line-height:1.5">' + txtRebelCardBody(nome, apoio) + '</p>'
     + '<p><b>A.</b> ' + TXT_REBEL_FIGHT + '<br><span class="ldsm">' + TXT_REBEL_FIGHT_HINT + '</span></p>'
     + '<p><b>B.</b> ' + TXT_REBEL_RECOGNIZE + '<br><span class="ldsm">' + TXT_REBEL_RECOGNIZE_HINT + '</span></p>';
+  if (ro) {   // revisão: a escolha feita em destaque, sem botões de decisão
+    const hl = k => dec.choice === k ? 'border:3px solid #ffd24a;background:rgba(255,210,74,.12);padding:6px' : 'opacity:.45;padding:6px';
+    wm3RebelWin.body.innerHTML = '<p style="line-height:1.5">' + txtRebelCardBody(nome, apoio) + '</p>'
+      + '<div style="' + hl('fight') + '"><b>A.</b> ' + TXT_REBEL_FIGHT + '<br><span class="ldsm">' + TXT_REBEL_FIGHT_HINT + '</span></div>'
+      + '<div style="margin-top:6px;' + hl('recognize') + '"><b>B.</b> ' + TXT_REBEL_RECOGNIZE + '<br><span class="ldsm">' + TXT_REBEL_RECOGNIZE_HINT + '</span></div>';
+    wm3RebelWin.foot.innerHTML = ''; wm3RebelWin.foot.append(UI.button('Fechar', 'alt', () => wm3RebelWin.close())); wm3RebelWin.open(); return;
+  }
   const done = c => { wtRebelChoose(G2, c); wm3RebelWin.close(); if (WM.open && WM.built) { WM.key = null; const s = WM.sel; wm3Close(); wm3Open(); wm3Select(s) } };
   wm3RebelWin.foot.innerHTML = ''; wm3RebelWin.foot.append(UI.button('B. ' + TXT_REBEL_RECOGNIZE, 'alt', () => done('recognize')), UI.button('A. ' + TXT_REBEL_FIGHT, 'gold', () => done('fight')));
   wm3RebelWin.open(); for (const ms of [60, 200, 500]) setTimeout(() => { if (wm3RebelWin.isOpen() && document.pointerLockElement) document.exitPointerLock() }, ms);

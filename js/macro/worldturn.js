@@ -32,6 +32,7 @@ function wtApply(s) {
       choice: rb.choice === 'fight' || rb.choice === 'recognize' ? rb.choice : null, sup: Array.isArray(rb.sup) ? rb.sup.filter(i => typeof i === 'number') : [],
       color: +rb.color || 0, flag: +rb.flag || 0, win: rb.win === true || rb.win === false ? rb.win : null };
     if (w.reb && rb.paused) w.reb.paused = true;   // Ataque interrompido ao sair do tile: a rebelião segue pendente na próxima rodada
+    if (s.rebDec && typeof s.rebDec === 'object') w.rebDec = s.rebDec;   // retrato da decisão da rebelião (revisão do cartão, T7)
     if (typeof s.rebLast === 'number') w.rebLast = s.rebLast;
   }
   STATE.wt = w;

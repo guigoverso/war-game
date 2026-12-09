@@ -22,6 +22,8 @@ const TXT_REBEL_RECOGNIZE = 'Reconhecer a independência';
 const TXT_REBEL_RECOGNIZE_HINT = 'A cidade deixa de ser sua; as outras cidades ficam mais descontentes.';
 // Mapa mundi: legenda do ícone do punho sobre o tile rebelde e botão do modo criativo.
 const TXT_REBEL_TILE = 'Rebelião';
+// Nome do dono do tile no Mapa mundi (painel e etiqueta) enquanto a rebelião dura: a cidade é dos rebeldes, nunca "sem facção".
+const TXT_REBEL_OWNER = 'Rebeldes · em rebelião';
 const TXT_REBEL_INVOKE = 'Rebelar a cidade';
 // Notificação ao tomar a prefeitura rebelde enquanto ainda há rebeldes nas ruas (substitui o aviso da tomada comum no Ataque à cidade rebelde).
 const txtRebelPrefeitura = nome => 'A prefeitura de ' + nome + ' caiu, mas ainda se ouve tiro nas ruas.';

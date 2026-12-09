@@ -54,8 +54,11 @@ function wtRebelCheck(G) {
   return wtRebelStart(G, c[0]) ? c[0] : -1;
 }
 // A escolha do cartão: 'fight' (vai lutar no tile) ou 'recognize' (a cidade sai na hora e as outras ficam mais descontentes).
+// Retrato da decisão (para rever o cartão no Livro, só leitura): vale enquanto a rebelião existir e até o fim da rodada em que acabou.
+const wtRebelDecided = () => { const d = wtX().rebDec; return d && (wtRebel() || d.round === STATE.round) ? d : null };
 function wtRebelChoose(G, choice) {
   const r = wtRebel(); if (!r || r.stage !== 'decide') return false;
+  if (choice === 'fight' || choice === 'recognize') wtX().rebDec = { tile: r.tile, round: STATE.round, choice, nome: wtName(G, r.tile), sup: r.sup.slice() };
   if (choice === 'fight') { r.choice = 'fight'; r.stage = 'wait'; return true }
   if (choice !== 'recognize') return false;
   r.choice = 'recognize'; wtRebelLeave(G);
