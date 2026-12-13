@@ -71,3 +71,12 @@ Arquivos: T4 `macro/wtrebel.js`, `ui/mundoturno.js`, `texts/rebel-texts.js`, `ma
 | Tarefa | Itens | Modelo | Effort | Paralelo |
 |---|---|---|---|---|
 | T11 Cidades no Livro, fim da rebelião após a morte e batalhão (reproduzir de ponta a ponta) | 1, 2, 3 | Opus | alto | não (única) |
+
+# Sexta lista do usuário (2026-12-13): decisões
+1. Batalhão de resgate confirmado, mas com 1 soldado (o próprio jogador). Quando todos os batalhões morrem o turno do Comandante termina; o novo batalhão só é criado no próximo turno.
+2. Item 15 (cor do tile) não foi visto: encerrado.
+3. O batalhão que renasce estava com 0 soldados; o jogador conta como soldado, então o mínimo é 1.
+
+| Tarefa | Itens | Modelo | Effort | Paralelo |
+|---|---|---|---|---|
+| T12 Batalhão de resgate com 1 soldado, criado no próximo turno | 1, 3 | Sonnet | médio | não (única) |
