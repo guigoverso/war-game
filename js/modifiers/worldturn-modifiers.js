@@ -22,8 +22,8 @@ const WT = {
   // Multiplicador do custo da estrada (a trilha vale 1): a estrada é mais barata. Padrão: 0.6
   roadMul: 0.6,
   // Batalhões (etapa 8.2): soldados do PRIMEIRO batalhão do jogo (grátis, com o kit; o comandante sozinho já é um batalhão), do batalhão de resgate (sem nenhum batalhão: só custa o ponto do Líder,
-  // nasce sem soldados) e do batalhão contratado no turno do Líder (custa o ouro abaixo, mais o ponto). Padrão: 0, 0, 10
-  firstSoldiers: 0, rescueSoldiers: 0, newSoldiers: 10,
+  // nasce com 1, o próprio jogador: o mínimo de um batalhão; ver rescue em STATE.wt) e do batalhão contratado no turno do Líder (custa o ouro abaixo, mais o ponto). Padrão: 0, 1, 10
+  firstSoldiers: 0, rescueSoldiers: 1, newSoldiers: 10,
   // Ouro do contrato de um batalhão novo (a tropa e o comandante; nunca vira dívida). O ponto do Líder está em ECON.act.battalion. Padrão: 1000
   newGold: 1000,
   // Doação entre batalhões na mesma cidade ou vila sua: quantos soldados passam por clique de "doar um pouco" (o outro botão passa todos). Padrão: 10

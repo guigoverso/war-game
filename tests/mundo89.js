@@ -92,11 +92,11 @@ srv.listen(0, '127.0.0.1', async () => {
     const r = await page.evaluate(id => { const od = tileOwner(wtKey(id), null), nova = !!(STATE.reb && STATE.reb.nfacs.some(f => 'f' + f.id === od)), n = wtGraph().nodes[id];
       const fid = nova ? +od.slice(1) : -1, rep = STATE.rd.report.concat(STATE.rd.now).join('|'), rel = nova ? relOf(fid).v : null;
       if (nova) WORLD.factions = [];   // facção nova: vale sem WORLD.factions (refeita por tile)
-      return { od, nova, round: STATE.round, reb: !!wtRebel(), bats: batList('player').length, capital: batList('player').every(b => b.tile === wtKey(wtGraph().inicio.id)), rep, rel, relLost: REBT.relLost, nome: wm3OwnerName(n), idx: wm3OwnerIdx(n), meu: STATE.fac.color } }, t);
+      return { od, nova, round: STATE.round, reb: !!wtRebel(), bats: batList('player').length, sold: batList('player').reduce((s, b) => s + batTotal(b), 0), capital: batList('player').every(b => b.tile === wtKey(wtGraph().inicio.id)), rep, rel, relLost: REBT.relLost, nome: wm3OwnerName(n), idx: wm3OwnerIdx(n), meu: STATE.fac.color } }, t);
     ok(r.round === r0 + 1 && !r.reb, 'derrota: a morte encerra a rodada e a rebelião já acabou no novo turno', JSON.stringify({ r0, round: r.round, reb: r.reb }));
     ok(/^f\d+$/.test(r.od || '') && r.nova && r.nome && !/extinta|Azul/.test(r.nome) && r.idx !== r.meu, 'derrota: a cidade perdida aparece com a facção nova (nome e cor), não "extinta" nem a cor do jogador', JSON.stringify(r));
     ok(r.rel === r.relLost && !/Ningu[eé]m foi/.test(r.rep), 'derrota: relação de quem lutou e perdeu, sem "ninguém foi"', JSON.stringify({ rel: r.rel, rep: r.rep.slice(0, 160) }));
-    ok(r.bats === 1 && r.capital, 'derrota: o batalhão que caiu se desfaz e nasce um de resgate na capital', JSON.stringify({ bats: r.bats, capital: r.capital }));
+    ok(r.bats === 1 && r.capital && r.sold === 1, 'derrota: o batalhão que caiu se desfaz e no início do turno seguinte nasce um de resgate na capital com 1 soldado', JSON.stringify({ bats: r.bats, capital: r.capital, sold: r.sold }));
     const lv = await livro(page);
     ok(lv.length === 1 && lv[0].includes('🏛'), 'derrota: a aba Cidades do Livro mostra só a capital, sem sumir', JSON.stringify(lv));
     ok(errs.length === n0, 'derrota: sem erro no console', errs.slice(n0).join(' | ')); await page.close();

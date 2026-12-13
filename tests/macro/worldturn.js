@@ -46,7 +46,7 @@ run('wtX().turn="commander"'); ok(run(`wtDonate(G,${b1},${b2},1)`)===0, 'doar s�
 run(`batDestroy(${b2})`); run('STATE.rd.lvl=1');
 // resgate: sem batalhão nenhum, o novo custa só o ponto e nasce sem soldados, com o kit
 run(`batDestroy(${b1})`); run('STATE.rd.actions=2; Ledger.set("gold",10)');
-ok(run('wtCreate(G,H).ok')===true && run('Ledger.get("gold")')===10 && run('STATE.rd.actions')===1 && run('batTotal(batList("player")[0])')===0 && run('batList("player")[0].mun.pistol')===30, 'resgate: só o ponto, sem soldados, com o kit');
+ok(run('wtCreate(G,H).ok')===true && run('Ledger.get("gold")')===10 && run('STATE.rd.actions')===1 && run('batTotal(batList("player")[0])')===1 && run('batList("player")[0].mun.pistol')===30, 'resgate: só o ponto, 1 soldado (o jogador), com o kit');
 run('batDestroy(batList("player")[0].id); STATE.rd.actions=0');
 ok(run('wtCreate(G,H).why')==='ponto', 'resgate também exige o ponto');
 ok(run('wtEnsureBat(G)')===null, 'wtEnsureBat não cria sozinho depois do primeiro do jogo');
@@ -88,16 +88,20 @@ ok(!w1.fim && run('wtX().enc')===null && run('wtX().actors.some(a=>a.id===99)')=
 // derrota: morre, perde ouro, sem dívida
 run(`wtX().actors.push({id:98,kind:"bandit",tile:${alvo},str:30,stay:0})`); run('wtX().enc={actor:98,bat:wtActive().id,tile:wtNode(wtActive().tile),mover:"player",layout:"campo",n:30}');
 const d1 = JSON.parse(run('JSON.stringify(wtBattleEnd(G,false,0))'));
-ok(d1.fim === true && run('batList("player").length')===1 && run('batList("player")[0].tile')===run('wtKey(G.inicio.id)') && run('Ledger.get("gold")')===350 && run('wtX().left')===0, 'derrota: batalhão destruído, perde 150 de ouro, a rodada acaba e nasce um de resgate na capital');
+ok(d1.fim === true && run('batList("player").length')===0 && run('wtX().rescue')===true && run('Ledger.get("gold")')===350 && run('wtX().left')===0, 'derrota: batalhão destruído, perde 150 de ouro, a rodada acaba e NÃO nasce batalhão na hora (flag de resgate)');
+run('wtX().turn="leader"; wtX().rescue=true; wtCommanderBegin(G)');
+ok(run('batList("player").length')===1 && run('batList("player")[0].tile')===run('wtKey(G.inicio.id)') && run('batTotal(wtActive())')===1 && run('wtX().rescue')===false && run('Ledger.get("gold")')===350, 'início do próximo turno do Comandante: nasce o de resgate na capital, 1 soldado, sem custo');
+run('wtApply(JSON.parse(JSON.stringify(STATE.wt)))'); run('wtX().rescue=true; wtApply(JSON.parse(JSON.stringify(STATE.wt)))');
+ok(run('wtX().rescue')===true, 'a flag de resgate sobrevive a salvar/carregar'); run('wtX().rescue=false; for(const b of batList("player"))batDestroy(b.id)');
 run('Ledger.set("gold",40)'); run('batCreate("player","w1",{soldier:5},{},1)'); run('wtX().act=batList("player")[0].id');
 run('wtX().enc={actor:0,bat:wtX().act,tile:1,mover:"npc",layout:"defesa",n:5}'); run('wtBattleEnd(G,false,0)');
 ok(run('Ledger.get("gold")')===0, 'ouro baixo: perde só o que tem (nunca dívida)');
 // sem batalhão: o turno do Comandante fica sem ninguém; o Líder cria o de resgate (só o ponto) no turno dele
-run('for(const b of batList("player"))batDestroy(b.id); wtX().act=0');
+run('for(const b of batList("player"))batDestroy(b.id); wtX().act=0; wtX().rescue=false');
 run('wtX().turn="leader"; wtCommanderBegin(G)');
 ok(run('batList("player").length')===0 && run('wtActive()')===null, 'sem batalhão: nada nasce sozinho no turno do Comandante');
 run('wtX().turn="leader"; STATE.phase="leader"; STATE.rd.actions=1');
-ok(run('wtCreate(G,H).ok')===true && run('wtActive().tile')===run('wtKey(H)') && run('Ledger.get("gold")')===0 && run('batTotal(wtActive())')===0, 'resgate no turno do Líder: grátis na capital, sem soldados');
+ok(run('wtCreate(G,H).ok')===true && run('wtActive().tile')===run('wtKey(H)') && run('Ledger.get("gold")')===0 && run('batTotal(wtActive())')===1, 'resgate no turno do Líder: grátis na capital, 1 soldado');
 run('STATE.phase="commander"; wtCommanderBegin(G); batGain(wtActive(),"soldier",6)');
 
 // NPC dá um passo por ação; bandido caça batalhão à vista; defesa na cidade
@@ -254,9 +258,9 @@ const f2b = JSON.parse(run(`JSON.stringify(wtDeath(G,${oth},2))`));
 ok(f2b.form===3 && f2b.sozinho===true && run(`batGet(${oth})`)===null, 'forma 2 sem soldados vira forma 3 ("atacou sozinho"): o batalhão se desfaz');
 ok(run('Ledger.get("gold")')>=0, 'nunca dívida');
 const f3 = JSON.parse(run('JSON.stringify(wtDeath(G,wtActive().id,3))'));
-ok(f3.form===3 && f3.restam===0 && f3.fim===true && run('wtX().left')===0 && run('batList("player").length')===1 && run('wtX().act')===run('batList("player")[0].id'), 'forma 3 sem outro batalhão: o turno do Comandante acaba e nasce um de resgate na capital');
+ok(f3.form===3 && f3.restam===0 && f3.fim===true && run('wtX().left')===0 && run('batList("player").length')===0 && run('wtX().rescue')===true, 'forma 3 sem outro batalhão: o turno do Comandante acaba e o de resgate só nasce no próximo turno');
 // forma 3 com outro batalhão: passa o comando
-run('for(const b of batList("player"))batDestroy(b.id)');
+run('for(const b of batList("player"))batDestroy(b.id); wtX().rescue=false');
 run('wtX().turn="leader"; wtCommanderBegin(G); wtX().actors=[]');
 run('{const a=batCreate("player",wtKey(G.inicio.id),{soldier:5},{},3),b=batCreate("player",wtKey(G.inicio.id),{soldier:5},{},3); wtX().act=a.id; wtX().second=b.id}');
 const f4 = JSON.parse(run('JSON.stringify(wtDeath(G,wtActive().id,3))'));

@@ -5,7 +5,7 @@
 // (battalion.js) e o tile é a chave 'w'+id do ponto. Fluxo: turno do Líder (wtCreate/wtDonate) -> wtCommanderBegin -> o jogador age (wtMove) e, a cada ação gasta,
 // os NPCs dão UM passo (wtStepNpcs) -> encontro no mesmo tile = batalha (wtEnc) -> wtBattleEnd/wtAutoBattle -> wtEnd (sobra de ações vira passos, cerco cai, resumo).
 // Números em WT (worldturn-modifiers.js); textos em worldturn-texts.js. Determinístico: o sorteio usa G.seed e o contador STATE.wt.rs.
-const wtFresh = () => ({ rs: 0, seq: 0, pool: 0, left: 0, act: 0, turn: 'leader', actors: [], log: [], enc: null, idle: 0, init: false, inTile: null, owed: 0, mv: 0, born: 0, local: null, spawn: false, entry: -1, tow: null, dung: [], calm: false });
+const wtFresh = () => ({ rs: 0, seq: 0, pool: 0, left: 0, act: 0, turn: 'leader', actors: [], log: [], enc: null, idle: 0, init: false, inTile: null, owed: 0, mv: 0, born: 0, rescue: false, local: null, spawn: false, entry: -1, tow: null, dung: [], calm: false });
 const wtX = () => STATE.wt || (STATE.wt = wtFresh());
 const wtKey = id => 'w' + id, wtNode = key => +String(key).slice(1);
 const wtLvl = () => (STATE.rd && STATE.rd.lvl) || 1;
@@ -20,7 +20,7 @@ function wtApply(s) {
   const w = wtFresh();
   if (s && typeof s === 'object') {
     for (const k of ['rs', 'seq', 'pool', 'left', 'act', 'idle', 'owed', 'mv', 'born']) w[k] = +s[k] || 0;
-    w.calm = !!s.calm; w.turn = s.turn === 'commander' ? 'commander' : 'leader'; w.init = !!s.init;
+    w.calm = !!s.calm; w.rescue = !!s.rescue; w.turn = s.turn === 'commander' ? 'commander' : 'leader'; w.init = !!s.init;
     w.actors = Array.isArray(s.actors) ? s.actors.filter(a => a && typeof a.tile === 'number' && a.str > 0) : [];
     w.log = Array.isArray(s.log) ? s.log.filter(t => typeof t === 'string') : [];
     w.enc = s.enc && typeof s.enc === 'object' ? s.enc : null; w.inTile = typeof s.inTile === 'number' ? s.inTile : null;
@@ -87,7 +87,8 @@ function wtInit(G, semDominio) {
 // Garante o batalhão ativo. Só o PRIMEIRO do jogo nasce sozinho (grátis, com o kit); quem perdeu todos cria o de resgate no turno do Líder (wtCreate).
 function wtEnsureBat(G) {
   const w = wtX(); let b = batGet(w.act) || batList('player')[0] || null;
-  if (!b && !w.born) { const r = wtCreate(G, G.inicio ? G.inicio.id : 0, true); b = r.b || null }
+  if (!b && (!w.born || w.rescue)) { const r = wtCreate(G, G.inicio ? G.inicio.id : 0, true); b = r.b || null }   // w.rescue: o último morreu; o de resgate nasce agora, no início deste turno
+  if (b) w.rescue = false;
   w.act = b ? b.id : 0; return b;
 }
 // Começa o turno do Comandante: pool pelo nível, batalhão ativo garantido.
@@ -123,7 +124,7 @@ function wtCreate(G, id, force) {
   const w = wtX(), none = c.none, first = c.first, cost = c.cost;
   if (c.pt) spendAct('battalion'); if (cost) Ledger.spend({ gold: cost });
   const sold = first ? WT.firstSoldiers : none ? WT.rescueSoldiers : WT.newSoldiers;
-  const b = batCreate('player', wtKey(id), sold ? { soldier: sold } : {}, none ? WT.kit : {}, wtLvl()); w.born++;
+  const b = batCreate('player', wtKey(id), sold ? { soldier: sold } : {}, none ? WT.kit : {}, wtLvl()); w.born++; w.rescue = false;
   if (!w.act || none) w.act = b.id;
   wtLog(txtWtCreated(wtName(G, id))); return { ok: true, b, cost };
 }
@@ -322,7 +323,7 @@ function wtDeath(G, id, form) {
     wtLog(txtWtFainted(name, form));
   }
   w.enc = null; const lv = w.inTile !== null || w.owed > 0 ? wtLeave(G) : null, restam = batList('player').length;
-  if (form === 3 && !restam && G.inicio) wtCreate(G, G.inicio.id, true);   // era o último batalhão: um de resgate nasce na capital, sem ponto nem ouro (o turno acaba igual)
+  if (form === 3 && !restam) w.rescue = true;   // era o último batalhão: o de resgate (1 soldado, o jogador) nasce na capital no início do PRÓXIMO turno do Comandante (wtEnsureBat), sem ponto nem ouro
   return { form, sozinho, soldados: form === 3 ? sold : lostSold, ouro: gold, restam, fim: restam === 0, steps: lv ? lv.steps : [], mun: form !== 3 };
 }
 // A batalha encerrou a ação do jogador (qualquer que seja o movimento que sobrava): agora os NPCs dão o passo deles. Devolve [{npc}].
