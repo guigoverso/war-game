@@ -1,6 +1,6 @@
 # Feature 16: rebelião e dungeons no mundo de tiles (etapa 8.9)
 
-**Status:** V1 entregue (2026-12-09), aguardando teste do usuário
+**Status:** concluída e testada na tela (2026-12-13)
 **Branch:** `etapa-8-9`
 **Tipo:** feature (etapa 8.9 do plano do mapa mundi; fica atrás de `?mundo=1`)
 
