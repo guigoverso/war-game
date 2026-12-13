@@ -326,7 +326,8 @@ function wm3TurnClick(a) {
   else if (a === 'fight') { wm3Fight(); return }
   else if (a === 'encpay') { wtEncPay(G2); wm3TurnSync(); return }
   else if (a === 'encback') { const r = wtEncBack(G2); if (r) { WM.at = r.to; wm3TokenPlace(r.to); wm3Select(-1) } wm3TurnSync(); return }   // volta ao tile anterior
-  else if (a === 'leave') { if (G.dg) return; const r = wtLeave(G2); if (wm3TurnSeqStart(r && r.steps)) return }
+  else if (a === 'leave') { if (mundoInCombat()) return;
+    if (G.dg) return; const r = wtLeave(G2); if (wm3TurnSeqStart(r && r.steps)) return }
   else if (a === 'auto') { const r = wtAutoBattle(G2); if (r && r.fim) { wm3TurnEnd(); return } else if (r && wm3TurnSeqStart(r.steps)) return }
   else if (a === 'skip') {   // o tempo passa como numa marcha
     const r = wtSkip(G2); if (r.ok) wm3ClockSpend(WT.clock.skipMv); if (r.ok && wm3TurnSeqStart(r.steps)) return;
@@ -543,7 +544,9 @@ function mundoLoadShow(nome, col) {
 function mundoLoadHide() { const el = document.getElementById('tileload'); if (el) el.style.display = 'none'; mundoLoadStop() }
 
 // Sair do tile pelo livro/bolsa (botão do canto inferior direito, ui/book.js): fecha o livro, abre o mapa mundi e os NPCs andam o que deviam.
-const mundoCanLeave = () => mapMundoOn() && G.running && !G.dg && !!wtGraph() && !WM.open && wtX().turn === 'commander' && wtX().inTile !== null && !wtX().enc   // com a luta em andamento (encontro pendente) não se sai do tile
+// Luta em andamento no tile (Ataque real, ainda sem vencer): não se sai do tile nem se abre o mapa mundi até ela acabar (vitória ou morte).
+const mundoInCombat = () => mapMundoOn() && !!BATTLE.real && BATTLE.on && !BATTLE.over;
+const mundoCanLeave = () => mapMundoOn() && G.running && !G.dg && !mundoInCombat() && !!wtGraph() && !WM.open && wtX().turn === 'commander' && wtX().inTile !== null && !wtX().enc   // com a luta em andamento (encontro pendente) não se sai do tile
   && STATE.phase === 'commander' && !G.office;
 // Popup do fim automático do turno: narra e só então encerra (sem teleportar o jogador direto para o Líder).
 function wm3AutoEndAsk() {

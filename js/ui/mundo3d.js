@@ -1039,6 +1039,7 @@ function wm3Keys(e) {
   }
   if (e.code === 'KeyM' && !e.repeat && wtX().turn === 'leader' && !WM.standalone) { wm3Close(); e.preventDefault(); e.stopImmediatePropagation(); return }   // M no escritório abre e fecha o mapa mundi (modo Líder)
   if (e.code === 'Tab' && !e.repeat && !WM.standalone) { if (typeof refreshCheats === 'function') refreshCheats(); openPanel('pause'); e.preventDefault(); e.stopImmediatePropagation(); return }   // Tab abre a pausa/configurações
+  if (e.code === 'KeyB' && !e.repeat) { if (G.running && !WM.standalone) { wm3MenuClose(); openBook('inv') } e.preventDefault(); e.stopImmediatePropagation(); return }   // B abre o livro na aba da bolsa (como no jogo fora do mapa mundi)
   if (e.code === 'KeyL' && !e.repeat) { wm3Book(); e.preventDefault(); e.stopImmediatePropagation(); return }
   if (e.code === 'KeyF' && !e.repeat) wm3View(WM.follow ? 'geral' : 'heroi');
   if (e.code === 'Home' && !e.repeat) wm3View('geral');

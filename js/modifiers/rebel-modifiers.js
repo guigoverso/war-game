@@ -18,9 +18,9 @@ const REBT = {
   upsetOthers: 1,
   moodAfterWin: -1,
   relNew: 8,
-  // Relação inicial da facção nascida quando você NÃO reconheceu: ninguém foi ao tile (neutra) ou você lutou e perdeu (levemente desfavorável). Padrão: 0 e -3
+  // Relação inicial da facção nascida quando você NÃO reconheceu: ninguém foi ao tile (neutra) ou você lutou e perdeu (desfavorável; a escala vai de 0 a 10). Padrão: 0 e 2
   relNobody: 0,
-  relLost: -3,
+  relLost: 2,
   // Máximo de facções no mundo (você incluída). Padrão: 8
   maxFacs: 8,
   // Ícone do punho no mapa mundi: tamanho e altura sobre o tile, e o tamanho do círculo (fração do quadro). Padrão: 7, 15 e 0.42

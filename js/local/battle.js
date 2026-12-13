@@ -539,9 +539,12 @@ function battleStartAtaque(opts) {
   const A = battleCfg('ataque'), home = WORLD.home, c = A.center;
   battleClearFoe();   // a cidade inimiga fica vazia: as únicas lutas são a guarnição e os reforços
   const flag = battleBuildTarget(c.x, c.z), at = BATTLE.geo || new URLSearchParams(location.search).get('pos') === 'trilha' ? A.start : { x: home.cx + 4, z: home.cz + 4 };   // padrão: nasce na sua cidade e caminha até o alvo
-  const f = battleFree(at.x, at.z);
-  P.x = f[0]; P.z = f[1]; P.y = tH(P.x, P.z) + 0.1; P.vx = P.vz = P.vy = 0; P.camY = P.y;
-  P.yaw = Math.atan2(-(c.x - P.x), -(c.z - P.z)); P.pitch = -0.05;
+  if (BATTLE.geo && BATTLE.geo.rebel) { /* cidade rebelde: o jogador já está na borda do anel; não é movido nem virado (sem teleporte ao surgirem os soldados) */ }
+  else {
+    const f = battleFree(at.x, at.z);
+    P.x = f[0]; P.z = f[1]; P.y = tH(P.x, P.z) + 0.1; P.vx = P.vz = P.vy = 0; P.camY = P.y;
+    P.yaw = Math.atan2(-(c.x - P.x), -(c.z - P.z)); P.pitch = -0.05;
+  }
   battleConfig('ataque');
   if (BATTLE.geo && BATTLE.geo.rebel) BATTLE.area.uniform = BATTLE.geo.rebel.color;   // rebeldes vestem a cor da facção deles (entities.js buildEnemyModel)
   BATTLE.base = A.base ? { x: A.base.x, z: A.base.z } : { x: A.start.x, z: A.start.z };   // a reposição do seu lado nasce num POI seu perto do alvo (tile real) ou na abertura da trilha (4B-11)
