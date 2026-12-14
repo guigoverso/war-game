@@ -128,16 +128,32 @@ function wtCreate(G, id, force) {
   if (!w.act || none) w.act = b.id;
   wtLog(txtWtCreated(wtName(G, id))); return { ok: true, b, cost };
 }
-// Doa soldados entre dois batalhões do jogador parados na mesma cidade ou vila sua, no turno do Líder; pode zerar o doador (dividir um batalhão cheio).
-// Doa até n soldados (os tipos com mais gente primeiro); o destino respeita o teto. Devolve quantos passaram.
+// Confere se dá para passar soldados de `fromId` a `toId` (a interface liga o botão e mostra o motivo). Vale no turno do Líder e no do Comandante (no mapa
+// mundi, sem encontro pendente), só entre batalhões do jogador no mesmo tile, em cidade ou vila sua, e gasta WT.donateCost ação (do Líder ou do pool do Comandante).
+// Devolve {why: '' | turno|encontro|dentro|tile|cidade|vazio|cheio|ponto, max: quantos cabem}.
+function wtDonateCheck(G, fromId, toId) {
+  const a = batGet(fromId), b = batGet(toId), w = wtX(), o = { why: '', max: 0 };
+  if (!a || !b || a === b || a.dono !== 'player' || b.dono !== 'player') o.why = 'sem_outro';
+  else if (a.tile !== b.tile) o.why = 'tile';
+  else if (!wtMine(G, wtNode(a.tile))) o.why = 'cidade';
+  else if (w.turn === 'commander' && (w.enc || w.inTile !== null)) o.why = w.enc ? 'encontro' : 'dentro';
+  else if (!batTotal(a)) o.why = 'vazio';
+  else if (batTotal(b) >= BAT.max) o.why = 'cheio';
+  else if ((w.turn === 'leader' ? STATE.rd.actions : w.left) < WT.donateCost) o.why = 'ponto';
+  else o.max = Math.min(batTotal(a), BAT.max - batTotal(b));
+  return o;
+}
+// Doa até n soldados de um batalhão a outro (os tipos com mais gente primeiro; pode zerar o doador); o destino respeita o teto. Gasta WT.donateCost ação
+// (turno do Líder: ponto do Líder; do Comandante: ação do pool). Devolve quantos passaram (0 = recusado, nada gasto).
 function wtDonate(G, fromId, toId, n) {
-  const a = batGet(fromId), b = batGet(toId);
-  if (wtX().turn !== 'leader' || !a || !b || a === b || a.dono !== 'player' || b.dono !== 'player' || a.tile !== b.tile || !wtMine(G, wtNode(a.tile))) return 0;
+  if (wtDonateCheck(G, fromId, toId).why) return 0;
+  const a = batGet(fromId), b = batGet(toId), w = wtX();
   let got = 0, left = Math.min(n, BAT.max - batTotal(b));
   while (left > 0 && batTotal(a) > 0) {
     const k = BAT.kinds.reduce((m, x) => (a.sold[x] || 0) > (a.sold[m] || 0) ? x : m, BAT.kinds[0]), d = batDonate(a, b, k, left);
     if (!d) break; got += d; left -= d;
   }
+  if (got) { if (w.turn === 'leader') STATE.rd.actions -= WT.donateCost; else w.left -= WT.donateCost }
   return got;
 }
 

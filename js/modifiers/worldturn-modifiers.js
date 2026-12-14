@@ -28,6 +28,8 @@ const WT = {
   newGold: 1000,
   // Doação entre batalhões na mesma cidade ou vila sua: quantos soldados passam por clique de "doar um pouco" (o outro botão passa todos). Padrão: 10
   donateStep: 10,
+  // Ações (do Líder ou do Comandante) que cada transferência de soldados entre batalhões gasta (aba Batalhões do Livro e botões do modo Líder). Padrão: 1
+  donateCost: 1,
   // Morte do comandante: ouro perdido (o que houver, até este valor; nunca dívida) e fração do que o batalhão levava (munição) que se perde. Padrão: 150, 1
   deathGold: 150, deathAmmo: 1,
   // Morte do comandante (etapa 8.3, três formas; wtDeath). Forma 1 (tile neutro/bandidos sem tropas) e forma 2 (batalha de POI com soldados): fração da munição do

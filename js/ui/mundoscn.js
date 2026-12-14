@@ -17,6 +17,7 @@
 //   (T3) missao=matilha  matilha aceita num tile vizinho da capital; especie=wolf|bear|spider|boar|scorpion (padrão wolf); missao=matilha-aqui  o alvo é o tile carregado (use com tile=...)
 //   dupla=1  uma 2ª matilha (urso) no mesmo tile, aceita depois (a ativa segue a 1ª)
 //   missao=limpar  junto de sitio=fazenda&ped=bandido: a missão de limpar a fazenda dos bandidos já aceita; missao=limpar-sem  sem tile de bandidos, o quadro da capital traz uma missão de limpar
+//   (feature 17 T1) bats=N  N batalhões (de 2 a 6; padrão 3) parados na capital, com soldados diferentes, para a aba Batalhões do Livro
 // Parâmetros da 8.9 (rebelião e dungeons): reb=gatilho|carta|ataque|sorteio (soldados=N) e dung=portal; ver mundoScnRebel.
 // Só vale numa partida nova (um save, ou a página recarregada ao entrar num tile, já traz o estado e o cenário não refaz nada).
 const MUNDO_SCN = [
@@ -74,6 +75,7 @@ const MUNDO_SCN = [
   { id: 'rebeliao-ataque', t: 'Rebelião: retomar a cidade (Ataque)', d: 'Rebelião em curso e seu batalhão de 30 no tile vizinho. Botão direito no tile > Entrar e vá à borda da cidade: o Ataque começa (rebeldes de uniforme na cor deles, passam de 30; reforços saem de dentro da cidade). Vencer devolve a cidade (humor -1): some o placar, os soldados vão embora e o tile volta à sua cor no mapa mundi.', q: 'reb=ataque&soldados=30' },
   { id: 'rebeliao-sorteio', t: 'Rebelião: ninguém vai lutar', d: 'A rebelião está em curso e você não vai ao tile. Encerre o turno duas vezes: "Ninguém foi a ... Os rebeldes decidiram sozinhos." e a cidade sai de você: facção nova ou anexada (cor no mapa mundi).', q: 'reb=sorteio' },
   { id: 'dungeon-portal', t: 'Dungeon: portal no tile', d: 'A torre achou uma dungeon no tile em que você está (marca válida só nesta rodada). Procure o portal roxo numa clareira: [E] entra, sem gastar ação. Dentro, tentar encerrar o turno avisa que não dá. A marca roxa aparece no minimapa e no Mapa M.', q: 'dung=portal' },
+  { id: 'batalhoes', t: 'Aba Batalhões do Livro', d: 'Três batalhões parados na capital (20, 10 e 5 soldados). Abra o Livro (B) > ⚔ Batalhões: renomear, Transferir (barra deslizante, gasta 1 ação), Ver no mapa e Novo batalhão.', q: 'bats=3&soldados=20' },
 ];
 const MUNDO_SCN_BASE = 'mundo=1&auto=1&mute=1&seed=11&';
 // Parâmetros da 8.5 (POIs viram sítios), também com ?mundo=1&auto=1&mute=1&seed=11:
@@ -193,7 +195,7 @@ function mundoScenario() {
     G.introBook = false; STATE.phase = 'commander'; STATE.round = 1; STATE.rd.lvl = 3; STATE.rd.actions = maxActions();
     const G3 = wtGraph(); wtInit(G3); wtX().turn = 'leader'; wtCommanderBegin(G3); return true;
   }
-  const kind = q.get('enc') || (q.get('explorar') ? 'explorar' : ''); mundoScnDie(+q.get('morrer') || 0);
+  const kind = q.get('enc') || (q.get('explorar') ? 'explorar' : '') || (q.get('bats') ? 'bats' : ''); mundoScnDie(+q.get('morrer') || 0);
   if (!kind || wtX().init) return false;
   const G2 = wtGraph(), n = q.has('soldados') ? +q.get('soldados') : 10, n2 = +q.get('soldados2') || 0, foe = q.has('inim') ? +q.get('inim') : 14;
   G.introBook = false; STATE.phase = 'commander'; STATE.round = 1; STATE.rd.lvl = 3; STATE.rd.actions = maxActions();
@@ -202,6 +204,10 @@ function mundoScenario() {
   const fill = (bt, k) => { const mix = q.get('mix') === '1' ? [0.6, 0.15, 0.1, 0.15] : [1, 0, 0, 0]; let left = k;
     BAT.kinds.forEach((kd, i) => { const c = i === BAT.kinds.length - 1 ? left : Math.round(k * mix[i]); left -= batGain(bt, kd, c) }) };
   fill(b, n);
+  if (kind === 'bats') {   // bats=N: N batalhões (20, 10, 5... soldados) parados na capital, no turno do Comandante (aba Batalhões do Livro)
+    for (let i = 1; i < Math.min(+q.get('bats') || 3, 6); i++) fill(batCreate('player', wtKey(home), {}, {}, 3), Math.max(1, 20 >> i));
+    return true;
+  }
   const next = kind === 'defesa' || kind === 'explorar' ? home : G2.adj[home].map(x => x.to).find(t => !G2.nodes[t].mar && G2.nodes[t].tema !== 'cidade' && G2.nodes[t].tema !== 'vila');
   if (next === undefined) return false;
   b.tile = wtKey(next); b.de = home;

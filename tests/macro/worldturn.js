@@ -42,7 +42,17 @@ ok(run(`wtDonate(G,${b2},${b1},5)`)===0, 'destino cheio (50) não recebe');
 run(`batMove(batGet(${b2}),wtKey(G.nodes.find(n=>n.tema==="cidade"&&n.id!==H).id))`);
 ok(run(`wtDonate(G,${b1},${b2},1)`)===0, 'doação recusada se não estão no mesmo tile');
 run(`batMove(batGet(${b2}),wtKey(H))`);
-run('wtX().turn="commander"'); ok(run(`wtDonate(G,${b1},${b2},1)`)===0, 'doar só no turno do Líder'); run('wtX().turn="leader"');
+// feature 17 T1: transferir gasta 1 ação e vale nos dois turnos
+run('STATE.rd.actions=2'); const a0 = run('STATE.rd.actions'); run(`wtDonate(G,${b1},${b2},1)`);
+ok(run('STATE.rd.actions') === a0 - 1, 'transferir no turno do Líder gasta 1 ação');
+run('STATE.rd.actions=0'); ok(run(`wtDonate(G,${b1},${b2},1)`)===0 && run(`wtDonateCheck(G,${b1},${b2}).why`)==='ponto', 'sem ações do Líder: recusa (motivo ponto)'); run('STATE.rd.actions=3');
+run('wtX().turn="commander"; wtX().left=0'); ok(run(`wtDonate(G,${b1},${b2},1)`)===0, 'turno do Comandante sem ações: recusa');
+run('wtX().left=2'); ok(run(`wtDonate(G,${b1},${b2},1)`)===1 && run('wtX().left')===1 && run('STATE.rd.actions')===3, 'turno do Comandante: vale e gasta 1 ação do pool');
+run('wtX().inTile=0'); ok(run(`wtDonateCheck(G,${b1},${b2}).why`)==='dentro', 'dentro de um tile não transfere'); run('wtX().inTile=null; wtX().turn="leader"');
+ok(run('batList("player").every(b=>/º Batalhão$/.test(b.nome))') && run('batList("player")[0].nome')==='1º Batalhão' && run('batList("player")[1].nome')==='2º Batalhão', 'nome padrão por ordem de criação');
+run('STATE.bat=JSON.parse(JSON.stringify(batSaved())); batList("player").forEach(b=>{delete b.nome}); batApply(JSON.parse(JSON.stringify(STATE.bat)))');
+ok(run('batList("player")[1].nome')==='2º Batalhão', 'save antigo (sem nome) ganha o nome padrão');
+run('batList("player")[0].nome="Lobos"; batApply(batSaved())'); ok(run('batList("player")[0].nome')==='Lobos', 'nome editado sobrevive ao salvar');
 run(`batDestroy(${b2})`); run('STATE.rd.lvl=1');
 // resgate: sem batalhão nenhum, o novo custa só o ponto e nasce sem soldados, com o kit
 run(`batDestroy(${b1})`); run('STATE.rd.actions=2; Ledger.set("gold",10)');

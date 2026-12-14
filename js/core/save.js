@@ -71,7 +71,8 @@ function migrateSave(d){
   if(d.v<32){d.v=32}   // v32 (etapa 8.7, raids): state.wt.calm e actors[].raid (raid em marcha ou sitiando) e state.tiles[chave].humor/fogo (humor da cidade e chamas do saque); ausentes = padrão (0, sem chamas, sem raid)
   if(d.v<33){d.v=33}   // v33 (etapa 8.8, missões): state.ms.city passa a ter chave 'w'+tile no mundo novo e missão ganha destTile/due (ausentes = sem prazo, sem tile); sem ajuste, msNormalize cobre
   if(d.v<34){d.v=34}   // v34 (etapa 8.9): state.wt.reb (rebelião do tile em curso) e wt.rebLast, state.tiles[chave].noReb, wt.dung[].done e portais com tower/tile/r (dungeon do tile); ausentes = sem rebelião, sem portal
-  // if(d.v<35){ ...ajustes...; d.v=35 }
+  if(d.v<35){d.v=35}   // v35 (feature 17, T1): state.bat.list[].nome (nome do batalhão do jogador); ausente = nome padrão por ordem (batApply)
+  // if(d.v<36){ ...ajustes...; d.v=36 }
   return d;
 }
 

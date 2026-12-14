@@ -14,3 +14,6 @@ const BAT = {
 };
 // Regra: quantos batalhões o jogador pode ter com a facção no nível `lvl`.
 const batCountMax = lvl => BAT.countByLevel[Math.max(0, Math.min(BAT.countByLevel.length - 1, (lvl || 1) - 1))];
+
+// Tamanho máximo do nome de um batalhão (aba Batalhões do Livro). Padrão: 24
+const BAT_NAME_MAX = 24;
