@@ -321,3 +321,8 @@ const TILE_NAME = { tries: 12, terrain: 0.6, villaPlain: 0.5, coast: 0.5 };
 // ---------- Marcador de dungeon (losango dourado/azul/roxo; etapa 8.9, correção T6) ----------
 // Raio do losango no Mapa M (mapa grande) e no minimapa, em pixels. Padrão: 5 no Mapa M (era 10) e 5 no minimapa (era 7).
 const PORTAL_MARK = { big: 5, mini: 5 };
+
+// ---------- Marcha do fim do turno no mapa mundi (feature 17, correção C2-1) ----------
+// Depois de "Encerrar turno", os NPCs andam na tela antes do turno do Líder. speed = quantas vezes mais rápido que a marcha normal (padrão 2);
+// maxSec = segundos no máximo (padrão 12): passou disso, ou um passo deu erro, a marcha termina na hora e a rodada fecha.
+const MUNDO_END_MARCH = { speed: 2, maxSec: 12 };

@@ -25,7 +25,8 @@ const poiColor=o=>o==='free'?0xcfcfcf:o==='bandit'?0x2a2a2a:o==='player'?0x2a6af
 const AMB_GAP=22;   // folga (borda a borda) de portais, acampamentos de bandidos, baús perdidos e cavernas de animais em relação a cidades e POIs: menor que a dos POIs (POI_GAP)
 const POI_BORDER='#ff2bd6';   // borda dos quadrados dos POIs nos mapas: magenta, uma cor que não existe no terreno
 const poiCss=o=>'#'+poiColor(o).toString(16).padStart(6,'0');
-function poiOwnerName(o){return o==='free'?'Livre (limpo)':o==='bandit'?'Bandidos':o==='player'?'Você':o==='none'?'Sem dono':typeof o==='number'?((facOf(o)||{}).name||'Facção'):'?'}
+// Nome do dono (Mapa M, placa do POI, livro). p = o POI: no mundo novo, o POI neutro ou dos bandidos mostra a mini-facção ou o bando do tile (mfPoiDomain, C2-3).
+function poiOwnerName(o,p){const t=p&&typeof mfPoiDomain==='function'?mfPoiDomain(p,o):null;if(t)return t;return o==='free'?'Livre (limpo)':o==='bandit'?'Bandidos':o==='player'?'Você':o==='none'?'Sem dono':typeof o==='number'?((facOf(o)||{}).name||'Facção'):'?'}
 function poiPaint(p){if(p.flagMat)p.flagMat.color.setHex(poiColor(p.owner))}
 function poiSetOwner(p,o){p.owner=o;if(typeof poiOwnerChanged==='function')poiOwnerChanged(p,o);if(!p.show){STATE.pois=STATE.pois||{};STATE.pois[p.id]=o}poiPaint(p);if(typeof poiTileSync==='function')poiTileSync(p);if(typeof poiGarrisonSync==='function')poiGarrisonSync(p);if(typeof warOpOwnerChanged==='function')warOpOwnerChanged(p,o)}   // (guarnição e moradores acompanham o dono; operações de guerra: warops.js)
 function poiApply(){for(const p of WORLD.pois||[]){if(!p.show&&STATE.pois&&STATE.pois[p.id]!==undefined)p.owner=STATE.pois[p.id];poiPaint(p);if(typeof poiGarrisonSync==='function')poiGarrisonSync(p)}}   // depois de gerar/carregar
@@ -895,11 +896,11 @@ function poiShowcaseGen(){
     const x=Math.round(x0+(i%cols)*gx),z=Math.round(z0+Math.floor(i/cols)*gz),d=POI_DEFS[type];
     const p={id:id++,type,cx:x,cz:z,y:Y,biome:BIO_PLAINS,owner:type==='ruins'?'none':owners[i%3],show:true,axis:'z'};
     poiBuild(p);WORLD.pois.push(p);
-    const lbl=d.n+' — '+poiOwnerName(p.owner);makeSign(lbl,Math.max(4,lbl.length*0.36+0.8),0.9,0x2a2a3a,0xf0e6c0,x,Y+4.4,z+d.r+1.2,'S');
+    const lbl=d.n+' — '+poiOwnerName(p.owner,p);makeSign(lbl,Math.max(4,lbl.length*0.36+0.8),0.9,0x2a2a3a,0xf0e6c0,x,Y+4.4,z+d.r+1.2,'S');
   });
   {const d=POI_DEFS.ruinvil,x=Math.round(x0+(cols-1)*gx+gx/2+d.r+4),z=Math.round(W/2),   // a vila em escombros é grande: fica à direita da grade, não nela
       p={id:id++,type:'ruinvil',cx:x,cz:z,y:Y,biome:BIO_PLAINS,owner:'bandit',show:true,axis:'z'};
-    poiBuild(p);WORLD.pois.push(p);const lbl=d.n+' — '+poiOwnerName(p.owner);makeSign(lbl,Math.max(4,lbl.length*0.36+0.8),0.9,0x2a2a3a,0xf0e6c0,x,Y+4.4,z+d.r+1.2,'S')}
+    poiBuild(p);WORLD.pois.push(p);const lbl=d.n+' — '+poiOwnerName(p.owner,p);makeSign(lbl,Math.max(4,lbl.length*0.36+0.8),0.9,0x2a2a3a,0xf0e6c0,x,Y+4.4,z+d.r+1.2,'S')}
   WORLD.dormant=[];   // decorações dormentes (frente da guerra), depois dos POIs: na vitrine não viram POI de guerra
   dk.forEach((kind,j)=>{
     const i=types.length+j,x=Math.round(x0+(i%cols)*gx),z=Math.round(z0+Math.floor(i/cols)*gz),d={i:j,x,z,y:Y,kind,r:WAR_DORMANT[kind].r};

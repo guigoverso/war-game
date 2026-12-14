@@ -26,9 +26,12 @@ function mundoPoiTake() {
 // Dono inicial do POI principal deste tile pela ficha do tile (tcOwner, local/tilecompose.js): do jogador, de uma facção ou de bandidos; sem dono, a ponte e a fortaleza
 // ficam 'free' (passagem neutra, sem guarnição; cobra TOLL.neutral); o tile neutro tem o principal 'free' (a metade que começa com bandidos já nasceu
 // 'bandit' na ficha do tile: wtBanditsDominate e a troca de mfFlip, macro/minifac.js). null = vale o padrão.
+// Dono do tile carregado, com o padrão da semente (a capital é do jogador sem ficha: wtOwnerOf). C2-7: os POIs da capital nasciam 'free'.
+const mundoTileOwnerNow = key => { const G2 = typeof wtGraph === 'function' ? wtGraph() : null, id = WORLD.win && WORLD.win.node;
+  return G2 && typeof id === 'number' && G2.nodes[id] ? wtOwnerOf(G2, id) : tileOwner(key, null) };
 function mundoMainOwner() {
   const key = mundoTileKey(); if (!key) return null;
-  const o = tileOwner(key, null);
+  const o = mundoTileOwnerNow(key);
   if (o === 'player' || o === 0) return 'player';
   if (o === 'bandit') return 'bandit';
   if (typeof o === 'number') return o;
@@ -40,13 +43,13 @@ function mundoSecOwner(p) {
   const key = mundoTileKey(), G2 = typeof wtGraph === 'function' ? wtGraph() : null; if (!key || !G2) return null;
   mfOf(G2, WORLD.win.node);
   if (mfSecBandit(key, p.id)) return 'bandit';
-  const o = tileOwner(key, null);
+  const o = mundoTileOwnerNow(key);
   return o === 'player' ? 'player' : typeof o === 'number' ? o : 'free';
 }
 // Dono de um POI de bandidos recém-limpo (poiGarrisonCleared, poigame.js; regra 4 da feature 17): ele segue o dono do tile (seu, de facção); em tile neutro ou dos
 // bandidos fica 'free' (neutro, da mini-facção local). Se for o principal, poiTileSync devolve o tile ao neutro quando era dos bandidos.
 function mundoClearOwner() {
-  const key = mundoTileKey(), o = key ? tileOwner(key, null) : null;
+  const key = mundoTileKey(), o = key ? mundoTileOwnerNow(key) : null;
   return o === 'player' ? 'player' : typeof o === 'number' ? o : 'free';
 }
 // O POI principal mudou de mãos (poiSetOwner, pois.js): o tile passa a ser de quem o tem (a renda e o mapa mundi leem a ficha do tile).
@@ -109,7 +112,8 @@ function poiRewardSync(p) {
   if (!mapMundoOn() || p.show || !POI_CHEST[p.type]) return;
   const X = poiX(), R = X.rew || (X.rew = {}), rec = R[p.id] || (R[p.id] = { n: 0, opened: false }), o = p.owner;
   if (o === 'bandit' && rec.opened) { rec.opened = false; rec.n++; poiRewardRemove(p) }   // os bandidos retomaram: o baú reabastece (uma vez por ocupação)
-  if (o !== 'bandit' && o !== 'player' && o !== 'free') return;
+  if (o === 'bandit') rec.band = true;   // o baú é a recompensa por limpar os bandidos: POI que nunca teve bandidos não tem baú (C2-4)
+  if (!rec.band || (o !== 'bandit' && o !== 'player' && o !== 'free')) { if (p.rewChest && !rec.band) poiRewardRemove(p); return }
   if (rec.opened) { if (p.rewChest && !p.rewChest.opened) poiChestOpenedLook(p.rewChest); return }
   if (!p.rewChest) poiRewardMake(p, rec);
   else if (p.gar && p.gar.state !== 'cleared') p.rewChest.lockedBy = p.gar;

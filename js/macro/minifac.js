@@ -66,10 +66,15 @@ function mfInfo(G, id) {
 
 // ---- POIs secundários: quem nasce com bandidos ----
 // O POI secundário `poiId` do tile `key` tem bandidos neste sorteio? Cada POI sorteia à parte (hash da semente do tile, da troca e do id) com a chance `pct`.
+// Tile sem ficha (cidade, capital, cenário antigo): o mesmo 30-70% com semente fixa do tile (mfCityPct); cidade não troca, então o que se limpa fica limpo (C2-7).
 function mfSecBandit(key, poiId) {
-  const t = tileStatesAll()[key], m = t && t.mf; if (!m) return true;   // sem ficha (cenário antigo): o padrão de sempre, bandidos
+  const t = tileStatesAll()[key], m = t && t.mf;
+  if (!m) { const sd = mfCitySeed(key); return hash2(poiId, 7, sd) * 100 < mfCityPct(sd) }
   return hash2(poiId, m.rr, m.sd) * 100 < m.pct;
 }
+// Semente fixa de um tile sem mini-facção (número da chave 'wN' e a semente do mundo) e a % de POIs secundários com bandidos dele (entre MINIFAC.secPct).
+const mfCitySeed = key => ((+String(key).replace(/\D/g, '') || 0) * 7919 + ((typeof wtGraph === 'function' && wtGraph() && wtGraph().seed) || 0)) | 0;
+const mfCityPct = sd => MINIFAC.secPct[0] + Math.floor(hash2(sd, 3, 11) * (MINIFAC.secPct[1] - MINIFAC.secPct[0] + 1));
 // Quem segura o POI principal de um tile neutro ou dos bandidos agora: 'bandit' se o dono do tile é 'bandit', senão neutro ('free').
 const mfMainOwner = key => (tileOwner(key, null) === 'bandit' ? 'bandit' : 'free');
 
@@ -87,7 +92,8 @@ function mfFlip(G, id) {
   const key = wtKey(id), m = mfOf(G, id), t = tileSt(key), rg = new RNG((m.sd * 31 + m.rr * 977 + 5) >>> 0);
   m.rr++; m.pct = rg.int(MINIFAC.secPct[0], MINIFAC.secPct[1]);
   const P = t.poi && t.poi.pois;
-  if (P) for (const k in P) if (P[k] === 'free' || P[k] === 'bandit') delete P[k];
+  const X = t.poi && t.poi.x;   // o "limpo" do jogador (conq/clr) some junto: o POI volta ao sorteio (C2-3)
+  if (P) for (const k in P) if (P[k] === 'free' || P[k] === 'bandit') { delete P[k]; if (X && X.conq) delete X.conq[k]; if (X && X.clr) delete X.clr[k]; if (X && X.rew && X.rew[k]) X.rew[k].band = false }
   if (wtDominable(G, id) && !wtTollTile(G, id) && rg.next() < MINIFAC.mainFlip) tileOwnerSet(key, tileOwner(key, null) === 'bandit' ? null : 'bandit');
   m.nx = rg.int(MINIFAC.flipEvery[0], MINIFAC.flipEvery[1]);
   return true;
@@ -101,7 +107,7 @@ function mfRound(G) {
     const key = wtKey(n.id), o = tileOwner(key, null); if (!mfActiveOwner(o)) continue;
     const m = mfOf(G, n.id); m.nx--; if (m.nx > 0) continue;
     if (mfBlocked(G, n.id)) { m.nx = 1; continue }
-    mfFlip(G, n.id); out.push(n.id);
+    try { mfFlip(G, n.id); out.push(n.id) } catch (e) { m.nx = 1; console.error(e) }   // ficha estranha não trava o fim do turno (C2-1)
   }
   if (out.length && typeof WM !== 'undefined') WM.key = null;   // o mapa mundi refaz as bandeiras
   return out;

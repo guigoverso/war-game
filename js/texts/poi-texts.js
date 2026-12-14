@@ -87,3 +87,7 @@ const TXT_TOWER_LIMIT = 'Os vigias já não aguentam mais olhar: não há o que 
 const txtSancAsk = (dano, cura, preco) => '— A casa é de todos. Deixe o que o coração mandar e o altar alivia o que dói. ' + (dano > 0 ? '(cura ' + cura + ' de vida por ◉' + preco + ')' : '(você não precisa de cura)');
 const txtSancPay = preco => '🕯 Deixar ◉' + preco + ' no altar';
 const TXT_SANC_ALTAR = 'Altar: pedir alívio e deixar o dízimo';
+
+// ---------- Feature 17, correções da V1 (C2) ----------
+// Domínio do POI no hover do Mapa M e na placa (mfPoiDomain, mflocal.js): limpo = o POI que o jogador limpou num tile neutro; neutro = POI livre sem mini-facção.
+const TXT_POI_DOM = { limpo: 'Neutro (limpo)', neutro: 'Neutro' };

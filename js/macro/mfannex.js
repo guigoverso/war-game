@@ -36,11 +36,11 @@ function mfDueCards() {
   return mfQueue().filter(e => e.r < STATE.round).slice(0, left);
 }
 const mfCardOf = id => mfQueue().find(e => e.tile === id) || null;
-// O cartão do tile foi decidido (Anexar ou Deixar): sai da fila e conta no limite da rodada.
+// O cartão do tile foi decidido (Anexar ou Deixar): sai da fila. Só Anexar (o tile ficou seu) conta no limite da rodada; Deixar não ocupa vaga (C2-10).
 function mfCardDone(id) {
   const w = wtX(), q = mfQueue(), i = q.findIndex(e => e.tile === id); if (i >= 0) q.splice(i, 1);
   if (!w.mfAnx || w.mfAnx.r !== STATE.round) w.mfAnx = { r: STATE.round, n: 0 };
-  w.mfAnx.n++;
+  if (tileOwner(wtKey(id), null) === 'player') w.mfAnx.n++;
 }
 
 // ---- anexar e deixar ----
