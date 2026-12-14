@@ -1,5 +1,5 @@
 'use strict';
-// ---------- Aba ⚔ Batalhões do Livro (feature 17 T1; só no mundo novo): criar, renomear, transferir soldados e localizar ----------
+// ---------- Aba 🛡 Batalhões do Livro (feature 17 T1; só no mundo novo): criar, renomear, transferir soldados e localizar ----------
 // Esquerda: "Novo batalhão" (abre a lista das suas cidades para escolher onde nasce) e um card por batalhão. Direita: o selecionado (LB.bat).
 // As regras (custo, teto, onde pode) ficam em macro/worldturn.js (wtCreateCheck, wtDonateCheck); textos em texts/battalion-texts.js.
 const batWhy = w => TXT_BAT_WHY[w] || '';

@@ -39,6 +39,8 @@ Capturas do usuário (pode abrir com a ferramenta de leitura de imagem): `C:/Use
 3. **Aba Batalhões (fileira de baixo):** mesmo tamanho das abas de cima e outro ícone (não ⚔, que é da Guerra; sugestão 🛡).
 4. **Depois de entrar num tile e sair, não dá mais para selecionar o batalhão** no mapa mundi. Ache e conserte.
 
+**Estado da C3:** feita e verificada (2026-12-14). Decisões C3-1 a C3-4. Testes: `node tests/macro/run.js`, `macro/worldturn.js` e `node tests/smoke.js` OK. Navegador (1920×1080, com capturas): cenário 56 e jogo normal `?mundo=1&auto=normal` chegam ao escritório inteiro depois de Encerrar turno (causa: `camera.near` 6 deixado pelo mapa mundi); menu e caixas com o nome do batalhão; aba 🛡️ Batalhões 97×51 como as de cima; botão direito durante a marcha dos NPCs depois de sair do tile seleciona o batalhão. A ver jogando: se o item 4 era mesmo a marcha (C3-4).
+
 ## C4: POIs e mini-facções (Opus)
 **Arquivos:** `js/local/poisite.js`, `js/local/poigame.js`, `js/local/pois.js`, `js/local/mflocal.js`, `js/macro/minifac.js`, `js/macro/mfannex.js`, `js/local/battle.js`/`entities.js` só se for a cor dos guardas, `js/ui/bookmap.js` (Mapa M), `js/texts/poi-texts.js`, `js/texts/minifac-texts.js`. Não toque nos arquivos da C3.
 5. **"Domínio: você" -> "Domínio: {nome da sua facção}"** (`STATE.fac.name`). Vale também para o "Facção: Minha facção" do Mapa M (captura 4).
