@@ -80,6 +80,7 @@ const MUNDO_SCN = [
   { id: 'rebeliao-ataque', t: 'Rebelião: retomar a cidade (Ataque)', d: 'Rebelião em curso e seu batalhão de 30 no tile vizinho. Botão direito no tile > Entrar e vá à borda da cidade: o Ataque começa (rebeldes de uniforme na cor deles, passam de 30; reforços saem de dentro da cidade). Vencer devolve a cidade (humor -1): some o placar, os soldados vão embora e o tile volta à sua cor no mapa mundi.', q: 'reb=ataque&soldados=30' },
   { id: 'rebeliao-sorteio', t: 'Rebelião: ninguém vai lutar', d: 'A rebelião está em curso e você não vai ao tile. Encerre o turno duas vezes: "Ninguém foi a ... Os rebeldes decidiram sozinhos." e a cidade sai de você: facção nova ou anexada (cor no mapa mundi).', q: 'reb=sorteio' },
   { id: 'dungeon-portal', t: 'Dungeon: portal no tile', d: 'A torre achou uma dungeon no tile em que você está (marca válida só nesta rodada). Procure o portal roxo numa clareira: [E] entra, sem gastar ação. Dentro, tentar encerrar o turno avisa que não dá. A marca roxa aparece no minimapa e no Mapa M.', q: 'dung=portal' },
+  { id: 'feature-17', t: 'Etapa 8.10 inteira (batalhões, sem passagens, mini-facções)', d: 'Partida da semente 11 com 3 batalhões na capital e ouro sobrando. Livro (B) > Batalhões; no mapa mundi (J) nenhum tile de passagem e cada tile neutro ou de bandidos mostra a mini-facção ou o bando. Entre num tile neutro, fale com o líder ([E]) e siga a conversa; encerre rodadas para ver os POIs de bandidos trocarem e o cartão de anexar no turno do Líder.', q: 'bandidos=inicio&bats=3&soldados=20&cofre=5000' },
   { id: 'mini-mapa', t: 'Mini-facções no mapa mundi', d: 'Partida normal: clique nos tiles neutros e de bandidos. A caixa de informações mostra a bandeira (creme = mini-facção local, preta = bando) e o nome; metade dos tiles com prédio principal começa dos bandidos.', q: 'bandidos=inicio' },
   { id: 'mini-neutro', t: 'Tile neutro: POIs com e sem bandidos', d: 'Fazenda neutra ao lado do batalhão. Entre: o principal nasce neutro e 30% a 70% dos POIs secundários têm bandidos (guarnição); o resto está livre, sem moradores.', q: 'sitio=fazenda&ped=neutro&ouro=1000' },
   { id: 'mini-bandidos', t: 'Tile de bandidos: limpar o POI', d: 'Fazenda dos bandidos. Limpe a guarnição de um POI secundário: ele fica livre (nunca seu, pois o tile não é seu). Se limpar o principal, o tile deixa de ser dos bandidos (fica neutro).', q: 'sitio=fazenda&ped=bandido&ouro=1000' },
@@ -216,7 +217,13 @@ function mundoScenario() {
   if (q.get('mortal') === '1') setGod(false);   // vale também depois de recarregar o tile (o criativo religa o modo deus a cada partida)
   if (q.get('bandidos') === 'inicio' && !wtX().init) {   // 8.7: partida normal (tiles dominados e bandos soltos), já no turno do Comandante com o mapa mundi
     G.introBook = false; STATE.phase = 'commander'; STATE.round = 1; STATE.rd.lvl = 3; STATE.rd.actions = maxActions();
-    const G3 = wtGraph(); wtInit(G3); wtX().turn = 'leader'; wtCommanderBegin(G3); return true;
+    const G3 = wtGraph(); wtInit(G3); wtX().turn = 'leader'; wtCommanderBegin(G3);
+    if (q.has('cofre')) P.coins = +q.get('cofre');   // cofre=N: ouro da partida normal (ouro= abre o cenário de economia, mundoScnEcon)
+    if (q.get('bats')) {   // feature 17 (cenário feature-17): bats=N junto da partida normal, batalhões de 20, 10, 5... na capital
+      const h = wtKey(G3.inicio.id); batGain(wtEnsureBat(G3), BAT.kinds[0], q.has('soldados') ? +q.get('soldados') : 10);
+      for (let i = 1; i < Math.min(+q.get('bats'), 6); i++) batGain(batCreate('player', h, {}, {}, 3), BAT.kinds[0], Math.max(1, 20 >> i));
+    }
+    return true;
   }
   const kind = q.get('enc') || (q.get('explorar') ? 'explorar' : '') || (q.get('bats') ? 'bats' : ''); mundoScnDie(+q.get('morrer') || 0);
   if (!kind || wtX().init) return false;

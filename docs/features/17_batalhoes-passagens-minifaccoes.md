@@ -1,6 +1,6 @@
 # Feature 17: batalhões no Livro, fim das passagens e mini-facções (etapa 8.10)
 
-**Status:** em andamento (2026-12-13)
+**Status:** V1 entregue (2026-12-13), aguardando teste. Cenário da feature inteira: nº 56 de `cenarios-mundo.html` (`bandidos=inicio&bats=3&soldados=20&cofre=5000`); por mecânica: 20 e 57 a 74.
 **Branch:** `etapa-8-10`
 **Tipo:** feature (atrás de `?mundo=1`)
 
@@ -27,6 +27,7 @@ O jogador gerencia batalhões numa aba do Livro; os tiles de passagem somem; tod
 10. **Conversa com o líder** (caixa de diálogo): saudação -> jogador escolhe anexar -> líder reage -> líder fala das condições -> jogador escolhe -> líder reage. Textos: `js/texts/minifac-texts.js` (placeholders até a aprovação).
 
 ## Decisões tomadas
+- 2026-12-13: guerra declarada sem caixa de escolha (fade e teleporte; o jogador decide andando). POIs da mini-facção têm moradores e serviços; vila neutra tem mini-facção (prefeito = líder); Ataque a tile de bandidos ou de mini-facção gera o cartão (retomar tile seu tomado por raid devolve na hora).
 - 2026-12-13: usuário aprovou o briefing com os ajustes A, B, E, F, G; textos de diálogo em revisão (placeholders no código).
 
 ## Fora do escopo

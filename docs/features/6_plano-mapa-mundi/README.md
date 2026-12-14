@@ -32,7 +32,7 @@ Estado: pendente | em andamento | feita | testada. Tamanho: P (sessão curta), M
 | 8.7 | Raids e bandidos | 8.3, 8.5, 8.6 | nova | - | G | [ficha](fichas/8.7-raids-e-bandidos.md) (briefings: `docs/briefs/14_raids-e-bandidos/`) | testada (2026-12-08) |
 | 8.8 | Missões | 8.7 | nova | 8.9 | M | [ficha](fichas/8.8-missoes.md) (briefings: `docs/briefs/15_missoes-no-mundo-de-tiles/`) | testada (2026-12-09) |
 | 8.9 | Rebelião e dungeons | 8.5, 8.7 | nova | 8.8 | M | [ficha](fichas/8.9-rebeliao-e-dungeons.md) (briefings: `docs/briefs/16_rebeliao-e-dungeons-no-tile/`) | testada na tela (2026-12-13) |
-| 8.10 | Batalhões no Livro, fim das passagens, POIs de bandidos que mudam e mini-facções | 8.7, 8.8, 8.9 | nova | - | G | feature 17 (`docs/features/17_batalhoes-passagens-minifaccoes.md`; briefings em `docs/briefs/17_batalhoes-passagens-minifaccoes/`) | em andamento |
+| 8.10 | Batalhões no Livro, fim das passagens, POIs de bandidos que mudam e mini-facções | 8.7, 8.8, 8.9 | nova | - | G | feature 17 (`docs/features/17_batalhoes-passagens-minifaccoes.md`; briefings em `docs/briefs/17_batalhoes-passagens-minifaccoes/`) | V1 entregue (2026-12-13), aguardando teste |
 | 8.11 | Facções NPC no mapa e o livro | 8.6 a 8.10 | nova | - | G | [ficha](fichas/8.11-faccoes-npc-e-livro.md) | pendente |
 | 8.12 | Mapas, UI e acabamento | 8.11 | nova | - | M | [ficha](fichas/8.12-mapas-ui-acabamento.md) | pendente |
 | 8.13 | Salvar completo, cenários, smoke e troca do padrão | todas | nova, sozinha | - | M | [ficha](fichas/8.13-save-final-e-padrao.md) | pendente |
