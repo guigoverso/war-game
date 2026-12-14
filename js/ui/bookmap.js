@@ -38,7 +38,7 @@ function drawPickOverlay(g,s){
       tip.textContent=POI_DEFS[q.type].ic+' '+POI_DEFS[q.type].n+'\nDomínio: '+poiOwnerName(q.owner,q);tip.style.display='block';tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px';return;
     }
     const f=facOf(c.fid);if(!tip){tip=document.createElement('div');tip.className='uitip';document.body.appendChild(tip)}
-    tip.textContent=c.rebel?c.name+'\nProdução: '+typeLabel(c)+'\nFacção: Rebeldes (em rebelião)'+(G.creative&&rebS().cur?'\n'+rebSidesTxt(rebS().cur):''):c.name+'\nProdução: '+typeLabel(c)+'\nFacção: '+(f?f.name:'—')+(G.creative&&f&&f.temper?' ('+facTemperName(f)+')':'')+(f&&!f.player?'\nRelação: '+REL_ST[relStatus(c.fid)].n+' ('+relOf(c.fid).v+'/10)':'');
+    tip.textContent=c.rebel?c.name+'\nProdução: '+typeLabel(c)+'\nFacção: Rebeldes (em rebelião)'+(G.creative&&rebS().cur?'\n'+rebSidesTxt(rebS().cur):''):c.name+'\nProdução: '+typeLabel(c)+'\nFacção: '+((typeof mfCityOwnerName==='function'&&mfCityOwnerName(c))||(f?f.name:'—'))+(G.creative&&f&&f.temper?' ('+facTemperName(f)+')':'')+(f&&!f.player?'\nRelação: '+REL_ST[relStatus(c.fid)].n+' ('+relOf(c.fid).v+'/10)':'');
     tip.style.display='block';tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px';
   });
   document.addEventListener('keydown',hide);document.addEventListener('click',hide);
@@ -60,7 +60,7 @@ document.addEventListener('click',e=>{if(e.target&&e.target.id==='mapnames'){G.p
 function pickCityAt(e){
   const cv=document.getElementById('bigmap'),r=cv.getBoundingClientRect(),s=cv.width/W;
   const x=(e.clientX-r.left)*cv.width/r.width,y=(e.clientY-r.top)*cv.height/r.height;
-  let best=null,bd=26;for(const c of WORLD.cities){const d=Math.hypot(c.cx*s-x,c.cz*s-y);if(d<bd){bd=d;best=c}}
+  let best=null,bd=26;for(const c of WORLD.cities){if(c.half<=1)continue;const d=Math.hypot(c.cx*s-x,c.cz*s-y);if(d<bd){bd=d;best=c}}
   return best;
 }
 document.addEventListener('click',e=>{

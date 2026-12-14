@@ -26,7 +26,7 @@ const AMB_GAP=22;   // folga (borda a borda) de portais, acampamentos de bandido
 const POI_BORDER='#ff2bd6';   // borda dos quadrados dos POIs nos mapas: magenta, uma cor que não existe no terreno
 const poiCss=o=>'#'+poiColor(o).toString(16).padStart(6,'0');
 // Nome do dono (Mapa M, placa do POI, livro). p = o POI: no mundo novo, o POI neutro ou dos bandidos mostra a mini-facção ou o bando do tile (mfPoiDomain, C2-3).
-function poiOwnerName(o,p){const t=p&&typeof mfPoiDomain==='function'?mfPoiDomain(p,o):null;if(t)return t;return o==='free'?'Livre (limpo)':o==='bandit'?'Bandidos':o==='player'?'Você':o==='none'?'Sem dono':typeof o==='number'?((facOf(o)||{}).name||'Facção'):'?'}
+function poiOwnerName(o,p){const t=p&&typeof mfPoiDomain==='function'?mfPoiDomain(p,o):null;if(t)return t;return o==='free'?'Livre (limpo)':o==='bandit'?'Bandidos':o==='player'?facOf(0).name:o==='none'?'Sem dono':typeof o==='number'?((facOf(o)||{}).name||'Facção'):'?'}
 function poiPaint(p){if(p.flagMat)p.flagMat.color.setHex(poiColor(p.owner))}
 function poiSetOwner(p,o){p.owner=o;if(typeof poiOwnerChanged==='function')poiOwnerChanged(p,o);if(!p.show){STATE.pois=STATE.pois||{};STATE.pois[p.id]=o}poiPaint(p);if(typeof poiTileSync==='function')poiTileSync(p);if(typeof poiGarrisonSync==='function')poiGarrisonSync(p);if(typeof warOpOwnerChanged==='function')warOpOwnerChanged(p,o)}   // (guarnição e moradores acompanham o dono; operações de guerra: warops.js)
 function poiApply(){for(const p of WORLD.pois||[]){if(!p.show&&STATE.pois&&STATE.pois[p.id]!==undefined)p.owner=STATE.pois[p.id];poiPaint(p);if(typeof poiGarrisonSync==='function')poiGarrisonSync(p)}}   // depois de gerar/carregar
