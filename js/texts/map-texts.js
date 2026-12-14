@@ -141,7 +141,7 @@ const TXT_WM3_OPTIONS = { titulo: 'Opções', vel: 'Velocidade das marchas' };
 const txtWm3Speed = x => x + 'x';
 // Menu do batalhão selecionado (clique no tile dele): título e opções. ok = já funciona; as outras só existem por enquanto (etapas 7 e 8).
 // explorar, sair e soltar aparecem só quando cabem (explorar fora do tile, sair dentro dele); soltar tira a seleção do batalhão.
-const TXT_WM3_MENU_TITLE = 'Batalhão';
+const txtWm3MenuTitle = b => (b && b.nome) || 'Batalhão';   // título = nome (renomeável) do batalhão selecionado
 const TXT_WM3_MENU = [{ id: 'entrar', ic: '🚪', t: 'Entrar no tile', ok: true }, { id: 'explorar', ic: '🔍', t: 'Explorar o tile', ok: true },
   { id: 'sair', ic: '🚪', t: 'Sair do tile', ok: true }, { id: 'acampar', ic: '⛺', t: 'Acampar', ok: false },
   { id: 'soldados', ic: '🛡️', t: 'Soldados', ok: false }, { id: 'suprimentos', ic: '🎒', t: 'Suprimentos', ok: false },

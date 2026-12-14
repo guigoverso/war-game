@@ -40,7 +40,7 @@ ok(run(`wtDonate(G,${b2},${b1},999)`)===20 && run(`batTotal(batGet(${b1}))`)===2
 run(`batGain(batGet(${b1}),"soldier",30)`);
 ok(run(`wtDonate(G,${b2},${b1},5)`)===0, 'destino cheio (50) não recebe');
 run(`batMove(batGet(${b2}),wtKey(G.nodes.find(n=>n.tema==="cidade"&&n.id!==H).id))`);
-ok(run(`wtDonate(G,${b1},${b2},1)`)===0, 'doação recusada se não estão no mesmo tile');
+run('STATE.rd.actions=3'); ok(run(`wtDonate(G,${b1},${b2},1)`)===1 && run(`wtDonate(G,${b2},${b1},1)`)===1, 'doação vale entre tiles diferentes (C1: o transporte é a ação gasta)');
 run(`batMove(batGet(${b2}),wtKey(H))`);
 // feature 17 T1: transferir gasta 1 ação e vale nos dois turnos
 run('STATE.rd.actions=2'); const a0 = run('STATE.rd.actions'); run(`wtDonate(G,${b1},${b2},1)`);

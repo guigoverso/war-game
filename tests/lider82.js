@@ -23,7 +23,7 @@ srv.listen(0, '127.0.0.1', async () => {
     o.btns = [...WM.turnEl.querySelectorAll('button')].map(b => b.innerText + (b.disabled ? ' [off]' : ''));
     WM.turnEl.querySelector('[data-a=lcreate]').click(); o.after = batList('player').map(b => batTotal(b)); o.gold = Ledger.get('gold'); o.pts = STATE.rd.actions;
     o.btns2 = [...WM.turnEl.querySelectorAll('button')].map(b => b.innerText);
-    const d = WM.turnEl.querySelector('[data-a^="ldon"]'); if (d) d.click(); o.afterDon = batList('player').map(b => batTotal(b));
+    const d = WM.turnEl.querySelector('[data-a^="ltr"]'); if (d) d.click(); o.afterDon = batList('player').map(b => batTotal(b));
     o.recCap = RECRUIT_ROUND_CAP.city; o.full = armyFull();
     return o;
   });

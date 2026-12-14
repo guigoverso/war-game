@@ -146,9 +146,11 @@ function bookPages(){
 function renderBook(){
   const inv=LB.top==='inv'&&!G.office;if(!inv&&LB.top==='inv')LB.top='book';
   const mp=LB.top==='map';
-  $('ldsub').style.display=(inv||mp)?'none':'flex';
+  $('ldsub').style.display=$('ldsub2').style.display=(inv||mp)?'none':'flex';
   if(LB.tab==='bat'&&!mapMundoOn())LB.tab='resumo';
-  $('ldsub').innerHTML=LSUBS.filter(t=>t[0]!=='bat'||mapMundoOn()).map(t=>'<button class="'+(LB.tab===t[0]?'sel':'')+'" data-tab="'+t[0]+'">'+t[1]+'</button>').join('');
+  const subBtn=t=>'<button class="'+(LB.tab===t[0]?'sel':'')+'" data-tab="'+t[0]+'">'+t[1]+'</button>';
+  $('ldsub').innerHTML=LSUBS.filter(t=>t[0]!=='bat').map(subBtn).join('');
+  $('ldsub2').innerHTML=mapMundoOn()?LSUBS.filter(t=>t[0]==='bat').map(subBtn).join(''):'';   // abas novas: fileira de baixo
   if(inv){$('ldL').innerHTML=INV_L;$('ldR').innerHTML=INV_R;renderInventory()}
   else if(mp){const [L,R]=mapPages();$('ldL').innerHTML=L;$('ldR').innerHTML=R;drawBigMap()}
   else{const [L,R]=bookPages();$('ldL').innerHTML=(isLeader()&&LB.tab!=='resumo'?'<p class="ldsm">Ações do líder: '+actionsHtml()+'</p>':'')+L;$('ldR').innerHTML=R}   // as ações restantes aparecem em todas as abas

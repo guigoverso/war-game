@@ -27,8 +27,6 @@ const MINIFAC = {
   // ---- T4: conversa, guerra, cartão de anexar e ressentimento ----
   // Cartões de anexar por rodada: annexBase + annexPerLvl por nível da facção acima do 1 (nível 1 = 2, nível 2 = 3...). O excedente espera a rodada seguinte. Padrão: 2 e 1
   annexBase: 2, annexPerLvl: 1,
-  // Ações do Líder que "Anexar" gasta no cartão. Padrão: 1
-  annexAct: 1,
   // Rodadas de ressentimento de um tile tomado à força quando a mini-facção pedia tributo ou favores. Padrão: 3
   resentRounds: 3,
   // Multiplicador da renda (itens e ouro) do tile ressentido. Padrão: 0.5

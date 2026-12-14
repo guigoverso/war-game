@@ -132,13 +132,11 @@ function wtCreate(G, id, force) {
   wtLog(txtWtCreated(wtName(G, id))); return { ok: true, b, cost };
 }
 // Confere se dá para passar soldados de `fromId` a `toId` (a interface liga o botão e mostra o motivo). Vale no turno do Líder e no do Comandante (no mapa
-// mundi, sem encontro pendente), só entre batalhões do jogador no mesmo tile, em cidade ou vila sua, e gasta WT.donateCost ação (do Líder ou do pool do Comandante).
-// Devolve {why: '' | turno|encontro|dentro|tile|cidade|vazio|cheio|ponto, max: quantos cabem}.
+// mundi, sem encontro pendente nem comandante dentro de um tile), entre quaisquer dois batalhões do jogador, estejam onde estiverem (a ação gasta é o transporte),
+// e gasta WT.donateCost ação (do Líder ou do pool do Comandante). Devolve {why: '' | sem_outro|encontro|dentro|vazio|cheio|ponto, max: quantos cabem}.
 function wtDonateCheck(G, fromId, toId) {
   const a = batGet(fromId), b = batGet(toId), w = wtX(), o = { why: '', max: 0 };
   if (!a || !b || a === b || a.dono !== 'player' || b.dono !== 'player') o.why = 'sem_outro';
-  else if (a.tile !== b.tile) o.why = 'tile';
-  else if (!wtMine(G, wtNode(a.tile))) o.why = 'cidade';
   else if (w.turn === 'commander' && (w.enc || w.inTile !== null)) o.why = w.enc ? 'encontro' : 'dentro';
   else if (!batTotal(a)) o.why = 'vazio';
   else if (batTotal(b) >= BAT.max) o.why = 'cheio';

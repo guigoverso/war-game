@@ -78,18 +78,20 @@ function mfCardText(data) {
   const e = mfCardOf(data.tile), f = mfInfo(wtGraph(), data.tile); if (!f) return '';
   return e && e.kind === 'band' ? txtMfCardBand(f.band) : txtMfCardReq(f.nome);
 }
+// "Ver no mapa" do cartão: fecha a janela (o cartão segue pendente) e abre o mapa mundi no tile dele.
+function mfCardSee(tile) { if (typeof polWin !== 'undefined' && polWin) polWin.close(); wm3CaravanGoto(tile) }
 definePolicy({ id: 'mfanexar', name: TXT_MF_CARD_NAME, city: false, noRoll: true, cool: 0, flex: true,
   cond: () => mfDueList().length > 0,
   title: (c, data) => mfCardTile(data),
   listLabel: (c, data) => mfCardTile(data),
   text: (c, data) => mfCardText(data),
+  extra: (c, data) => '<button onclick="mfCardSee(' + data.tile + ')">' + TXT_MF_CARD_SEE + '</button>',
   options: [
-    { k: 'A', label: TXT_MF_CARD_OPT.anexar, type: 'buff', eff: () => TXT_MF_CARD_EFF.anexar,
-      can: () => (isLeader() && STATE.rd.actions >= MINIFAC.annexAct ? null : TXT_MF_CARD_NOACT),
+    { k: 'A', label: TXT_MF_CARD_OPT.anexar, type: 'buff', eff: () => '',
       apply: x => {
-        const id = x.data.tile, e = mfCardOf(id); STATE.rd.actions -= MINIFAC.annexAct;
+        const id = x.data.tile, e = mfCardOf(id);
         mfAnnex(wtGraph(), id, 'player', e && e.forca, e && e.why); mfCardDone(id); if (typeof msFixActive === 'function') msFixActive();
       } },
-    { k: 'B', label: TXT_MF_CARD_OPT.deixar, type: 'neutral', eff: () => TXT_MF_CARD_EFF.deixar,
+    { k: 'B', label: TXT_MF_CARD_OPT.deixar, type: 'neutral', eff: () => '',
       apply: x => { const id = x.data.tile; mfLeave(wtGraph(), id); mfCardDone(id); if (typeof msFixActive === 'function') msFixActive() } },
   ] });
