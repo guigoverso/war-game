@@ -25,3 +25,23 @@ Duas sessões em paralelo, com arquivos separados. Registre decisões em `deciso
 Cenários: ajuste os existentes se preciso; a galeria é regerada pela sessão pai na junção.
 
 **Estado da C2:** feita e verificada (2026-12-14). Testes: `node tests/macro/run.js`, `macro/minifac.js` (com caso novo da cidade), `raid.js`, `missao.js`, `anexar.js` e `node tests/smoke.js` OK. Navegador: cenários 56, 58, 59, mf-vila, mf-hospitaleiras e jogo normal `?mundo=1` (3 rodadas). Decisões C2-1 a C2-11 (C2-10 e C2-11: ajustes pedidos depois: só Anexar ocupa vaga no limite da rodada; favores valem só na rodada dada). Pendências: o item 1 não reproduziu como erro por automação (C2-1: blindagem da marcha); a ver jogando: duração da marcha do fim do turno (x2, teto de 12 s) e o nome aleatório da cidade da vila diferente do nome do tile (fora do escopo).
+
+---
+
+# Lote 2 (teste do usuário com BUILD_ID 8.10-C1C2, 2026-12-14)
+
+Capturas do usuário (pode abrir com a ferramenta de leitura de imagem): `C:/Users/guilh/AppData/Local/Temp/claude/f0a271387c4757f4/1334eb43-f4ba-4beb-a6f8-041427c28725/images/1.png` (sala depois de Encerrar turno), `C:/Users/guilh/AppData/Local/Temp/claude/f0a271387c4757f4/1334eb43-f4ba-4beb-a6f8-041427c28725/images/2.webp` (aba Batalhões), `C:/Users/guilh/AppData/Local/Temp/claude/f0a271387c4757f4/1334eb43-f4ba-4beb-a6f8-041427c28725/images/3.png` (menu do botão direito no mapa mundi), `C:/Users/guilh/AppData/Local/Temp/claude/f0a271387c4757f4/1334eb43-f4ba-4beb-a6f8-041427c28725/images/4.png` (Mapa M do Forte do Rochedo). Cenário usado: `?mundo=1&auto=1&mute=1&seed=11&bandidos=inicio&bats=3&soldados=20&cofre=5000` (nº 56). Não mexa no `BUILD_ID` (é da sessão pai).
+
+## C3: fluxo do turno e interface (Opus)
+**Arquivos:** `js/core/game.js`, `js/rounds.js`, escritório/sala do Líder (onde estiver), `js/ui/mundoturno.js`, `js/ui/mundo3d.js`, `js/ui/book.js`, `js/ui/bookbat.js`, `index.html` (CSS das abas), `js/texts/map-texts.js`, `js/texts/battalion-texts.js`, `js/texts/worldturn-texts.js`, `js/macro/worldturn.js`, `js/ui/mundoscn.js` se o bug for do cenário. Não toque nos arquivos da C4.
+1. **Encerrar turno continua errado:** o usuário clicou em Encerrar turno no cenário 56 e "nasceu" na sala da captura 1: o escritório aparece incompleto/flutuando, a câmera fora do lugar (dica "Chegue perto da mesa e aperte E"). A C2 dizia que o turno chegava ao escritório na automação: compare com o que a captura mostra (sala montada errado, jogador fora dela?) e confira no navegador **com captura de tela**, não só pelo estado. Teste também no jogo normal (`?mundo=1` sem cenário).
+2. **Nome do batalhão no menu do botão direito do mapa mundi:** as linhas ainda dizem "Seu batalhão 1 (20)" (captura 3); use o nome (ex.: "Batalhão teste (20)"). Procure todo lugar que ainda mostra "Seu batalhão N"/"Nº".
+3. **Aba Batalhões (fileira de baixo):** mesmo tamanho das abas de cima e outro ícone (não ⚔, que é da Guerra; sugestão 🛡).
+4. **Depois de entrar num tile e sair, não dá mais para selecionar o batalhão** no mapa mundi. Ache e conserte.
+
+## C4: POIs e mini-facções (Opus)
+**Arquivos:** `js/local/poisite.js`, `js/local/poigame.js`, `js/local/pois.js`, `js/local/mflocal.js`, `js/macro/minifac.js`, `js/macro/mfannex.js`, `js/local/battle.js`/`entities.js` só se for a cor dos guardas, `js/ui/bookmap.js` (Mapa M), `js/texts/poi-texts.js`, `js/texts/minifac-texts.js`. Não toque nos arquivos da C3.
+5. **"Domínio: você" -> "Domínio: {nome da sua facção}"** (`STATE.fac.name`). Vale também para o "Facção: Minha facção" do Mapa M (captura 4).
+6. **POI com o dono errado:** no tile Forte do Rochedo (semente 11), um POI ("Porto Trovão" na captura 4) aparece como da sua facção sem ser. Ache a causa (POI de cidade/capital confundido com o tile? `mundoTileOwnerNow`? id de POI repetido entre tiles em `STATE.pois`?).
+7. **Guardas de POI de mini-facção com a cor da sua facção:** devem usar o creme da mini-facção (como os defensores do Ataque).
+8. **Moradores aparecem na hora** ao conquistar um POI dos bandidos: devem aparecer só na rodada seguinte (regra antiga `POIX.civDelay`, `STATE.poiX.since`/`conq`; vale para POI limpo que fica com a mini-facção e para o seu).
