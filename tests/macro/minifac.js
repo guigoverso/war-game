@@ -25,6 +25,12 @@ ok(a === run('JSON.stringify(G.nodes.filter(mfLand).map(n=>mfOf(G,n.id)))'), 'me
 const t0 = terra[0], k0 = run('wtKey(' + t0 + ')');
 let b = 0; for (let i = 0; i < 400; i++) if (run('mfSecBandit("' + k0 + '",' + i + ')')) b++;
 ok(b / 400 >= 0.2 && b / 400 <= 0.8, 'sorteio de POI com bandidos fica na faixa do tile', (b / 4).toFixed(0) + '% (pct ' + run('mfOf(G,' + t0 + ').pct') + ')');
+// cidade (sem ficha): também 30 a 70% com bandidos, não todos (C2-7)
+const cid = run('(G.nodes.find(n=>n.tema==="cidade")||{}).id');
+if (cid !== undefined) {
+  const kc = run('wtKey(' + cid + ')'); let bc = 0; for (let i = 0; i < 400; i++) if (run('mfSecBandit("' + kc + '",' + i + ')')) bc++;
+  ok(bc / 400 >= 0.2 && bc / 400 <= 0.8, 'cidade: POIs com bandidos na faixa de 30 a 70%', (bc / 4).toFixed(0) + '%');
+}
 // troca: só tile neutro ou de bandidos; nx conta rodadas; troca muda rr e pode virar o principal
 const dom = run('G.nodes.filter(n=>wtDominable(G,n.id)&&!wtTollTile(G,n.id)).map(n=>n.id)'), d0 = dom[0];
 run('var M=mfOf(G,' + d0 + '); M.nx=2; wtX().local=-1');

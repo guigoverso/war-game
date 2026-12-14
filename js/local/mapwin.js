@@ -223,9 +223,10 @@ function tileBorderBuild() {
     addTree(px, pz, h, rng.pick(['oak', 'oak', 'oak', 'birch', 'spruce', 'bigoak']), rng);
   }
   const y0 = SEA - 8, y1 = SEA + 120;   // parede: células 2, em tiras horizontais (uma caixa por trecho contínuo)
+  const wall = i => band[i] === 2 && T[i] !== T_BRIDGE && T[i] !== T_ROAD;   // ponte e estrada colada à borda ficam livres (a parede cortava a ponte: C2-6)
   for (let z = 0; z < W; z++) for (let x = 0; x < W;) {
-    if (band[z * W + x] !== 2) { x++; continue }
-    let e = x; while (e + 1 < W && band[z * W + e + 1] === 2) e++;
+    if (!wall(z * W + x)) { x++; continue }
+    let e = x; while (e + 1 < W && wall(z * W + e + 1)) e++;
     Col.add({ x0: x, y0, z0: z, x1: e + 1, y1, z1: z + 1 });
     x = e + 1;
   }

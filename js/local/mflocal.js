@@ -10,6 +10,21 @@ function mfHere() {
   if (!mapMundoOn() || !WORLD.win || typeof WORLD.win.node !== 'number' || G.dg || typeof wtGraph !== 'function') return null;
   const G2 = wtGraph(); return G2 ? { G2, id: WORLD.win.node } : null;
 }
+// Rótulo do topo da tela na cidade do mapa carregado (game.js, cityinfo). Mundo novo, tile que não é seu: a vila neutra mostra a mini-facção; a cidade de uma facção
+// mostra a facção; a cidade sem dono (facções NPC no mapa só na 8.11), "cidade livre" (C2-2). Fora disso, "(sua cidade)".
+function mfCityTag(c) {
+  const h = mfHere(); if (!h || c.owner === 'player' || tileOwner(wtKey(h.id), null) === 'player') return TXT_CITY_TAG.sua;
+  const m = mfInfo(h.G2, h.id), n = h.G2.nodes[h.id], f = !m && typeof wm3OwnerName === 'function' ? wm3OwnerName(n) : null;
+  return m ? txtCityTagMf(m.bandido ? m.band : m.nome) : f ? txtCityTagFac(f) : TXT_CITY_TAG.livre;
+}
+// Domínio do POI `p` de dono `o` no tile carregado (poiOwnerName, pois.js; hover do Mapa M): o bando (bandidos) ou a mini-facção (neutro); "neutro (limpo)" só no
+// POI que o jogador limpou (poiX().conq; mfFlip apaga ao sortear de novo). null fora do mundo novo ou para outros donos (C2-3).
+function mfPoiDomain(p, o) {
+  if (o !== 'free' && o !== 'bandit') return null;
+  const h = mfHere(); if (!h) return null;
+  if (o === 'free' && poiX().conq[p.id] !== undefined) return TXT_POI_DOM.limpo;
+  const m = mfInfo(h.G2, h.id); return m ? (o === 'bandit' ? m.band : m.nome) : o === 'free' ? TXT_POI_DOM.neutro : null;
+}
 // O comandante pode conversar agora: turno do Comandante, dentro do tile, sem batalha.
 const mfCanTalk = h => !!h && STATE.phase === 'commander' && wtX().inTile === h.id && !BATTLE.on && !P.dead;
 const mfMainPoi = () => (WORLD.pois || []).find(p => p.main && !p.show) || null;
@@ -45,7 +60,7 @@ function mfFavGive(h) {
   const pois = (WORLD.pois || []).filter(p => !p.show && !p.war && p.type !== 'ruins').map(p => ({ id: p.id, owner: p.owner, main: !!p.main, name: POI_DEFS[p.type].n }));
   const plan = mfFavPlan(h.G2, h.id, pois), f = mfInfo(h.G2, h.id); if (!plan.length) return 0;
   for (const s of plan) msAdd(msBase('mf', { type: 'mf' + s.kind, tile: h.id, markTile: h.id, poiId: s.poiId, poiName: s.poiName, who: s.who, mfName: f.nome,
-    band: f.band, cityId: 0, reward: {} }));
+    band: f.band, cityId: 0, reward: {}, due: STATE.round + FAVOR_ROUNDS }));   // prazo (C2-9): vencido, msRoundEnd tira do livro
   mfFavGiven(h.G2, h.id, plan.length); return plan.length;
 }
 // Um POI dos bandidos foi limpo (poiGarrisonCleared): cumpre a missão de favor "limpar" dele.

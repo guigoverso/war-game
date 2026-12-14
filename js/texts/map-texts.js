@@ -119,13 +119,22 @@ const TXT_WM3_BIOME = ['campos', 'mata', 'areia', 'neve', 'rocha'];
 const txtWm3Info = (n, d) => {
   let s = '<div class="wm3-head">' + d.nome + (n.home ? ' ★' : '') + (n.porto ? ' ⚓' : '') + '</div><div class="wm3-body"><div class="wm3-row"><i>📍</i><span>Lugar</span><b>' + TXT_WM3_THEME[n.tema] + '</b></div>';
   if (d.prod) s += '<div class="wm3-row"><i>⚒️</i><span>Produção</span><b>' + d.prod + '</b></div>';
-  s += '<div class="wm3-row"><i>🏴</i><span>Facção</span><b>' + (d.owner ? (d.owner.flag ? '<img class="wm3-flag" src="' + d.owner.flag + '">' : '<span class="wm3-sw" style="background:' + d.owner.css + '"></span>') + d.owner.name : 'Neutro') + '</b></div>';
+  s += '<div class="wm3-row"><i>🏴</i><span>Facção</span><b>' + (d.owner ? (d.owner.flag ? '<img class="wm3-flag" src="' + d.owner.flag + '">' : '<span class="wm3-sw" style="background:' + d.owner.css + '"></span>') + d.owner.name : (TXT_WM3_FREE[n.tema] || TXT_WM3_FREE.outro)) + '</b></div>';
+  if (d.mfx) s += '<div class="wm3-row"><i>🛠</i><span>' + TXT_WM3_MFX.t + '</span><b>' + TXT_WM3_MFX.pers[d.mfx.pers] + ' • ' + TXT_WM3_MFX.req[d.mfx.req] + '</b></div>';   // criativo
   if (d.ress) s += '<div class="wm3-row"><i>😠</i><span>' + TXT_MF_RESENT + '</span><b title="' + d.ress + '" style="cursor:help;pointer-events:auto;border:1px solid #c9a24a;border-radius:50%;padding:0 6px">?</b></div>';   // tile ressentido (feature 17 T4): o "?" explica no hover
   if (d.aqui) s += '<div class="wm3-row"><i>🛡️</i><span>Seu batalhão está aqui</span></div>';
   else if (d.sem) s += '<div class="wm3-row"><i>🧭</i><span>Sem caminho até lá</span></div>';
   else if (d.cost) s += '<div class="wm3-row"><i>🧭</i><span>Caminho</span><b>' + d.cost.mov + ' de movimento • ' + d.cost.acoes + (d.cost.acoes === 1 ? ' ação' : ' ações') + (d.cost.mar ? ' • navio' : '') + '</b></div>';
   return s + '</div>';
 };
+// Painel do tile no mapa mundi, só no modo criativo (C2-8): personalidade e requisito de anexação da mini-facção do tile.
+const TXT_WM3_MFX = { t: 'Mini-facção', pers: { ind: 'Independente', mer: 'Mercantil', hos: 'Hospitaleira' }, req: { luta: 'luta', tributo: 'tributo', favores: 'favores' } };
+// Painel do tile no mapa mundi, linha Facção, quando o tile não tem dono nem mini-facção: cidade sem facção (as facções NPC entram no mapa na 8.11) e o resto (pontes).
+const TXT_WM3_FREE = { cidade: 'Cidade livre', outro: 'Neutro' };
+// Rótulo ao lado do nome da cidade no topo da tela (mapa local do mundo novo, mfCityTag em mflocal.js): sua, sem dono; mini-facção ou bando (nome); facção (nome).
+const TXT_CITY_TAG = { sua: '(sua cidade)', livre: '(cidade livre)' };
+const txtCityTagMf = nome => '(' + nome + ')';
+const txtCityTagFac = nome => '(' + nome + ')';
 // Produção por tipo de recurso (TILE_PROD.res) e o imposto de vila/cidade (aparece no painel do tile).
 const TXT_WM3_PROD = { food: 'Alimentos', ore: 'Minério', wood: 'Madeira', imposto: 'Impostos' };
 // Nome provisório de uma facção NPC só pela cor (até o grafo ter as facções reais). c = nome da cor ("Vermelho").

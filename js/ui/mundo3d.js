@@ -709,7 +709,7 @@ function wm3Info(id) {
   const prod = n.tema === 'vila' || n.tema === 'cidade' ? 'imposto' : TILE_PROD.res[n.tema] || null;
   const mf = mapMundoOn() ? mfOwnerInfo(B.G, id) : null;   // tile neutro ou de bandidos: mini-facção local (nome e bandeira)
   return txtWm3Info(n, { nome: tileName(B.G, n), prod: prod && TXT_WM3_PROD[prod], owner: mf || (ow === null ? null : { name: wm3OwnerName(n), css: '#' + ow.toString(16).padStart(6, '0') }),
-    aqui: id === WM.at, cost: p ? { mov: p.acoes, acoes: wtPlan(B.G, p), mar: p.mar } : null, sem: id !== WM.at && !p,
+    mfx: mf && G.creative ? mfOf(B.G, id) : null, aqui: id === WM.at, cost: p ? { mov: p.acoes, acoes: wtPlan(B.G, p), mar: p.mar } : null, sem: id !== WM.at && !p,
     ress: mapMundoOn() && mfResent(id) ? txtMfResentWhy(TXT_MF_REQ_NAME[mfResent(id).why] || '', mfResentLeft(id)) : null });   // tile ressentido (feature 17 T4)
 }
 function wm3Select(id) {
@@ -1006,6 +1006,15 @@ function wm3View(v) {
 function wm3Pan(fw, rt) {   // desloca o alvo: fw para o fundo da tela, rt para a direita
   WM.follow = false; WM.tx += -Math.sin(WM.yaw) * fw + Math.cos(WM.yaw) * rt; WM.tz += -Math.cos(WM.yaw) * fw - Math.sin(WM.yaw) * rt;
 }
+// Marcha dos NPCs a cada quadro. No fim do turno (WM.endRound) anda MUNDO_END_MARCH.speed vezes mais rápido e, passando de maxSec em tempo REAL (com o
+// quadro lento o dt é limitado a 0,05 s e a marcha se arrastava por minutos) ou dando erro num passo, termina na hora (wm3TurnAfter fecha a rodada) (C2-1).
+function wm3EndMarch(dt) {
+  if (!WM.endRound || !WM.seq) { WM.endT = 0; wm3TurnAnim(dt); return }
+  const now = performance.now(); if (!WM.endT) WM.endT = now;
+  let late = now - WM.endT > MUNDO_END_MARCH.maxSec * 1000;
+  try { wm3TurnAnim(dt * MUNDO_END_MARCH.speed) } catch (e) { console.error(e); late = true }
+  if (WM.seq && late) { WM.seq = null; WM.walk = null; WM.endT = 0; wm3TurnAfter() }
+}
 function wm3Frame(dt) {
   if (!WM.open) return;
   if (G.panel === null) { G.panel = 'mundo3d'; if (document.pointerLockElement) document.exitPointerLock() }   // o livro fechou: volta ao mapa mundi
@@ -1013,7 +1022,7 @@ function wm3Frame(dt) {
   const B = WM.built, K = WORLD3D, k = G.keys, sp = WORLD3D.panSpeed * WM.dist * dt, on = (a, b) => (k[a] || k[b] ? 1 : 0);
   wm3Pan((on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown')) * sp, (on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft')) * sp);
   if (k.KeyQ) WM.yaw -= dt * 1.4; if (k.KeyE) WM.yaw += dt * 1.4;
-  wm3TurnAnim(dt);
+  wm3EndMarch(dt);
   if (B.missPin.visible) { B.missPin.position.y = B.missPinY + Math.sin(performance.now() / 350) * 0.5; B.missPin.rotation.y += dt * 1.2 }   // pin da missão: balança e gira
   for (const o of wm3TurnState.packs || []) { o.position.y = o.userData.y + Math.sin(performance.now() / 350) * 0.5; o.rotation.y += dt * 0.8 }   // ícones das matilhas: idem
   WM.hud.el.querySelector('[data-v="volta"]').style.display = !WM.standalone && !wm3Locked() ? '' : 'none';   // só para olhar: dá para voltar ao jogo
