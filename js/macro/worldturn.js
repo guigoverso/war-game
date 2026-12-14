@@ -74,6 +74,7 @@ function wtInit(G, semDominio) {
   const rg = wtRng(G), land = G.nodes.filter(n => !n.mar && !n.ponteNode && n.tema !== 'cidade' && n.tema !== 'vila');
   const home = G.inicio ? G.inicio.id : (G.nodes.find(n => !n.mar) || G.nodes[0]).id, hop = wgHops(G, [home]);
   const far = rg.shuffle(land.filter(n => hop[n.id] >= 3 && hop[n.id] < Infinity));
+  mfEnsureAll(G);   // mini-facção de todo tile de terra (macro/minifac.js)
   if (!semDominio) wtBanditsDominate(G, rg);   // (cenários controlados passam semDominio) a maioria dos tiles livres com prédio principal começa dos bandidos (macro/wtraid.js)
   for (const n of far.slice(0, WT.bandits)) w.actors.push({ id: ++w.seq, kind: 'bandit', tile: n.id, str: rg.int(WT.str[0], WT.str[1]), stay: 0 });
   const C = G.nodes.filter(n => n.tema === 'cidade' && !wtMine(G, n.id));   // caravanas NPC (decoração até a 8.10): de cidades que não são suas, por estrada; a sua você cria no turno do Líder
@@ -388,7 +389,7 @@ function wtEnd(G, keep) {
     wtMoveLog = []; const enc = wtNpcStep(G); steps.push({ npc: wtMoveLog });
     if (enc) { w.idle = n - i - 1; return { ok: false, why: 'encontro', enc: w.enc, steps } }
   }
-  wtBanditsRespawn(G); wtRaidRoll(G); wtFireTick(); siegeEndTurn(); w.turn = 'leader'; if (!keep) wtFlush();
+  mfRound(G); wtBanditsRespawn(G); wtRaidRoll(G); wtFireTick(); siegeEndTurn(); w.turn = 'leader'; if (!keep) wtFlush();
   return { ok: true, steps };
 }
 // Passa o diário do turno ao relatório da rodada (rdNow, sem toast) e esvazia. Devolve as linhas.

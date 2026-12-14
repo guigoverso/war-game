@@ -115,6 +115,7 @@ function tcTrail(S, p) {
 // Constrói um POI no lugar (aplaina, constrói, registra). POI de guerra (fortcamp, trincheira...) se adapta ao chão em vez de aplainá-lo (p.adapt, poiBuild).
 function tcAdd(S, type, x, z, y, extra) {
   const d = POI_DEFS[type], p = Object.assign({ id: S.ids++, type, cx: x, cz: z, y, biome: B[z * W + x], owner: tcOwner(type, extra && extra.main), tile: true, cityId: 0 }, extra || {});
+  if (mapMundoOn() && !p.main && !d.war && p.owner !== 'none' && !(extra && extra.owner)) p.owner = mundoSecOwner(p) || p.owner;   // mundo novo: sorteio de bandidos da mini-facção (poisite.js)
   const sz = p.legoSize || (LEGO_RECIPES[type] ? 'M' : null); if (sz) { p.legoSize = sz; p.r = legoRadius(type, sz) }   // L4: tamanho e raio da receita
   const r = poiR(p);
   if (d.war) p.adapt = true; else flattenArea(x, z, r, y, extra && extra.main ? TILE_PLACE.mainRamp : POI_BIG[type] ? 4 : 3);

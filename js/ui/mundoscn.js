@@ -17,6 +17,7 @@
 //   (T3) missao=matilha  matilha aceita num tile vizinho da capital; especie=wolf|bear|spider|boar|scorpion (padrão wolf); missao=matilha-aqui  o alvo é o tile carregado (use com tile=...)
 //   dupla=1  uma 2ª matilha (urso) no mesmo tile, aceita depois (a ativa segue a 1ª)
 //   missao=limpar  junto de sitio=fazenda&ped=bandido: a missão de limpar a fazenda dos bandidos já aceita; missao=limpar-sem  sem tile de bandidos, o quadro da capital traz uma missão de limpar
+//   (feature 17 T3) mftroca=1  todo tile neutro ou de bandidos troca os POIs na próxima rodada (junto de bandidos=inicio); mini-facções: ver minifac.js
 //   (feature 17 T1) bats=N  N batalhões (de 2 a 6; padrão 3) parados na capital, com soldados diferentes, para a aba Batalhões do Livro
 // Parâmetros da 8.9 (rebelião e dungeons): reb=gatilho|carta|ataque|sorteio (soldados=N) e dung=portal; ver mundoScnRebel.
 // Só vale numa partida nova (um save, ou a página recarregada ao entrar num tile, já traz o estado e o cenário não refaz nada).
@@ -76,6 +77,10 @@ const MUNDO_SCN = [
   { id: 'rebeliao-ataque', t: 'Rebelião: retomar a cidade (Ataque)', d: 'Rebelião em curso e seu batalhão de 30 no tile vizinho. Botão direito no tile > Entrar e vá à borda da cidade: o Ataque começa (rebeldes de uniforme na cor deles, passam de 30; reforços saem de dentro da cidade). Vencer devolve a cidade (humor -1): some o placar, os soldados vão embora e o tile volta à sua cor no mapa mundi.', q: 'reb=ataque&soldados=30' },
   { id: 'rebeliao-sorteio', t: 'Rebelião: ninguém vai lutar', d: 'A rebelião está em curso e você não vai ao tile. Encerre o turno duas vezes: "Ninguém foi a ... Os rebeldes decidiram sozinhos." e a cidade sai de você: facção nova ou anexada (cor no mapa mundi).', q: 'reb=sorteio' },
   { id: 'dungeon-portal', t: 'Dungeon: portal no tile', d: 'A torre achou uma dungeon no tile em que você está (marca válida só nesta rodada). Procure o portal roxo numa clareira: [E] entra, sem gastar ação. Dentro, tentar encerrar o turno avisa que não dá. A marca roxa aparece no minimapa e no Mapa M.', q: 'dung=portal' },
+  { id: 'mini-mapa', t: 'Mini-facções no mapa mundi', d: 'Partida normal: clique nos tiles neutros e de bandidos. A caixa de informações mostra a bandeira (creme = mini-facção local, preta = bando) e o nome; metade dos tiles com prédio principal começa dos bandidos.', q: 'bandidos=inicio' },
+  { id: 'mini-neutro', t: 'Tile neutro: POIs com e sem bandidos', d: 'Fazenda neutra ao lado do batalhão. Entre: o principal nasce neutro e 30% a 70% dos POIs secundários têm bandidos (guarnição); o resto está livre, sem moradores.', q: 'sitio=fazenda&ped=neutro&ouro=1000' },
+  { id: 'mini-bandidos', t: 'Tile de bandidos: limpar o POI', d: 'Fazenda dos bandidos. Limpe a guarnição de um POI secundário: ele fica livre (nunca seu, pois o tile não é seu). Se limpar o principal, o tile deixa de ser dos bandidos (fica neutro).', q: 'sitio=fazenda&ped=bandido&ouro=1000' },
+  { id: 'mini-troca', t: 'POIs de bandidos que mudam (troca na próxima rodada)', d: 'Todo tile neutro ou de bandidos troca os POIs já na próxima rodada. Veja o tile de bandidos antes e depois de encerrar o turno do Comandante (o principal vira em 30% das trocas; tile com batalhão seu não troca).', q: 'bandidos=inicio&mftroca=1' },
   { id: 'batalhoes', t: 'Aba Batalhões do Livro', d: 'Três batalhões parados na capital (20, 10 e 5 soldados). Abra o Livro (B) > ⚔ Batalhões: renomear, Transferir (barra deslizante, gasta 1 ação), Ver no mapa e Novo batalhão.', q: 'bats=3&soldados=20' },
 ];
 const MUNDO_SCN_BASE = 'mundo=1&auto=1&mute=1&seed=11&';
@@ -190,6 +195,7 @@ function mundoScnLimpar(q) {
 // Gancho de scenarioApply (scenario.js). Devolve true se montou um cenário (a partida nova pula o livro do Líder e já abre o turno do Comandante).
 function mundoScenario() {
   const q = new URLSearchParams(location.search); if (!mapMundoOn()) return false;
+  if (q.get('mftroca') === '1' && !wtX().init) { const G0 = wtGraph(); mfEnsureAll(G0); for (const n of G0.nodes) if (mfLand(n)) mfOf(G0, n.id).nx = 1 }   // feature 17 T3: a troca dos POIs vem já na 1ª rodada
   if (mundoScnMissao(q) || mundoScnSite(q) || mundoScnRaid(q) || mundoScnEcon(q) || mundoScnRebel(q)) return true;   // site primeiro: os dois aceitam ouro=
   if (q.get('mortal') === '1') setGod(false);   // vale também depois de recarregar o tile (o criativo religa o modo deus a cada partida)
   if (q.get('bandidos') === 'inicio' && !wtX().init) {   // 8.7: partida normal (tiles dominados e bandos soltos), já no turno do Comandante com o mapa mundi
