@@ -131,6 +131,8 @@ const txtMfCardReq = nome => 'Chegou um mensageiro de ' + nome + '. Dizem que es
 const txtMfCardBand = bando => 'As fogueiras dos ' + bando + ' se apagaram. O povo olha para a estrada, esperando para ver quem chega.';
 // Botões do cartão (sem texto de efeito: a escolha fala por si).
 const TXT_MF_CARD_OPT = { anexar: 'Anexar', deixar: 'Deixar' };
+// Botão do cartão que abre o mapa mundi no tile dele, sem decidir.
+const TXT_MF_CARD_SEE = 'Ver no mapa';
 
 // ---- ressentimento ----
 // Falas dos vendedores de um tile ressentido (sorteadas ao tentar negociar).
