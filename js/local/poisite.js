@@ -24,14 +24,30 @@ function mundoPoiTake() {
 
 // ---- dono do POI principal = dono do tile ----
 // Dono inicial do POI principal deste tile pela ficha do tile (tcOwner, local/tilecompose.js): do jogador, de uma facção ou de bandidos; sem dono, a ponte e a fortaleza
-// ficam 'free' (passagem neutra, sem guarnição; cobra TOLL.neutral) e o resto segue o padrão do tile (bandidos). null = vale o padrão.
+// ficam 'free' (passagem neutra, sem guarnição; cobra TOLL.neutral); o tile neutro tem o principal 'free' (a metade que começa com bandidos já nasceu
+// 'bandit' na ficha do tile: wtBanditsDominate e a troca de mfFlip, macro/minifac.js). null = vale o padrão.
 function mundoMainOwner() {
   const key = mundoTileKey(); if (!key) return null;
-  const o = tileOwner(key, null), tema = WORLD.win && WORLD.win.tema;
+  const o = tileOwner(key, null);
   if (o === 'player' || o === 0) return 'player';
   if (o === 'bandit') return 'bandit';
   if (typeof o === 'number') return o;
-  return TOLL.tiles.includes(tema) ? 'free' : null;
+  return 'free';
+}
+// Dono inicial de um POI SECUNDÁRIO do tile (tcAdd, tilecompose.js): bandidos pelo sorteio da ficha da mini-facção (mfSecBandit); o resto segue o dono do tile
+// (do jogador, de facção) ou fica 'free' (neutro, da mini-facção local). Devolve null se o tile ainda não tem ficha (vale o padrão de sempre).
+function mundoSecOwner(p) {
+  const key = mundoTileKey(), G2 = typeof wtGraph === 'function' ? wtGraph() : null; if (!key || !G2) return null;
+  mfOf(G2, WORLD.win.node);
+  if (mfSecBandit(key, p.id)) return 'bandit';
+  const o = tileOwner(key, null);
+  return o === 'player' ? 'player' : typeof o === 'number' ? o : 'free';
+}
+// Dono de um POI de bandidos recém-limpo (poiGarrisonCleared, poigame.js; regra 4 da feature 17): ele segue o dono do tile (seu, de facção); em tile neutro ou dos
+// bandidos fica 'free' (neutro, da mini-facção local). Se for o principal, poiTileSync devolve o tile ao neutro quando era dos bandidos.
+function mundoClearOwner() {
+  const key = mundoTileKey(), o = key ? tileOwner(key, null) : null;
+  return o === 'player' ? 'player' : typeof o === 'number' ? o : 'free';
 }
 // O POI principal mudou de mãos (poiSetOwner, pois.js): o tile passa a ser de quem o tem (a renda e o mapa mundi leem a ficha do tile).
 function poiTileSync(p) {

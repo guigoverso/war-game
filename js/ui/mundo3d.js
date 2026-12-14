@@ -707,7 +707,8 @@ function wm3Info(id) {
   if (id < 0) return '';
   const B = WM.built, n = B.G.nodes[id], p = id === WM.at ? null : wm3Path(B.G, WM.at, id), ow = wm3Owner(n);
   const prod = n.tema === 'vila' || n.tema === 'cidade' ? 'imposto' : TILE_PROD.res[n.tema] || null;
-  return txtWm3Info(n, { nome: tileName(B.G, n), prod: prod && TXT_WM3_PROD[prod], owner: ow === null ? null : { name: wm3OwnerName(n), css: '#' + ow.toString(16).padStart(6, '0') },
+  const mf = mapMundoOn() ? mfOwnerInfo(B.G, id) : null;   // tile neutro ou de bandidos: mini-facção local (nome e bandeira)
+  return txtWm3Info(n, { nome: tileName(B.G, n), prod: prod && TXT_WM3_PROD[prod], owner: mf || (ow === null ? null : { name: wm3OwnerName(n), css: '#' + ow.toString(16).padStart(6, '0') }),
     aqui: id === WM.at, cost: p ? { mov: p.acoes, acoes: wtPlan(B.G, p), mar: p.mar } : null, sem: id !== WM.at && !p });
 }
 function wm3Select(id) {
@@ -1091,6 +1092,7 @@ function wm3HudMake() {
     #wm3 .wm3-row i { font-style: normal; width: 22px; text-align: center; }
     #wm3 .wm3-row span { flex: 1; color: #d8c8a0; }
     #wm3 .wm3-row b { color: #fff; text-align: right; }
+    #wm3 .wm3-flag { width: 24px; height: 15px; margin-right: 6px; vertical-align: -3px; image-rendering: pixelated; border: 1px solid #fff; }
     #wm3 .wm3-sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid #fff; margin-right: 6px; vertical-align: -2px; }
     #wm3 .wm3-btns { display: flex; gap: 8px; }
     #wm3 .wm3-btn { pointer-events: auto; cursor: pointer; padding: 8px 14px; border: 2px solid #c9a24a; border-radius: 10px; font: bold 14px Georgia, serif;

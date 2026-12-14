@@ -8,8 +8,8 @@
 const RAID_GAP=30;
 
 // ---------- Mundo novo (?mundo=1): bandos soltos e tiles dominados (etapa 8.7, js/macro/wtraid.js). Valores PROVISÓRIOS: a etapa 11 calibra ----------
-// Fração dos tiles livres COM prédio principal (sem cidade, vila, passagem, ponte nem a capital) que começa dominada por bandidos no começo do mundo. Padrão: 0.6
-const RAID_START_FRAC=0.6;
+// Fração dos tiles livres COM prédio principal (sem cidade, vila, passagem, ponte nem a capital) que começa dominada por bandidos no começo do mundo. Padrão: 0.5 (a chance de o principal começar com bandidos, MINIFAC.mainStart, feature 17)
+const RAID_START_FRAC=0.5;
 // Chance, a cada rodada, de nascer um bando novo num tile neutro (sem dono). Padrão: 0.15
 const RAID_RESPAWN_NEUTRAL=0.15;
 // Chance, a cada rodada, de nascer um bando novo num tile já anexado por você (menor que o neutro). Padrão: 0.05

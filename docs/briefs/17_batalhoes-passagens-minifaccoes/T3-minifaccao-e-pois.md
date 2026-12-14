@@ -1,7 +1,7 @@
 # Tarefa T3: mini-facção local e POIs de bandidos que mudam
 
 **Feature:** `docs/features/17_batalhoes-passagens-minifaccoes.md` (regras 3, 4, 5 e 6, só a escolha da personalidade)
-**Estado:** pendente (depois de T1 e T2). **Modelo:** opus. **Effort:** alto. **Paralela com:** nenhuma.
+**Estado:** feita (2026-12-13; decisões T3-1 a T3-9 em decisoes.md). **Modelo:** opus. **Effort:** alto. **Paralela com:** nenhuma.
 Briefing completo será detalhado ao começar, a partir da feature (regras 3 a 6). Novos: `js/macro/minifac.js`, `js/modifiers/minifac-modifiers.js` (números: 30-70%, 50%, 2-5 rodadas, 30%, 70/15/15, ◉1.000 + 10 itens, listas de nomes), `js/texts/minifac-texts.js` (nomes por partes; ~60 de mini-facção e ~60 de bando; sem repetir no mundo). Ficha por tile guarda mini-facção (nome, bandeira, personalidade, requisito); `SAVE_VERSION` +1. Posse do POI segue o tile (regra 4). Cenários em `MUNDO_SCN`.
 ## Pontos de partida (T1 e T2 já estão na branch; `SAVE_VERSION` está em 35, esta tarefa sobe para 36)
 - Dono do tile e do POI: `tileOwner`/`tileOwnerSet` (`macro/tilestate.js`), `wtOwnerOf` (`macro/tileecon.js`), `mundoMainOwner`/`poiTileSync` (`local/poisite.js`), `poiSetOwner` (`local/pois.js`). Hoje cada POI tem dono próprio (8.5); a regra 4 da feature manda o POI seguir o dono do tile (tile de bandidos -> mini-facção).

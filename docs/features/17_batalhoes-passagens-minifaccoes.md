@@ -44,8 +44,8 @@ O jogador gerencia batalhões numa aba do Livro; os tiles de passagem somem; tod
 | # | Tarefa | Depende de | Modelo | Effort | Paralela com | Sessão | Tamanho | Briefing | Estado |
 |---|---|---|---|---|---|---|---|---|---|
 | T1 | Aba Batalhões no Livro | - | sonnet | médio | T2 | nova (worktree) | M | `docs/briefs/17_batalhoes-passagens-minifaccoes/T1-batalhoes-no-livro.md` | feita (2026-12-13) |
-| T2 | Fim das passagens | - | sonnet | médio | T1 | nova (worktree) | M | `docs/briefs/17_batalhoes-passagens-minifaccoes/T2-fim-das-passagens.md` | pendente |
-| T3 | Mini-facção local e POIs de bandidos que mudam | T1, T2 | opus (posse de POI sustenta várias etapas) | alto | - | nova | G | `docs/briefs/17_batalhoes-passagens-minifaccoes/T3-minifaccao-e-pois.md` | pendente |
+| T2 | Fim das passagens | - | sonnet | médio | T1 | nova (worktree) | M | `docs/briefs/17_batalhoes-passagens-minifaccoes/T2-fim-das-passagens.md` | feita (2026-12-13) |
+| T3 | Mini-facção local e POIs de bandidos que mudam | T1, T2 | opus (posse de POI sustenta várias etapas) | alto | - | nova | G | `docs/briefs/17_batalhoes-passagens-minifaccoes/T3-minifaccao-e-pois.md` | feita (2026-12-13) |
 | T4 | Conversa, guerra declarada, tributo, missões, cartão e ressentimento | T3 | opus | alto | - | nova | G | `docs/briefs/17_batalhoes-passagens-minifaccoes/T4-conversa-e-anexacao.md` | pendente |
 
 Decisões durante a implementação: `docs/briefs/17_batalhoes-passagens-minifaccoes/decisoes.md`.

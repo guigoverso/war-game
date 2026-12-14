@@ -89,8 +89,8 @@ function poiPopulateAll(){POI_READY=true;dormBuildAll();for(const p of WORLD.poi
 function poiGarrisonCleared(c){
   const p=c.poi;c.state='cleared';if(!p)return;if(c._ally){c._ally=false;armyConquered(WORLD.home)}   // os soldados voltam para casa
   if(p.type==='ruins'){poiX().done[p.id]=true;poiGarrisonRemove(p);sfx('win',0);toast('🏛 Guardiões das ruínas derrotados: o baú foi destrancado. Eles voltam na próxima rodada.',4500);return}
-  if(mapMundoOn()&&p.owner==='bandit'){   // mundo novo: limpar o POI o torna seu na hora (se é o principal, o tile vai junto: poiTileSync); o baú de recompensa abre
-    poiGarrisonRemove(p);poiX().conq[p.id]=STATE.round;poiSetOwner(p,'player');sfx('win',0);if(G.creative)toast('🏴 '+POI_DEFS[p.type].n+' limpo!',3500);return}   // jogo normal: sem aviso (só o modo criativo)
+  if(mapMundoOn()&&p.owner==='bandit'){   // mundo novo: limpar o POI o entrega ao dono do tile (regra 4 da feature 17: seu, de facção ou, em tile neutro/de bandidos, neutro da mini-facção); o baú de recompensa abre
+    poiGarrisonRemove(p);poiX().conq[p.id]=STATE.round;poiSetOwner(p,mundoClearOwner());sfx('win',0);if(G.creative)toast('🏴 '+POI_DEFS[p.type].n+' limpo!',3500);return}   // jogo normal: sem aviso (só o modo criativo)
   if(typeof p.owner==='number'&&typeof warOpArmed==='function'&&warOpArmed(p)){   // POI de facção tomado por operação de ataque: vira seu na hora (a dependente fica ativa)
     poiGarrisonRemove(p);poiX().conq[p.id]=STATE.round;poiSetOwner(p,'player');sfx('win',0);toast(txtWarAutoAnnex(POI_DEFS[p.type].n),4500);return}
   if(p.owner!=='bandit')return;

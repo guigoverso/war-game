@@ -56,5 +56,5 @@ ok(run('STATE.rd.now.length') === 1 && /prazo/.test(run('STATE.rd.now[0]')), 'um
 ok(run('STATE.ms.active') === 91, 'ativa passa para a que sobrou');
 // save: estado serializa e normaliza
 run('STATE.ms=JSON.parse(JSON.stringify(STATE.ms)); msNormalize()');
-ok(run('SAVE_VERSION') === 35, 'SAVE_VERSION 35');
+ok(run('SAVE_VERSION') === 36, 'SAVE_VERSION 36');
 process.exit(falhas ? 1 : 0);

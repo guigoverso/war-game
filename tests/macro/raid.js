@@ -9,7 +9,7 @@ run('var F=wfCreate(11,{format:"pangeia",dominant:"plains"}); var G=wgBuild(F); 
 run('wtInit(G)');
 const dom = run('G.nodes.filter(n=>wtOwnerOf(G,n.id)==="bandit").map(n=>n.id)'), dominaveis = run('G.nodes.filter(n=>wtDominable(G,n.id)).length');
 ok(dom.length > 0 && dom.length <= dominaveis, 'começa com tiles dominados', dom.length + ' de ' + dominaveis + ' dominaveis');
-ok(dom.length >= Math.round(dominaveis * 0.6) - 4 && dom.length <= Math.round(dominaveis * 0.6), 'cerca de RAID_START_FRAC (60%) dos tiles livres com prédio principal', dom.length + '/' + dominaveis);
+ok(dom.length >= Math.round(dominaveis * 0.5) - 4 && dom.length <= Math.round(dominaveis * 0.5), 'cerca de RAID_START_FRAC (50%) dos tiles livres com prédio principal', dom.length + '/' + dominaveis);
 ok(run('G.nodes.filter(n=>wtOwnerOf(G,n.id)==="bandit").every(n=>wtDominable(G,n.id))'), 'só tile com prédio principal é dominado');
 ok(run('G.nodes.filter(n=>(n.tema==="ponte"||n.mar||n.tema==="cidade"||n.tema==="vila"||n.home)&&wtOwnerOf(G,n.id)!==(n.home?"player":null)).length') === 0, 'ponte, mar, cidade, vila e capital nunca são dominadas');
 ok(run('G.nodes.some(n=>wtDominable(G,n.id)&&wtOwnerOf(G,n.id)===null)'), 'sobram tiles neutros com prédio principal');
