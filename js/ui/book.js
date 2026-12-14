@@ -2,9 +2,9 @@
 // ---------- Caderno (painel ldbook): bolsa, livro do prefeito e suas abas ----------
 // Separado de rounds.js. A aba Mapa e a escolha de caravana ficam em bookmap.js.
 // ---------- livro: bolsa + livro do prefeito (tecla B) ----------
-const LB={top:'book',tab:'resumo',city:null,ra:null,rb:null,fac:0};
+const LB={top:'book',tab:'resumo',city:null,ra:null,rb:null,fac:0,bat:0,batNew:false};
 const mapOpen=()=>G.panel==='ldbook'&&LB.top==='map';   // o mapa agora é uma aba do caderno (tecla M)
-const LSUBS=[['resumo','📜 Resumo'],['cidades','🏘 Cidades'],['capital','🚩 Facção'],['missoes','📋 Missões'],['caravanas','🛒 Caravanas'],['facs','🏴 Facções'],['guerra','⚔ Guerra'],['diplo','🕊 Diplomacia'],['buffs','✨ Efeitos']];
+const LSUBS=[['resumo','📜 Resumo'],['cidades','🏘 Cidades'],['capital','🚩 Facção'],['missoes','📋 Missões'],['caravanas','🛒 Caravanas'],['facs','🏴 Facções'],['guerra','⚔ Guerra'],['diplo','🕊 Diplomacia'],['buffs','✨ Efeitos'],['bat',TXT_BAT_TAB]];   // 'bat' só no mundo novo (renderBook filtra)
 const INV_L='<h3>🎒 Bolsa</h3><div id="invinfo" class="ldsm"></div><b class="st">Armas e vara — teclas 1–6</b><div id="invwbar"></div><b class="st" style="display:block;margin-top:8px">Curas — teclas 7–9</b><div id="invcbar"></div><b class="st" style="display:block;margin-top:8px">Bolsa</b><div id="invgrid"></div>';
 const INV_R='<div id="invdetail"></div><div id="invpending"></div><div id="invstat"></div>';
 function openBook(top,tab){
@@ -100,6 +100,7 @@ function bookPages(){
       }
     }    return[L,R];
   }
+  if(LB.tab==='bat'&&mapMundoOn())return batBookPages();   // aba Batalhões (bookbat.js)
   if(LB.tab==='buffs')return buffsPages();   // aba Efeitos: buffs e debuffs ativos (meetfx.js)
   if(LB.tab==='guerra')return warBookPages();   // aba Guerra: a frente e a ordem da conquista (warfront.js)
   if(LB.tab==='diplo')return fgBookPages();   // aba Diplomacia (facgraph.js)
@@ -146,7 +147,8 @@ function renderBook(){
   const inv=LB.top==='inv'&&!G.office;if(!inv&&LB.top==='inv')LB.top='book';
   const mp=LB.top==='map';
   $('ldsub').style.display=(inv||mp)?'none':'flex';
-  $('ldsub').innerHTML=LSUBS.map(t=>'<button class="'+(LB.tab===t[0]?'sel':'')+'" data-tab="'+t[0]+'">'+t[1]+'</button>').join('');
+  if(LB.tab==='bat'&&!mapMundoOn())LB.tab='resumo';
+  $('ldsub').innerHTML=LSUBS.filter(t=>t[0]!=='bat'||mapMundoOn()).map(t=>'<button class="'+(LB.tab===t[0]?'sel':'')+'" data-tab="'+t[0]+'">'+t[1]+'</button>').join('');
   if(inv){$('ldL').innerHTML=INV_L;$('ldR').innerHTML=INV_R;renderInventory()}
   else if(mp){const [L,R]=mapPages();$('ldL').innerHTML=L;$('ldR').innerHTML=R;drawBigMap()}
   else{const [L,R]=bookPages();$('ldL').innerHTML=(isLeader()&&LB.tab!=='resumo'?'<p class="ldsm">Ações do líder: '+actionsHtml()+'</p>':'')+L;$('ldR').innerHTML=R}   // as ações restantes aparecem em todas as abas
@@ -167,6 +169,7 @@ function bookClick(e){
   if(t.id==='lddone'){if(mundoMapEnd()){closePanel();wm3TurnEnd();return}if(mundoCanLeave()){mundoLeaveTile();return}if(G.office&&G.office.meet)return;if(isLeader())finishLeaderTurn();else{closePanel();leaveOffice()}return}
   if(t.id==='ldclose'){closePanel();return}
   if(LB.top==='inv'||LB.top==='map')return;   // botões da bolsa têm seus próprios tratadores; o mapa só tem o canvas
+  if(a&&a.indexOf('bk-')===0){batBookClick(t);renderBook();return}
   const c=WORLD.cities[LB.city];
   if(a==='cvview'){wm3CaravanGoto(+t.dataset.t);return}   // caravana atacada: câmera até o tile (mundoturno.js)
   if(a==='polopen'){showPolicy();return}

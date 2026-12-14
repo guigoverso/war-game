@@ -17,6 +17,7 @@ const batCommons = b => batTotal(b) - batElites(b);
 function batCreate(dono, tile, sold, mun, lvl) {
   if (dono === 'player' && batList('player').length >= batCountMax(lvl)) return null;
   const b = { id: ++batX().seq, tile, dono, sold: {}, mun: Object.assign({}, mun) };
+  if (dono === 'player') b.nome = txtBatDefaultName(batList('player').length + 1);   // nome editável (aba Batalhões do Livro)
   batX().list.push(b);
   for (const k of BAT.kinds) if (sold && sold[k] > 0) batGain(b, k, sold[k]);
   return b;
@@ -67,10 +68,12 @@ function batApply(s) {
       if (!o || typeof o.tile !== 'string' || !o.dono) continue;
       const b = { id: o.id, tile: o.tile, dono: o.dono, sold: {}, mun: Object.assign({}, o.mun) };
       for (const k of BAT.kinds) if (o.sold && o.sold[k] > 0) batGain(b, k, o.sold[k]);
+      if (typeof o.nome === 'string' && o.nome.trim()) b.nome = o.nome.slice(0, BAT_NAME_MAX);
       if (typeof o.de === 'number') b.de = o.de;   // tile de onde chegou (worldturn.js wtMove): entra no tile pela estrada certa
       st.list.push(b); st.seq = Math.max(st.seq, b.id || 0);
     }
   }
+  let n = 0; for (const b of st.list) if (b.dono === 'player') { n++; if (!b.nome) b.nome = txtBatDefaultName(n) }   // v35: saves antigos ganham o nome padrão
   STATE.bat = st;
 }
 Hooks.on('resetState', () => { batSnap = null; STATE.bat = { seq: 0, list: [] } });

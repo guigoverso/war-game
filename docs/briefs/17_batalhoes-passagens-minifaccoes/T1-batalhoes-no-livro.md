@@ -2,7 +2,7 @@
 
 **Feature:** `docs/features/17_batalhoes-passagens-minifaccoes.md` (regra 1)
 **Objetivo:** o jogador cria, renomeia, transfere soldados e localiza batalhões numa aba do Livro.
-**Estado:** pendente
+**Estado:** feita (2026-12-13)
 **Modelo:** sonnet. **Effort:** médio. **Paralela com:** T2 (worktree próprio; T2 não toca no Livro).
 
 ## O que muda no jogo
@@ -24,8 +24,11 @@ Nenhuma (nada de toast; só a aba).
 `node tests/macro/worldturn.js`, `node tests/smoke.js`; novo teste Node para transferir com custo de ação e nome padrão. Verificar no navegador (`?mundo=1&auto=1&mute=1`). Cenário novo em `MUNDO_SCN` (`js/ui/mundoscn.js`): 3 batalhões no mesmo tile numa cidade sua; regere `cenarios-mundo.html` (`cd tests && node cenarios-mundo.js`).
 
 ## Critério de pronto
-- [ ] Testes passam; jogo padrão igual; só arquivos necessários alterados; LF; `docs/MAPA.md` e linha da tarefa atualizados; `/fechar-tarefa`.
-- [ ] Decisões em `decisoes.md`. Resumo para o usuário no fim deste arquivo.
+- [x] Testes passam; jogo padrão igual; só arquivos necessários alterados; LF; `docs/MAPA.md` e linha da tarefa atualizados; `/fechar-tarefa`.
+- [x] Decisões em `decisoes.md`. Resumo para o usuário no fim deste arquivo.
 
 ## Prompt de abertura
 `Leia docs/briefs/17_batalhoes-passagens-minifaccoes/T1-batalhoes-no-livro.md e execute. Só mexa nos arquivos listados. Registre decisões em docs/briefs/17_batalhoes-passagens-minifaccoes/decisoes.md.`
+
+## Resumo para o usuário
+Nova aba **⚔ Batalhões** no Livro (só no mundo novo): cards à esquerda, nome (renomear), soldados com **Transferir** (popup com barra deslizante, 1 ação, vale nos turnos do Líder e do Comandante, só entre batalhões seus no mesmo tile em cidade/vila sua) e **Ver no mapa**. "Novo batalhão" pede a cidade onde nasce. Botões apagados mostram o motivo ao passar o mouse. Cenário: `?mundo=1&auto=1&mute=1&seed=11&bats=3&soldados=20` (galeria `cenarios-mundo.html`, cenário `batalhoes`). Textos provisórios em `js/texts/battalion-texts.js`. Decisões em `decisoes.md`.
