@@ -34,6 +34,8 @@ function wtApply(s) {
     if (w.reb && rb.paused) w.reb.paused = true;   // Ataque interrompido ao sair do tile: a rebelião segue pendente na próxima rodada
     if (s.rebDec && typeof s.rebDec === 'object') w.rebDec = s.rebDec;   // retrato da decisão da rebelião (revisão do cartão, T7)
     if (typeof s.rebLast === 'number') w.rebLast = s.rebLast;
+    if (Array.isArray(s.mfq)) w.mfq = s.mfq.filter(e => e && typeof e.tile === 'number');   // fila do cartão de anexar (feature 17 T4, macro/mfannex.js)
+    if (s.mfAnx && typeof s.mfAnx === 'object') w.mfAnx = { r: +s.mfAnx.r || 0, n: +s.mfAnx.n || 0 };
   }
   STATE.wt = w;
 }

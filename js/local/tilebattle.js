@@ -172,33 +172,42 @@ function tbRetakeTick() {
   if (!mapMundoOn() || !G.running || BATTLE.on || BATTLE.real || P.dead || G.panel || G.office) return;
   const w = wtX(), G2 = wtGraph(); if (!G2 || w.enc || w.turn !== 'commander' || STATE.phase !== 'commander') return;
   if (w.inTile === null || !WORLD.win || w.inTile !== WORLD.win.node || (typeof WM !== 'undefined' && WM.open)) return;
-  const m = tbMainPoint(); if (Math.hypot(P.x - m.x, P.z - m.z) > m.half + (wtRebelOn(w.inTile) ? REBT.enter : BATTLE_MOD.ataque.alert)) return;   // cidade rebelde: só ao chegar à borda dela
+  const town = wtRebelOn(w.inTile) || (mfWarOn(G2, w.inTile) && WORLD.home && WORLD.home.half > 1);   // cidade rebelde ou vila da mini-facção em guerra (T4): na borda
+  const m = tbMainPoint(); if (Math.hypot(P.x - m.x, P.z - m.z) > m.half + (town ? REBT.enter : BATTLE_MOD.ataque.alert)) return;
   if (wtRetakeOk(G2, w.inTile)) tbRetakeStart(m);
 }
 // Monta e começa o Ataque de retomada (m = tbMainPoint). Inimigos = guarnição do principal (ou WT.siegeStr sem POI principal, vila tomada) + a dos POIs usados.
 function tbRetakeStart(m) {
   if (typeof mundoScnPois === 'function') mundoScnPois();   // cenário: um POI já seu perto do alvo
-  const S = WORLD.tileS, mp = S && S.main && S.main.poi || null, main = mp && mp.owner === 'bandit' ? mp : null;
+  const id = wtX().inTile, G2 = wtGraph(), mfw = mfWarOn(G2, id), vila = mfw && WORLD.home && WORLD.home.half > 1;   // mini-facção em guerra (T4)
+  const S = WORLD.tileS, mp = S && S.main && S.main.poi || null, main = mp && (mp.owner === 'bandit' || (mfw && mp.owner === 'free')) ? mp : null;
   const side = (WORLD.pois || []).filter(p => p !== mp && !p.show && !p.war && p.type !== 'ruins');
-  const ex = wtRetakeExit(side, m.x, m.z, BATTLE_TILE.supplyRange);
-  if (ex && ex.auto) { poiGarrisonRemove(ex.poi); poiSetOwner(ex.poi, 'player') }   // POI de saída tomado em silêncio
-  const used = tbRetakeUsed(main, m), id = wtX().inTile;
-  if (wtRebelOn(id)) wtRebelChoose(wtGraph(), 'fight');   // entrar para atacar a cidade rebelde vale como escolher lutar (8.9)
-  const n = (wtRebelOn(id) ? wtRebelTroops(wtGraph(), id) : main ? tbGarN(main) : WT.siegeStr) + used.reduce((s, p) => s + tbGarN(p), 0);   // rebeldes: sem teto de 30
+  // dono do que se conquista: o jogador ao retomar o que era dele (raid) ou a cidade rebelde; senão o tile fica neutro até o cartão de anexar (mfConquered)
+  const t0 = tileStatesAll()[wtKey(id)], annexTo = wtRebelOn(id) || (t0 && t0.raidOf === 'player') ? 'player' : 'free';
+  const ex = wtRetakeExit(side.filter(p => !mfw || p.owner !== 'free'), m.x, m.z, BATTLE_TILE.supplyRange);
+  if (ex && ex.auto) { poiGarrisonRemove(ex.poi); poiSetOwner(ex.poi, annexTo) }   // POI de saída tomado em silêncio
+  const used = mfw ? [] : tbRetakeUsed(main, m);   // contra a mini-facção os bandidos não mandam reforço
+  if (wtRebelOn(id)) wtRebelChoose(G2, 'fight');   // entrar para atacar a cidade rebelde vale como escolher lutar (8.9)
+  const nFree = (WORLD.pois || []).filter(p => p !== mp && !p.show && p.owner === 'free').length;
+  const base = wtRebelOn(id) ? wtRebelTroops(G2, id) : vila ? MINIFAC.vilaTroops : mfw ? MINIFAC.warTroops + MINIFAC.warPerPoi * nFree : main ? tbGarN(main) : WT.siegeStr;
+  const n = base + used.reduce((s, p) => s + tbGarN(p), 0);   // rebeldes: sem teto de 30
   for (const p of (main ? [main] : []).concat(used)) if (p.gar) poiGarrisonRemove(p);   // quem defende é a guarnição e os reforços da batalha
   const F = tbForces({ tile: id, n }), geo = tbGeo({ x: P.x, z: P.z, ix: 0, iz: 0 });
   geo.ataque.start = { x: P.x, z: P.z }; geo.ataque.base = ex ? { x: ex.poi.cx, z: ex.poi.cz } : null;
-  Object.assign(geo, F, { real: { retake: true, tile: id, used, layout: 'invasao', mode: 'ataque' } });
-  if (wtRebelOn(id)) {   // cor, nome e ponto de saída dos reforços (dentro da cidade) dos rebeldes: battle.js usa em uniformes, bandeiras e textos
-    geo.rebel = { color: FAC_COLORS[wtRebel().color].c, name: wtName(wtGraph(), id), edgeR: m.half + REBT.enter, satR: clamp(m.half * REBT.satFrac, REBT.satMin, REBT.satMax) };
-  }
+  Object.assign(geo, F, { real: { retake: true, tile: id, used, layout: 'invasao', mode: 'ataque', annexTo } });
+  geo.annexTo = annexTo;   // battleAnnex: a quem passa o POI principal
+  if (wtRebelOn(id) || vila) {   // cor, nome e ponto de saída dos reforços (dentro da cidade): battle.js usa em uniformes, bandeiras e textos (mf: vila da mini-facção, T4)
+    geo.rebel = { color: vila ? MINIFAC.uniform : FAC_COLORS[wtRebel().color].c, name: wtName(G2, id), edgeR: m.half + REBT.enter,
+      satR: clamp(m.half * REBT.satFrac, REBT.satMin, REBT.satMax), mf: !!vila };
+    if (vila) rebGuardsRemove(WORLD.home);   // os guardas da vila são os defensores da batalha
+  } else if (mfw) geo.uniform = MINIFAC.uniform;   // defensores da mini-facção de creme (como a bandeira dela)
   tbDirty = true; BATTLE.geo = geo; G.introBook = false;
   battleStartAtaque({ poi: main, pois: used });
 }
 // Vitória do Ataque de retomada: o principal já passou ao jogador (battleAnnex); os POIs que mandaram reforços ficam limpos e o tile é seu (wtRetakeEnd).
 function tbRetakeWin(mortos) {
   const r = BATTLE.real;
-  for (const p of r.used) if (p.owner === 'bandit') { poiX().conq[p.id] = STATE.round; poiSetOwner(p, 'player') }
+  for (const p of r.used) if (p.owner === 'bandit') { poiX().conq[p.id] = STATE.round; poiSetOwner(p, r.annexTo || 'player') }
   wtRetakeEnd(wtGraph(), r.tile, true, mortos); r.out = { fim: false, steps: [] };
   if (WORLD.home) rebTileSync(WORLD.home);   // rebelião vencida: a cidade carregada perde fumaça e ruínas (rebellion.js)
   if (typeof WM !== 'undefined') WM.key = null;   // o mapa mundi refaz as bandeiras

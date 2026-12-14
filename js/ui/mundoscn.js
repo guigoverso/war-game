@@ -20,6 +20,9 @@
 //   (feature 17 T3) mftroca=1  todo tile neutro ou de bandidos troca os POIs na próxima rodada (junto de bandidos=inicio); mini-facções: ver minifac.js
 //   (feature 17 T1) bats=N  N batalhões (de 2 a 6; padrão 3) parados na capital, com soldados diferentes, para a aba Batalhões do Livro
 // Parâmetros da 8.9 (rebelião e dungeons): reb=gatilho|carta|ataque|sorteio (soldados=N) e dung=portal; ver mundoScnRebel.
+// (feature 17 T4) mini=fala|cartao|deixar|ress: ver mundoScnMini. fala = dentro do tile (tile=fazenda|vila...) ao lado do líder, com pers=ind|mer|hos e req=luta|tributo|favores;
+//   armazem=trib  o armazém tem os 10 itens do tributo; cartao = turno do Líder com n=N tiles prontos para anexar (nivel=N); deixar = um tile pronto com fronteira de facção;
+//   ress = o tile carregado já é seu e está ressentido (tomado à força quando pediam tributo).
 // Só vale numa partida nova (um save, ou a página recarregada ao entrar num tile, já traz o estado e o cenário não refaz nada).
 const MUNDO_SCN = [
   { id: 'campo', t: 'Encontro no campo (Choque)', d: '10 soldados seus contra um bando de 14 num tile vizinho à capital. Botão Lutar no mapa mundi.', q: 'enc=campo&soldados=10&inim=14&mix=1' },
@@ -56,7 +59,7 @@ const MUNDO_SCN = [
   { id: 'raid-a-caminho', t: 'Raid a caminho da capital', d: 'Um bando de 20 a 50 vem rumo à capital e chega em 3 a 5 ações (um tile por ação; use Pular ação). Seu batalhão está num tile vizinho. Na chegada o aviso "Bandidos atacam" sai uma vez, com o botão que leva ao local.', q: 'raid=caminho&ouro=1000' },
   { id: 'raid-saque', t: 'Raid saqueando a capital (sem defesa)', d: 'A raid já está na capital e seu batalhão está fora. Deixe 2 a 3 ações passarem: ela perde de 15% a 30% do ouro e do armazém, o humor cai e a cidade fica em chamas por 2 rodadas (relatório da rodada). Ouro 0 ou negativo: nada sai (troque ouro=0 na URL).', q: 'raid=saque&ouro=1000&armazem=1' },
   { id: 'raid-defesa', t: 'Raid contra a capital com batalhão seu (Defesa)', d: 'Seu batalhão de 20 está na capital e a raid está a um tile. Uma ação e ela chega: Defesa. Vença e o humor sobe; fuja saindo do raio e a raid vence (humor -1).', q: 'raid=defesa&ouro=1000' },
-  { id: 'tile-dominado', t: 'Retomar um tile dos bandidos (Ataque)', d: 'Fazenda dos bandidos ao lado do seu batalhão de 30. Botão direito no tile > Entrar e vá ao prédio principal: o Ataque começa ao chegar perto. Sem POI seu no tile, os soldados saem de um que o jogo toma sozinho. Vença: o tile vira seu e o relatório diz "foi reconquistado". Saia do tile no meio para só pausar.', q: 'sitio=fazenda&ped=bandido&soldados=30&ouro=1000' },
+  { id: 'tile-dominado', t: 'Retomar um tile dos bandidos (Ataque)', d: 'Fazenda dos bandidos ao lado do seu batalhão de 30. Botão direito no tile > Entrar e vá ao prédio principal: o Ataque começa ao chegar perto. Sem POI seu no tile, os soldados saem de um que o jogo toma sozinho. Vença: o tile fica neutro e o cartão de anexar vem no próximo turno do Líder (feature 17 T4). Saia do tile no meio para só pausar.', q: 'sitio=fazenda&ped=bandido&soldados=30&ouro=1000' },
   { id: 'reconquista', t: 'Retomar um tile com POI seu perto', d: 'Como o anterior, mas o POI dos bandidos mais perto do prédio principal já é seu: a reposição dos soldados nasce nele. Os POIs secundários longe seguem com bandidos e não começam a batalha.', q: 'sitio=fazenda&ped=bandido&soldados=30&meu=1&ouro=1000' },
   { id: 'raid-tile-tomado', t: 'Tile seu tomado por uma raid', d: 'A fazenda ao lado do batalhão era sua e uma raid a tomou (relatório: "Os bandidos dominaram"). Entre e retome-a pelo prédio principal, como num tile dos bandidos.', q: 'sitio=fazenda&ped=raid&soldados=30&ouro=1000' },
   { id: 'cidade-2', t: 'Entrar numa segunda cidade sua', d: 'A cidade NPC mais perto já é sua, com o armazém abastecido: ao entrar, os suprimentos dela saem do armazém único. Botão direito no tile > Entrar.', q: 'cidade=1&armazem=1&nivel=5' },
@@ -82,6 +85,19 @@ const MUNDO_SCN = [
   { id: 'mini-bandidos', t: 'Tile de bandidos: limpar o POI', d: 'Fazenda dos bandidos. Limpe a guarnição de um POI secundário: ele fica livre (nunca seu, pois o tile não é seu). Se limpar o principal, o tile deixa de ser dos bandidos (fica neutro).', q: 'sitio=fazenda&ped=bandido&ouro=1000' },
   { id: 'mini-troca', t: 'POIs de bandidos que mudam (troca na próxima rodada)', d: 'Todo tile neutro ou de bandidos troca os POIs já na próxima rodada. Veja o tile de bandidos antes e depois de encerrar o turno do Comandante (o principal vira em 30% das trocas; tile com batalhão seu não troca).', q: 'bandidos=inicio&mftroca=1' },
   { id: 'batalhoes', t: 'Aba Batalhões do Livro', d: 'Três batalhões parados na capital (20, 10 e 5 soldados). Abra o Livro (B) > ⚔ Batalhões: renomear, Transferir (barra deslizante, gasta 1 ação), Ver no mapa e Novo batalhão.', q: 'bats=3&soldados=20' },
+  { id: 'mf-independentes', t: 'Mini-facção: líder Independente (luta)', d: 'Dentro de uma fazenda neutra, ao lado do líder. [E] Falar: saudação, pedido, reação e condição de luta. Opções: guerra ou Outro dia.', q: 'mini=fala&tile=fazenda&pers=ind&req=luta&soldados=20' },
+  { id: 'mf-mercantis', t: 'Mini-facção: líder Mercantil (tributo, com dinheiro)', d: 'Líder Mercantil pedindo ◉1.000 + 10 toras. Você tem o ouro e as toras no armazém: "Trouxe algo para vocês" paga (o ouro e as toras somem). O cartão vem no próximo turno do Líder.', q: 'mini=fala&tile=fazenda&pers=mer&req=tributo&ouro=2000&armazem=trib' },
+  { id: 'mf-mercantis-pobre', t: 'Mini-facção: tributo sem dinheiro', d: 'O mesmo líder, mas você só tem ◉300: o tributo não sai ("Gesto pequeno, conversa pequena").', q: 'mini=fala&tile=fazenda&pers=mer&req=tributo&ouro=300' },
+  { id: 'mf-hospitaleiras', t: 'Mini-facção: Hospitaleiras (favores)', d: 'Líder Hospitaleira pedindo 3 favores. "Do que vocês precisam?" dá as missões (livro > Missões > Favores): limpar um POI dos bandidos, resgatar alguém da jaula noutro POI dos bandidos e entregar um pacote num POI neutro. Faça na ordem que quiser; a última enfileira o cartão.', q: 'mini=fala&tile=fazenda&pers=hos&req=favores&soldados=20' },
+  { id: 'mf-fora-da-pers', t: 'Mini-facção: requisito que foge da personalidade', d: 'Independentes que pedem tributo: a reação muda ("Normalmente não negociamos...") e a opção de tributo aparece. Troque pers= e req= na URL para ver as outras variações.', q: 'mini=fala&tile=fazenda&pers=ind&req=tributo&ouro=2000&armazem=trib' },
+  { id: 'mf-guerra', t: 'Mini-facção: guerra declarada', d: '"Então que seja do outro jeito": as duas falas, a tela escurece e você reaparece na entrada do tile com os soldados. Sem caixa de escolha: volte ao prédio principal para o Ataque (defensores de creme) ou vá embora sem punição. Vencer leva ao cartão.', q: 'mini=fala&tile=fazenda&pers=ind&req=luta&soldados=30' },
+  { id: 'mf-atirando', t: 'Mini-facção: chegar atirando', d: 'Mercantis que pediam tributo. Atire num guarda ou morador de um POI neutro: a guerra abre e o Ataque começa ao chegar ao prédio principal. Vencer à força deixa o tile ressentido quando você o anexar.', q: 'mini=fala&tile=fazenda&pers=mer&req=tributo&soldados=30' },
+  { id: 'mf-vila', t: 'Vila neutra: o prefeito é o líder', d: 'Dentro de uma vila neutra, ao lado do prefeito (prefeitura). [E] Falar abre a mesma conversa; a guerra contra a vila começa na borda dela.', q: 'mini=fala&tile=vila&pers=mer&req=tributo&ouro=2000&armazem=trib&soldados=30' },
+  { id: 'mf-cartao-limite', t: 'Cartão de anexar: limite da rodada cheio', d: 'Turno do Líder com 4 tiles prontos para anexar e a facção no nível 1: só 2 cartões aparecem (Anexar gasta 1 ação). Os outros 2 vêm na rodada seguinte.', q: 'mini=cartao&n=4&nivel=1' },
+  { id: 'mf-cartao-deixar', t: 'Cartão de anexar: Deixar com fronteira', d: 'Um tile pronto para anexar que faz fronteira com tiles de uma facção NPC. "Deixar": a facção vizinha o anexa (cor dela no mapa mundi, J).', q: 'mini=deixar' },
+  { id: 'mf-ressentido', t: 'Tile ressentido', d: 'Fazenda sua tomada à força quando pediam tributo. Os vendedores ficam no lugar mas recusam negociar (fala sorteada). No mapa mundi (J), a caixa do tile mostra "Ressentidos" e o "?" explica no hover.', q: 'mini=ress&tile=fazenda' },
+  { id: 'mf-pois-servicos', t: 'POIs neutros com moradores e serviços', d: 'Fazenda neutra: os POIs livres (não os de bandidos) têm moradores e os serviços abertos (pousada, loja...), como os de dono.', q: 'mini=fala&tile=fazenda&pers=mer&req=tributo' },
+  { id: 'mf-ataque-cartao', t: 'Ataque a tile dos bandidos gera o cartão', d: 'Fazenda dos bandidos ao lado do batalhão de 30. Vença o Ataque: o tile não vira seu na hora, fica neutro e o cartão "As fogueiras dos ... se apagaram" vem no próximo turno do Líder.', q: 'sitio=fazenda&ped=bandido&soldados=30&ouro=1000' },
 ];
 const MUNDO_SCN_BASE = 'mundo=1&auto=1&mute=1&seed=11&';
 // Parâmetros da 8.5 (POIs viram sítios), também com ?mundo=1&auto=1&mute=1&seed=11:
@@ -196,7 +212,7 @@ function mundoScnLimpar(q) {
 function mundoScenario() {
   const q = new URLSearchParams(location.search); if (!mapMundoOn()) return false;
   if (q.get('mftroca') === '1' && !wtX().init) { const G0 = wtGraph(); mfEnsureAll(G0); for (const n of G0.nodes) if (mfLand(n)) mfOf(G0, n.id).nx = 1 }   // feature 17 T3: a troca dos POIs vem já na 1ª rodada
-  if (mundoScnMissao(q) || mundoScnSite(q) || mundoScnRaid(q) || mundoScnEcon(q) || mundoScnRebel(q)) return true;   // site primeiro: os dois aceitam ouro=
+  if (mundoScnMini(q) || mundoScnMissao(q) || mundoScnSite(q) || mundoScnRaid(q) || mundoScnEcon(q) || mundoScnRebel(q)) return true;   // site primeiro: os dois aceitam ouro=
   if (q.get('mortal') === '1') setGod(false);   // vale também depois de recarregar o tile (o criativo religa o modo deus a cada partida)
   if (q.get('bandidos') === 'inicio' && !wtX().init) {   // 8.7: partida normal (tiles dominados e bandos soltos), já no turno do Comandante com o mapa mundi
     G.introBook = false; STATE.phase = 'commander'; STATE.round = 1; STATE.rd.lvl = 3; STATE.rd.actions = maxActions();
@@ -313,4 +329,59 @@ function mundoScnCaravan(G2, mode, home, dist, b) {
   if (mode === 'emb' || mode === 'junto') { a.tile = mid; a.ri = 1 }
   if (mode === 'emb') w.actors.push({ id: ++w.seq, kind: 'bandit', tile: mid, str: 10, stay: 0 });
   if (mode === 'junto') { b.tile = wtKey(mid); b.de = home }
+}
+
+// Cenários da feature 17 T4 (mini=fala|cartao|deixar|ress; parâmetros no topo do arquivo). fala e ress começam dentro do tile carregado (tile=...), no turno do Comandante;
+// cartao e deixar começam no turno do Líder, com os cartões de anexar já na fila (o cartão abre sozinho).
+function mundoScnMini(q) {
+  const k = q.get('mini'); if (!k || wtX().init) return false;
+  const G2 = wtGraph(), w = wtX(), home = G2.inicio.id, H = G2.nodes[home], dist = n => Math.hypot(n.x - H.x, n.z - H.z);
+  G.introBook = false; STATE.phase = 'commander'; STATE.round = 1; STATE.rd.lvl = +q.get('nivel') || 1; STATE.rd.actions = maxActions();
+  P.coins = q.has('ouro') ? +q.get('ouro') : 1000;
+  wtInit(G2, true); w.actors = []; w.turn = 'leader'; wtCommanderBegin(G2);
+  const b = wtEnsureBat(G2); BAT.kinds.forEach((kd, i) => batGain(b, kd, i === 0 ? (q.has('soldados') ? +q.get('soldados') : 10) : 0));
+  if (k === 'cartao' || k === 'deixar') return mundoScnMiniCard(q, k, G2, dist);
+  w.inTile = w.local; w.owed = 1; w.left = Math.max(0, w.left - 1); b.tile = wtKey(w.local); b.de = home;
+  const id = w.local, m = mfOf(G2, id); if (!m) return true;
+  if (q.has('pers')) m.pers = q.get('pers');
+  if (q.has('req')) m.req = q.get('req');
+  if (m.req === 'favores') { m.favN = 3; mundoScnMiniPois() }
+  if (q.get('armazem') === 'trib') storeAddTo(shOf(), m.item, MINIFAC.tribQty);
+  if (k === 'ress') {
+    mfAnnex(G2, id, 'player', true, 'tributo');
+    for (const p of WORLD.pois || []) if (!p.show && p.owner === 'player') { poiX().since[p.id] = -9; poiGarrisonSync(p) }   // vendedores já no lugar
+    const p = (WORLD.pois || []).find(x => x.owner === 'player' && x.svcSpec && x.svcSpec.length), s = p && p.svcSpec[0];
+    if (s) mundoScnMiniAt(s.x + 1.6, s.z, s);
+    return true;
+  }
+  const v = WORLD.home && WORLD.home.half > 1 && WORLD.home.leader, mp = (WORLD.pois || []).find(p => p.main && !p.show);
+  if (v) mundoScnMiniAt(v.x + 1.8, v.z + 1.2, v, v.y);
+  else if (mp) { const s = mfLeaderSpot(mp); mundoScnMiniAt(s[0] + 2.4, s[1] + 2.4, { x: s[0], z: s[1] }) }
+  return true;
+}
+// Põe o jogador em (x,z) olhando para `at` (y = altura do chão, se já conhecida).
+function mundoScnMiniAt(x, z, at, y) {
+  const f = y === undefined ? freeSpot(x, z, 0.5, 1.8, 0.45) : [x, z];
+  P.x = f[0]; P.z = f[1]; P.y = (y === undefined ? tH(P.x, P.z) : y) + 0.1; P.vx = P.vz = P.vy = 0; P.camY = P.y; P.yaw = Math.atan2(-(at.x - P.x), -(at.z - P.z));
+}
+// Favores: garante 2 POIs secundários dos bandidos e 1 neutro (para os três tipos de missão aparecerem).
+function mundoScnMiniPois() {
+  const sec = (WORLD.pois || []).filter(p => !p.main && !p.show && !p.war && p.type !== 'ruins').sort((a, b) => a.id - b.id);
+  const band = sec.filter(p => p.owner === 'bandit'), free = sec.filter(p => p.owner === 'free');
+  for (const p of free.slice(1)) { if (band.length >= 2) break; poiSetOwner(p, 'bandit'); band.push(p) }
+  if (!free.length && band.length > 2) poiSetOwner(band[band.length - 1], 'free');
+}
+// cartao/deixar: tiles de terra neutros perto da capital já na fila do cartão (rodada anterior); o cartão abre sozinho no turno do Líder.
+function mundoScnMiniCard(q, k, G2, dist) {
+  const w = wtX(), land = G2.nodes.filter(n => mfLand(n) && tileOwner(wtKey(n.id), null) == null).sort((a, b) => dist(a) - dist(b));
+  let ids = land.slice(0, Math.max(1, +q.get('n') || 4)).map(n => n.id);
+  if (k === 'deixar') {   // um tile neutro com dois vizinhos de terra que passam à facção 3
+    const t = land.find(n => G2.adj[n.id].filter(a => mfLand(G2.nodes[a.to])).length >= 2); if (!t) return true;
+    G2.adj[t.id].map(a => a.to).filter(x => mfLand(G2.nodes[x]) && x !== t.id).slice(0, 2).forEach(x => wtAnnex(G2, x, 3)); ids = [t.id];
+  }
+  for (const id of ids) mfCardQueue(G2, id, 'req', false);
+  for (const e of mfQueue()) e.r = 1;
+  STATE.round = 2; w.turn = 'leader'; STATE.phase = 'leader'; STATE.rd.actions = maxActions();
+  setTimeout(() => { rollPolicy(); if (STATE.pol.pending) showPolicy() }, 2200);
+  return true;
 }

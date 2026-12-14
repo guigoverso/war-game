@@ -379,7 +379,7 @@ function updateNpc(n,dt){
 const NPC_FIXED=new Set(['shop','merchant','cook','nurse','clerk','leader','smith','tanner','merc']);
 function damageNpc(n,amount,src){   // src: bicho que atacou (não envolve o jogador)
   if(!n.alive||NPC_FIXED.has(n.role)||n.lie)return;n.hp-=amount;burst(n.x,n.y+1,n.z,0xaa1111,8,5,0.1);
-  if(!src){if(n.caravan)caravanAttacked(n);else facHostileAct(n.city)}   // ferir um cidadão: ataque (em guerra) ou crime; ferir guarda de caravana de outra facção: crime contra as facções da rota (factions.js)
+  if(!src){if(n.caravan)caravanAttacked(n);else facHostileAct(n.city);if(typeof mfShotNpc==='function')mfShotNpc(n)}   // ferir um cidadão: ataque (em guerra) ou crime; ferir guarda de caravana de outra facção: crime contra as facções da rota (factions.js); gente da mini-facção: guerra (T4)
   n.fear=5;n.fx=src?src.x:P.x;n.fz=src?src.z:P.z;
   if(n.hp<=0){n.alive=false;n.deadT=0;if(n.bubble){n.group.remove(n.bubble);n.bubble=null}}
 }

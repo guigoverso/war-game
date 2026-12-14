@@ -8,7 +8,7 @@ run('var F=wfCreate(11,{format:"pangeia",dominant:"plains"}); var G=wgBuild(F); 
 const terra = run('G.nodes.filter(mfLand).map(n=>n.id)');
 ok(terra.length > 20, 'há tiles de terra com mini-facção', String(terra.length));
 ok(run('G.nodes.filter(mfLand).every(n=>mfOf(G,n.id))'), 'todo tile de terra (fora cidade, vila e capital) tem ficha');
-ok(run('G.nodes.filter(n=>!mfLand(n)).every(n=>mfOf(G,n.id)===null)'), 'mar, cidade, vila e capital não têm');
+ok(run('G.nodes.filter(n=>!mfLand(n)).every(n=>mfOf(G,n.id)===null)'), 'mar, cidade e capital não têm (a vila tem desde a T4)');
 const nomes = run('G.nodes.filter(mfLand).map(n=>mfInfo(G,n.id).nome)'), bandos = run('G.nodes.filter(mfLand).map(n=>mfInfo(G,n.id).band)');
 ok(new Set(nomes).size === nomes.length && new Set(bandos).size === bandos.length, 'nomes de mini-facção e de bando não se repetem no mundo');
 const pers = run('G.nodes.filter(mfLand).map(n=>mfOf(G,n.id).pers)'), reqs = run('G.nodes.filter(mfLand).map(n=>mfOf(G,n.id).req)');

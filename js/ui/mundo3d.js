@@ -709,7 +709,8 @@ function wm3Info(id) {
   const prod = n.tema === 'vila' || n.tema === 'cidade' ? 'imposto' : TILE_PROD.res[n.tema] || null;
   const mf = mapMundoOn() ? mfOwnerInfo(B.G, id) : null;   // tile neutro ou de bandidos: mini-facção local (nome e bandeira)
   return txtWm3Info(n, { nome: tileName(B.G, n), prod: prod && TXT_WM3_PROD[prod], owner: mf || (ow === null ? null : { name: wm3OwnerName(n), css: '#' + ow.toString(16).padStart(6, '0') }),
-    aqui: id === WM.at, cost: p ? { mov: p.acoes, acoes: wtPlan(B.G, p), mar: p.mar } : null, sem: id !== WM.at && !p });
+    aqui: id === WM.at, cost: p ? { mov: p.acoes, acoes: wtPlan(B.G, p), mar: p.mar } : null, sem: id !== WM.at && !p,
+    ress: mapMundoOn() && mfResent(id) ? txtMfResentWhy(TXT_MF_REQ_NAME[mfResent(id).why] || '', mfResentLeft(id)) : null });   // tile ressentido (feature 17 T4)
 }
 function wm3Select(id) {
   const B = WM.built; WM.sel = id; B.selRing.visible = id >= 0;

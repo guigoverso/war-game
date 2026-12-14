@@ -28,6 +28,9 @@ const msLevel=c=>cityLvl(c);   // nível da cidade (a capital também tem o seu,
 
 // ---------- textos ----------
 function msTitle(m){
+  if(m.type==='mfclean')return txtMfMsCleanTitle(m.poiName);   // favores das mini-facções (feature 17 T4; local/mflocal.js)
+  if(m.type==='mfresc')return txtMfMsRescueTitle(m.who);
+  if(m.type==='mfdeliv')return txtMfMsDelivTitle(m.poiName);
   if(m.type==='camp')return 'Acabar com os '+m.gang;
   if(m.type==='hostage')return 'Resgatar um refém dos '+m.gang;
   if(m.type==='clean')return txtMsCleanTitle(m.gang);
@@ -38,6 +41,7 @@ function msTitle(m){
   return 'Entregar uma relíquia de dungeon';
 }
 function msText(m){
+  if(m.src==='mf')return m.type==='mfclean'?txtMfMsCleanText(m.band):m.type==='mfresc'?txtMfMsRescueText(m.who,m.poiName):TXT_MF_MS_DELIV;
   const t=msText0(m);return m.src==='fac'&&(m.type==='camp'||m.type==='hostage'||m.type==='pack')?t+' Depois, reporte na prefeitura de '+WORLD.cities[m.cityId].name+' com [E].':t;
 }
 function msText0(m){
@@ -52,9 +56,9 @@ function msText0(m){
   if(m.type==='resource')return 'Leve '+m.qty+' unidades de '+resName(m.res).toLowerCase()+' (da bolsa) à prefeitura de '+c.name+' e entregue com [E].';
   return 'Traga uma relíquia encontrada numa dungeon (o portal fica marcado no mapa) e entregue na prefeitura de '+c.name+'. Se você vender a relíquia, a missão falha.';
 }
-const msWho=m=>m.src==='fac'?facOf(m.fid).name:'Prefeitura de '+(m.tile!==undefined?wtName(wtGraph(),m.tile):WORLD.cities[m.cityId].name);
+const msWho=m=>m.src==='mf'?txtMfMsWho(m.mfName):m.src==='fac'?facOf(m.fid).name:'Prefeitura de '+(m.tile!==undefined?wtName(wtGraph(),m.tile):WORLD.cities[m.cityId].name);
 function msRewardTxt(m){
-  const r=m.reward,p=[];
+  const r=m.reward||{},p=[];
   if(r.gold)p.push('◉'+(m.src==='city'?qPay({reward:r.gold}):r.gold));
   for(const [id,n] of r.items||[])p.push(n+'× '+itemDef(id).icon+' '+itemDef(id).name);
   if(m.src==='fac')p.push('🤝 relação +'+relPreview(m.fid,MS.relGain)+' com '+facOf(m.fid).name);
@@ -225,6 +229,8 @@ const msLine=t=>{rdNow(t)};
 function msDrop(m){const s=STATE.ms,i=s.taken.indexOf(m);if(i>=0)s.taken.splice(i,1);if(m.campId!==undefined){const k=WORLD.camps.find(x=>x.id===m.campId);if(k)k.questTarget=false}msFixActive()}
 function msComplete(m){
   if(!m||STATE.ms.taken.indexOf(m)<0)return;
+  if(m.src==='mf'){   // favor de mini-facção: sem recompensa; a última enfileira o cartão de anexar (macro/mfannex.js)
+    msDrop(m);STATE.ms.done++;const line='✅ Missão cumprida: '+msTitle(m);toast(line,5000);msLine(line);sfx('win',0);mfFavDone(wtGraph(),m.tile);return}
   msDrop(m);STATE.ms.done++;const r=m.reward,t=[];
   if(m.src==='city'){
     if(r.gold){const g=qPay({reward:r.gold});addCoins(g);t.push('◉'+g)}
@@ -291,6 +297,7 @@ const msTileDelivery=()=>STATE.ms.taken.find(m=>m.type==='delivery'&&msHere(m))|
 function msTileSpot(m){
   if(!mapMundoOn()||!WORLD.win||typeof WORLD.win.node!=='number')return null;
   if(WORLD.win.node!==msMark(m))return msExitToward(msMark(m));   // em outro tile: a saída que leva ao destino
+  if(m.src==='mf'){const p=(WORLD.pois||[]).find(q=>q.id===m.poiId&&!q.show);if(p)return p.mfCage&&!p.mfCage.opened?{x:p.mfCage.x,z:p.mfCage.z}:{x:p.cx,z:p.cz}}   // favor: o POI alvo (ou a jaula)
   if(m.type==='clean'){const p=(WORLD.pois||[]).find(q=>q.main);if(p)return{x:p.cx,z:p.cz}}   // limpar: o prédio principal tomado
   if(m.type==='pack'){   // matilha: um bicho vivo; antes de nascer, o POI que ela tomou
     const a=MS_RT.packs[m.id],e=a&&a.enemies.find(x=>x.alive),p=msPackPoiOf(m);
@@ -317,7 +324,7 @@ function msHallId(m){
   return m.src==='fac'&&m.ready?m.cityId:-1;
 }
 function msDeliverFor(c){return STATE.ms.taken.find(m=>msHallId(m)===c.id)||null}
-const msDeliverTxt=m=>m.type==='resource'?m.qty+' '+resName(m.res).toLowerCase():m.type==='relic'?'a relíquia':m.type==='delivery'?'o pacote':'o relatório';
+const msDeliverTxt=m=>m.type==='resource'?m.qty+' '+resName(m.res).toLowerCase():m.type==='relic'?'a relíquia':m.type==='delivery'||m.type==='mfdeliv'?'o pacote':'o relatório';
 function msDeliver(m){
   if(m.type==='delivery'){toast(m.destTile!==undefined?txtMsDelivered(wtName(wtGraph(),m.destTile)):'📦 Pacote entregue em '+WORLD.cities[m.destId].name+'!',3000);msComplete(m)}
   else if(m.ready){toast('📜 Missão reportada em '+WORLD.cities[m.cityId].name+'.',2500);msComplete(m)}
@@ -423,14 +430,16 @@ document.addEventListener('click',e=>{
 // ---------- livro: aba Missões (esquerda: cidades • direita: facções) ----------
 function msCard(m,extra){
   const act=m.id===STATE.ms.active;
-  return '<div class="ldroute"><b>'+(act?'⭐ ':'')+msTitle(m)+'</b><br><small>'+msWho(m)+' • '+msRewardTxt(m)+'</small><br><small>'+msText(m)+msDueLine(m).replace('<br>',' ')+'</small><br>'
+  const rw=msRewardTxt(m);
+  return '<div class="ldroute"><b>'+(act?'⭐ ':'')+msTitle(m)+'</b><br><small>'+msWho(m)+(rw?' • '+rw:'')+'</small><br><small>'+msText(m)+msDueLine(m).replace('<br>',' ')+'</small><br>'
     +'<button data-a="msmap" data-id="'+m.id+'">📍 Ver no mapa</button><button data-a="msact" data-id="'+m.id+'" '+(act?'disabled':'')+'>⭐ '+(act?'Ativa':'Ativar')+'</button><button class="red" data-a="msdrop" data-id="'+m.id+'">Abandonar</button></div>';
 }
 function msBookPages(){
-  const s=STATE.ms,city=s.taken.filter(m=>m.src==='city'),fac=s.taken.filter(m=>m.src==='fac');
+  const s=STATE.ms,city=s.taken.filter(m=>m.src==='city'),fac=s.taken.filter(m=>m.src==='fac'),fav=s.taken.filter(m=>m.src==='mf');
   const boards=(mapMundoOn()?[msTileCity()].filter(Boolean):playerCities()).map(c=>'<li>'+c.name+': '+msBoard(c).length+' de '+msBoardCap(c)+' disponíveis</li>').join('');   // mundo novo: só a prefeitura do tile onde você está
   const L='<h3>Missões das cidades</h3><p class="ldsm">Pegue na prefeitura de uma cidade sua ([E]). Renovam a cada rodada; as aceitas não expiram.</p><h4>Nas prefeituras</h4><ul class="ldul">'+boards+'</ul>'
-    +'<h4>Aceitas ('+city.length+')</h4>'+(city.length?city.map(m=>msCard(m)).join(''):'<p class="ldsm">Nenhuma.</p>');
+    +'<h4>Aceitas ('+city.length+')</h4>'+(city.length?city.map(m=>msCard(m)).join(''):'<p class="ldsm">Nenhuma.</p>')
+    +(fav.length?'<h4>'+TXT_MF_MS_GROUP+' ('+fav.length+')</h4>'+fav.map(m=>msCard(m)).join(''):'');   // favores das mini-facções (feature 17 T4)
   const offers=WORLD.factions.map(f=>{
     const m=msFacOffer(f),block=msFacBlock(f);
     if(!m)return '<div class="ldroute"><b>'+f.name+'</b><br><small>'+(prepOn()?'Rodada 0: sem interações com facções.':relStatus(f.id)==='war'?'Em guerra: sem missões.':(msFacSlot(f)?'Oferta já aceita nesta rodada.':'Sem oferta nesta rodada.'))+'</small></div>';

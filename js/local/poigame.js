@@ -90,7 +90,8 @@ function poiGarrisonCleared(c){
   const p=c.poi;c.state='cleared';if(!p)return;if(c._ally){c._ally=false;armyConquered(WORLD.home)}   // os soldados voltam para casa
   if(p.type==='ruins'){poiX().done[p.id]=true;poiGarrisonRemove(p);sfx('win',0);toast('🏛 Guardiões das ruínas derrotados: o baú foi destrancado. Eles voltam na próxima rodada.',4500);return}
   if(mapMundoOn()&&p.owner==='bandit'){   // mundo novo: limpar o POI o entrega ao dono do tile (regra 4 da feature 17: seu, de facção ou, em tile neutro/de bandidos, neutro da mini-facção); o baú de recompensa abre
-    poiGarrisonRemove(p);poiX().conq[p.id]=STATE.round;poiSetOwner(p,mundoClearOwner());sfx('win',0);if(G.creative)toast('🏴 '+POI_DEFS[p.type].n+' limpo!',3500);return}   // jogo normal: sem aviso (só o modo criativo)
+    poiGarrisonRemove(p);poiX().conq[p.id]=STATE.round;poiSetOwner(p,mundoClearOwner());sfx('win',0);if(G.creative)toast('🏴 '+POI_DEFS[p.type].n+' limpo!',3500);   // jogo normal: sem aviso (só o modo criativo)
+    if(typeof mfPoiCleared==='function')mfPoiCleared(p);return}   // missão de favor "limpar" deste POI (local/mflocal.js, feature 17 T4)
   if(typeof p.owner==='number'&&typeof warOpArmed==='function'&&warOpArmed(p)){   // POI de facção tomado por operação de ataque: vira seu na hora (a dependente fica ativa)
     poiGarrisonRemove(p);poiX().conq[p.id]=STATE.round;poiSetOwner(p,'player');sfx('win',0);toast(txtWarAutoAnnex(POI_DEFS[p.type].n),4500);return}
   if(p.owner!=='bandit')return;
@@ -301,7 +302,7 @@ function poiMedSync(p){
 function poiCivSync(p){
   if(!POI_READY||p.type==='ruins'||p.type==='ruinvil')return;   // ruínas e vila em escombros: nunca ganham moradores (não se reconstroem)
   if(p.type==='hospital')return poiMedSync(p);
-  const o=p.owner,friendly=o==='player'||typeof o==='number',fid=o==='player'?0:o,X=poiX(),sn=X.since&&X.since[p.id];
+  const o=p.owner,friendly=o==='player'||typeof o==='number'||(o==='free'&&mapMundoOn()),fid=o==='player'?0:o==='free'?undefined:o,X=poiX(),sn=X.since&&X.since[p.id];   // mundo novo: POI neutro da mini-facção também tem moradores e serviços (feature 17 T4)
   const ready=friendly&&poiLive(p)&&!(sn!==undefined&&STATE.round<sn+POIX.civDelay);
   if(p.civ&&(!ready||p.civ.fid!==fid))poiCivRemove(p);
   if(!ready||p.civ)return;
@@ -331,7 +332,7 @@ function poiPriceCity(p){
 }
 function poiSvcOk(p){   // serviços: POI seu ou de uma facção que não é inimiga nem está em guerra com você, e só com os moradores já presentes
   if(!p.civ)return false;
-  if(p.owner==='player')return true;
+  if(p.owner==='player'||(p.owner==='free'&&mapMundoOn()))return true;   // mundo novo: POI neutro da mini-facção atende (feature 17 T4)
   return typeof p.owner==='number'&&relStatus(p.owner)!=='war'&&relStatus(p.owner)!=='enemy';
 }
 const poiRoomCost=p=>Math.max(1,Math.round(clinicCost(P.maxhp,poiPriceCity(p))*POIX.roomMul));   // preço da cura completa + 10% (clinicCost: game.js)
@@ -674,6 +675,7 @@ function poiMsReceiver(){
 function poiAct(t){
   const p=t.p,X=poiX();
   if(t.type==='poimsrecv'){const n=poiMsReceiver(),m=msTileDelivery();if(n&&m){npcSay(n,txtMsReceiverSay);msDeliver(m)}return}
+  if((t.type==='poibar'||t.type==='poisvc')&&typeof mfResentRefuse==='function'&&mfResentRefuse())return;   // tile ressentido: o vendedor recusa (feature 17 T4)
   if(t.type==='poibar')return svcTavern(p);
   if(t.type==='poialtar')return svcSanctuary(p);
   if(t.type==='poisvc')return t.s.kind==='smith'?svcSmith(p):t.s.kind==='merc'?svcMerc(p):t.s.kind==='inn'?svcInn(p):svcPost(p);

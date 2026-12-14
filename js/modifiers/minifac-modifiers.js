@@ -24,4 +24,27 @@ const MINIFAC = {
   favN: [1, 3],
   // Bandeira da mini-facção (fundo creme, emblema em tom apagado) e dos bandidos (fundo preto, emblema apagado): nenhuma facção usa branco nem preto
   flagMini: { bg: 0xe9dfc2, fg: 0x9a8e6c }, flagBand: { bg: 0x16161c, fg: 0x4c4c58 },
+  // ---- T4: conversa, guerra, cartão de anexar e ressentimento ----
+  // Cartões de anexar por rodada: annexBase + annexPerLvl por nível da facção acima do 1 (nível 1 = 2, nível 2 = 3...). O excedente espera a rodada seguinte. Padrão: 2 e 1
+  annexBase: 2, annexPerLvl: 1,
+  // Ações do Líder que "Anexar" gasta no cartão. Padrão: 1
+  annexAct: 1,
+  // Rodadas de ressentimento de um tile tomado à força quando a mini-facção pedia tributo ou favores. Padrão: 3
+  resentRounds: 3,
+  // Multiplicador da renda (itens e ouro) do tile ressentido. Padrão: 0.5
+  resentIncome: 0.5,
+  // Chance (0 a 1) de a reação da mini-facção ao pedido usar a fala de "o requisito foge da personalidade" quando ele foge. Padrão: 1 (sempre que foge)
+  offSay: 1,
+  // Defensores da mini-facção no Ataque: base + por POI neutro do tile (sem contar o principal); na vila, vilaTroops fixos. Padrão: 14, 2 e 22
+  warTroops: 14, warPerPoi: 2, vilaTroops: 22,
+  // Cor do uniforme e da bandeira dos defensores da mini-facção no Ataque (creme, como a bandeira dela). Padrão: 0xd9cba0
+  uniform: 0xd9cba0,
+  // Distância (blocos) para o [E] Falar com o líder, abrir a jaula ou entregar o pacote. Padrão: 4.2
+  talkDist: 4.2,
+  // Duração (ms) de cada metade do escurecer da tela ao declarar guerra (o jogador reaparece na entrada do tile no meio). Padrão: 700
+  fadeMs: 700,
 };
+// Interações ([E]) da cidade/vila que um tile ressentido recusa (o vendedor fala e não abre a loja); os POIs recusam pousada, loja e taverna. Padrão: as abaixo
+const MF_RESENT_SVC = ['shop', 'store', 'tavern', 'clinic', 'recruit', 'barracks'];
+// Quantos cartões de anexar cabem por rodada para a facção no nível `lvl`.
+const mfAnnexCap = lvl => MINIFAC.annexBase + MINIFAC.annexPerLvl * Math.max(0, (lvl || 1) - 1);
