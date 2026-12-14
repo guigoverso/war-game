@@ -5,8 +5,8 @@
 
 // Ids dos tiles dominados por bandidos (destino de entrega nunca é um deles).
 const wtMsBandTiles = G => G.nodes.filter(n => wtOwnerOf(G, n.id) === 'bandit').map(n => n.id);
-// Tile com prédio principal que serve de destino: cidade, vila ou tile com POI principal (terra, fora passagem e ponte).
-const wtMsPoiTile = (G, id) => { const n = G.nodes[id]; return !!n && !n.mar && !n.ponteNode && n.tema !== 'passagem' && n.tema !== 'ponte' };
+// Tile com prédio principal que serve de destino: cidade, vila ou tile com POI principal (terra, fora ponte).
+const wtMsPoiTile = (G, id) => { const n = G.nodes[id]; return !!n && !n.mar && !n.ponteNode && n.tema !== 'ponte' };
 // Tile liberado para receber entrega: cidade ou vila, ou tile de POI de dono explícito (jogador ou facção). Tile sem dono nasce com o POI nas mãos dos bandidos, então fica de fora.
 const wtMsFree = (G, id) => { const o = wtOwnerOf(G, id); return G.nodes[id].tema === 'cidade' || G.nodes[id].tema === 'vila' || o === 'player' || typeof o === 'number' };
 // Escolhe o tile de destino de uma entrega saindo de `from`: alcançável por terra, com prédio principal, liberado (sem bandidos), e diferente da origem. null se não há.

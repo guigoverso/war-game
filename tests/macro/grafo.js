@@ -1,7 +1,7 @@
 'use strict';
 // Teste em Node do grafo do mundo (js/macro/graph.js, etapa 5). Uso (de dentro de tests/): node macro/grafo.js [--resumo] [--svg pasta] [--pct N]
 // Confere, para 4 formatos x 4 sementes: determinismo, distância mínima, conectividade (grafo inteiro e cidades), grau de vizinhos, 1 tile de cada tema,
-// adequação (>= limite, ou FORÇADO), passagem fora das estradas, ilha inicial, aberturas, salvar/carregar e tempo. --resumo imprime a tabela de cada mundo.
+// adequação (>= limite, ou FORÇADO), nenhuma passagem, ilha inicial, aberturas, salvar/carregar e tempo. --resumo imprime a tabela de cada mundo.
 // --svg pasta escreve um SVG por mundo (pontos por tema, estrada grossa, trilha fina, mar tracejado).
 const fs = require('fs'), path = require('path');
 const { erros, run } = require('./carregar')();
@@ -42,15 +42,15 @@ for (const fm of formatos) for (const seed of seeds) {
       det:JSON.stringify(wgPack(G))===JSON.stringify(wgPack(G2)),rt:JSON.stringify(pack)===JSON.stringify(pack3),abOk,abN,quotas:G.quotas,forc:G.forcados,
       ilhas:G.ilhas,inicio:G.inicio,ms:G.ms,pontes:G.nodes.filter(n=>n.ponteNode).length,
       pontesOk:G.nodes.filter(n=>n.ponteNode).every(n=>{const v=wgLandAdj(G,n.id).map(x=>G.nodes[x.to]);if(v.length!==2||v.some(o=>o.mar||o.ponteNode))return false;const ax=Math.cos(n.ang),az=Math.sin(n.ang);if(wgWaterLen(F,v[0],v[1])>WORLD_GRAPH.bridgeMax+WORLD_GRAPH.bridgeExtra+16)return false;return v.every(o=>Math.hypot(o.x-n.x,o.z-n.z)>0)&&((v[0].x-n.x)*ax+(v[0].z-n.z)*az)*((v[1].x-n.x)*ax+(v[1].z-n.z)*az)<0}),
-      semAdeq:land.filter(n=>n.tema!=='passagem'&&!n.forcado&&n.fit<K.softFit-1e-9&&!n.extra&&n.tema!=='cidade').length,
-      passRoad:land.filter(n=>n.tema==='passagem'&&n.onRoad).length,
+      semAdeq:land.filter(n=>!n.forcado&&n.fit<K.softFit-1e-9&&!n.extra&&n.tema!=='cidade').length,
+      passRoad:land.filter(n=>!n.ponteNode&&(!n.tema||n.tema==='passagem')).length,rui:cont.ruinas||0,forte:cont.fortaleza||0,
       estradas:G.edges.filter(e=>e.kind==='estrada').length,trilhas:G.edges.filter(e=>e.kind==='trilha').length,mar:G.edges.filter(e=>e.kind==='mar').length,
       cidadesIlha:G.nodes.filter(n=>n.tema==='cidade').map(n=>n.ilha),G:null}
   })()`);
   total += R.ms;
   const G = run(`(()=>{const G=wgBuild(wfCreate(${seed},{format:'${fm}',dominant:'plains'}),${opt});return {seed:G.seed,fmt:G.fmt,dominant:G.dominant,S:G.S,edges:G.edges,nodes:G.nodes.map(n=>({x:n.x,z:n.z,mar:n.mar,tema:n.tema,forcado:n.forcado,home:n.home,porto:n.porto}))}})()`);
   if (svgDir) { fs.mkdirSync(svgDir, { recursive: true }); fs.writeFileSync(path.join(svgDir, fm + '-' + seed + '.svg'), svg(G)) }
-  const c = R.cont, linha = temas.concat(['passagem', 'mar']).map(t => t + ' ' + (c[t] || 0)).join(', ');
+  const c = R.cont, linha = temas.concat(['mar']).map(t => t + ' ' + (c[t] || 0)).join(', ');
   if (resumo) console.log(`\n[${nome}] ${R.N} pontos (${R.nLand} terra), arestas: ${R.estradas} estrada, ${R.trilhas} trilha, ${R.mar} mar; ${R.ms} ms\n   ${linha}\n   forçados: ${R.forc.join(',') || '-'}; ilha inicial: ${R.inicio ? R.inicio.tiles + ' tiles, ' + R.inicio.cidades + ' cidades' + (R.inicio.porto ? ' (PORTO)' : '') : '-'}`);
   ok(R.nLand >= 40, nome + ': ao menos 40 tiles de terra', R.nLand + ' de terra');
   ok(R.minD >= run('WORLD_GRAPH.minDist') - 1, nome + ': distância mínima (arredondada) ' + R.minD + ' >= ' + run('WORLD_GRAPH.minDist'));
@@ -62,7 +62,9 @@ for (const fm of formatos) for (const seed of seeds) {
   ok(R.deg.max <= 6, nome + ': vizinhos de terra por tile entre ' + R.deg.min + ' e ' + R.deg.max + ' (média ' + R.deg.avg.toFixed(1) + ')', 'máximo 6 (a árvore geradora não limita; era 5 antes dos tiles de ponte)');
   ok(R.nLand >= temas.length ? temas.every(t => c[t] >= 1 || t === 'ponte') : true, nome + ': ao menos 1 tile de cada tema', temas.filter(t => !c[t]).join(','));
   ok(R.semAdeq === 0, nome + ': todo tema com adequação >= limite brando (ou forçado)', R.semAdeq + ' fora');
-  ok(R.passRoad === 0, nome + ': nenhuma passagem em tile com estrada');
+  ok(R.passRoad === 0, nome + ': nenhum tile de terra sem tema nem com tema passagem');
+  const qr = R.quotas.ruinas, qf = R.quotas.fortaleza;   // o preenchimento nunca passa da cota nem do teto (fillCaps)
+  ok(R.rui >= 1 && R.rui <= Math.max(qr, 2) && R.forte >= 2 && R.forte <= Math.max(qf, 3), nome + ': ruínas e fortalezas dentro da cota/teto (' + R.rui + '/' + qr + ' e ' + R.forte + '/' + qf + ')');
   ok(R.ms < 4000, nome + ': gerou em ' + R.ms + ' ms (< 4000)');
 }
 console.log('\ntempo médio de geração: ' + Math.round(total / (formatos.length * seeds.length)) + ' ms');

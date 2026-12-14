@@ -131,3 +131,5 @@ Regra de posição: tema e comércio (pousada, taverna, entreposto) **perto da e
 - Anexação, carne e couro do tile Animais, bônus extra do tile de vila: etapa 8.
 - POIs de guerra por zona (tipos, quantidade, custo, reposicionamento): etapa 10. **REDEFINIR (usuário, 2026-11-24):** com batalhas num ponto de um mapa aberto, os POIs de guerra (resistência ao longo de um caminho de conquista) perdem o sentido, porque o jogador pode dar a volta e atacar o POI principal. Os da 4E (acampamento, trincheira, barricada nas zonas) são só de TESTE. Falta pensar como passar a sensação de batalha (caos, improviso, destruição); as zonas reservadas da 4E podem virar pontos de entrada/captura em vez de POIs.
 - Atualizar `5_mapa-mundi.md` com 384, cidades enormes, temas e passagem.
+
+> **2026-12-13 (feature 17, regra 2):** o mundo novo (`?mundo=1`) não tem mais tile de passagem nem a opção de proporção temáticos x passagem: todo tile de terra tem tema e POI principal (`wgFillRest`). As linhas sobre passagem acima valem só para o gerador sem grafo.

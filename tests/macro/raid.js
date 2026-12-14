@@ -11,15 +11,15 @@ const dom = run('G.nodes.filter(n=>wtOwnerOf(G,n.id)==="bandit").map(n=>n.id)'),
 ok(dom.length > 0 && dom.length <= dominaveis, 'começa com tiles dominados', dom.length + ' de ' + dominaveis + ' dominaveis');
 ok(dom.length >= Math.round(dominaveis * 0.6) - 4 && dom.length <= Math.round(dominaveis * 0.6), 'cerca de RAID_START_FRAC (60%) dos tiles livres com prédio principal', dom.length + '/' + dominaveis);
 ok(run('G.nodes.filter(n=>wtOwnerOf(G,n.id)==="bandit").every(n=>wtDominable(G,n.id))'), 'só tile com prédio principal é dominado');
-ok(run('G.nodes.filter(n=>(n.tema==="passagem"||n.tema==="ponte"||n.mar||n.tema==="cidade"||n.tema==="vila"||n.home)&&wtOwnerOf(G,n.id)!==(n.home?"player":null)).length') === 0, 'passagem, ponte, mar, cidade, vila e capital nunca são dominadas');
+ok(run('G.nodes.filter(n=>(n.tema==="ponte"||n.mar||n.tema==="cidade"||n.tema==="vila"||n.home)&&wtOwnerOf(G,n.id)!==(n.home?"player":null)).length') === 0, 'ponte, mar, cidade, vila e capital nunca são dominadas');
 ok(run('G.nodes.some(n=>wtDominable(G,n.id)&&wtOwnerOf(G,n.id)===null)'), 'sobram tiles neutros com prédio principal');
 ok(run('wtX().actors.filter(a=>a.kind==="bandit").length') === 3, 'só WT.bandits (3) bandos andam');
 run('resetState(); STATE.round=1; STATE.rd={now:[]}; wtInit(G)');
 ok(run('G.nodes.filter(n=>wtOwnerOf(G,n.id)==="bandit").map(n=>n.id)').join() === dom.join(), 'mesma semente = mesmos tiles dominados');
 // atalho criativo
-const neu = run('G.nodes.find(n=>wtDominable(G,n.id)&&wtOwnerOf(G,n.id)===null).id'), pas = run('G.nodes.find(n=>n.tema==="passagem")').id;
+const neu = run('G.nodes.find(n=>wtDominable(G,n.id)&&wtOwnerOf(G,n.id)===null).id'), pas = run('G.nodes.find(n=>n.tema==="ponte")').id;
 ok(run(`wtDominate(G,${neu})`) && run(`wtOwnerOf(G,${neu})`) === 'bandit', 'atalho: bandidos dominam o tile neutro');
-ok(!run(`wtDominate(G,${pas})`) && run(`wtOwnerOf(G,${pas})`) === null, 'atalho: passagem não pode ser dominada');
+ok(!run(`wtDominate(G,${pas})`) && run(`wtOwnerOf(G,${pas})`) === null, 'atalho: ponte não pode ser dominada');
 ok(!run("wtDominate(G,H)"), 'atalho: a capital não pode ser dominada');
 // escolha do alvo (mais perto; empate caravana > vila > cidade)
 run('wtX().actors=[]; wtX().seq=0; var rg=wtRng(G)');
@@ -48,7 +48,7 @@ if (vz.length) {
 }
 run('wtX().actors=[]');
 // andar: sem parar enquanto há alvo longe, sempre se aproximando, sem entrar no mar
-const longe = run('(function(){var h=wgHops(G,[H]);return G.nodes.filter(n=>!n.mar&&!n.ponteNode&&n.tema==="passagem"&&h[n.id]<1e9).sort((a,b)=>h[b.id]-h[a.id])[0].id})()');
+const longe = run('(function(){var h=wgHops(G,[H]);return G.nodes.filter(n=>!n.mar&&!n.ponteNode&&n.tema!=="cidade"&&n.tema!=="vila"&&wtOwnerOf(G,n.id)!=="bandit"&&h[n.id]<1e9).sort((a,b)=>h[b.id]-h[a.id]).find(n=>{var t=wtBandTarget(G,n.id,rg);return t&&t.next!==-1&&t.dist>=2})})()').id;   // o mais longe que ainda tem alvo a andar
 run(`wtX().actors=[{id:1,kind:"bandit",tile:${longe},str:8,stay:0}]; wtX().seq=1; wtX().enc=null`);
 let entrouMar = false, parou = false, afasta = false, passos = 0;
 for (let i = 0; i < 40; i++) {

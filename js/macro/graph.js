@@ -247,7 +247,7 @@ function wgBuild(F, opts) {
   wgRoads(G);
   wgPickThemes(G, q);
   wgRoadFill(G);
-  for (const n of land) if (!n.tema) n.tema = 'passagem';
+  wgFillRest(G);   // nenhum tile de terra fica sem tema (fim da passagem, feature 17)
   wgCoast(G); wgStart(G); wgRanks(G);
   G.ms = Date.now() - t0;
   return G;
@@ -328,6 +328,30 @@ function wgRoadFill(G) {
     n.tema = best; n.fit = wgFit(n, best); n.extra = true;
   }
 }
+// Fim da passagem (feature 17, 2026-12-13): todo tile de terra sem tema (ou salvo como 'passagem') ganha um tema com POI principal, pelo terreno.
+// Recurso (fazenda, mina, serraria, animais) de maior pontuação com adequação >= softFit; sem isso, ruína e fortaleza até o teto (WORLD_GRAPH.fillCaps);
+// sem teto, o recurso de maior adequação mesmo fraco. Em ordem de id: determinístico. Devolve quantos tiles mudaram.
+function wgFillRest(G) {
+  const K = WORLD_GRAPH, rest = G.nodes.filter(n => !n.mar && !n.ponteNode && (!n.tema || n.tema === 'passagem'));
+  if (!rest.length) return 0;
+  const cnt = t => G.nodes.filter(n => n.tema === t).length;
+  const ctx = { hops: wgHops(G, G.nodes.filter(n => n.tema === 'cidade').map(n => n.id)), art: wgArticulation(G), maxPass: Math.max(1, ...G.nodes.map(n => n.pass)) };
+  for (const n of rest) n.tema = null;
+  for (const n of rest) {
+    let best = null, bs = -1;
+    for (const t of ['fazenda', 'mina', 'serraria', 'animais']) {
+      const f = wgFit(n, t); if (f < K.softFit && best) continue;
+      const s = wgScore(G, ctx, n, t, f); if (s > bs || !best) { bs = s; best = { t, f } }
+    }
+    let t = best.t, f = best.f;
+    if (f < K.softFit) {
+      if (cnt('ruinas') < K.fillCaps.ruinas) { t = 'ruinas'; f = wgFit(n, t) }
+      else if (cnt('fortaleza') < K.fillCaps.fortaleza) { t = 'fortaleza'; f = wgFit(n, t) }
+    }
+    n.tema = t; n.fit = f; n.extra = true;
+  }
+  return rest.length;
+}
 // Rank (1 a 3) de cada tile de VILA, sorteado por semente e id (não vai no save: sai igual ao regerar; pesos em TILE_ECON.vilaRanks). Afeta o imposto e o armazém.
 function wgVilaRank(G, n) {
   const w = TILE_ECON.vilaRanks, tot = w.reduce((a, b) => a + b, 0);
@@ -384,6 +408,7 @@ function wgUnpack(d, F) {
   for (const e of edges) if (e.kind === 'estrada') { nodes[e.a].onRoad = true; nodes[e.b].onRoad = true }
   wgIslands(G);
   for (const n of nodes) if (n.tema === 'cidade') G.ilhas[n.ilha].cidades++;
+  G.convertido = wgFillRest(G) > 0;   // save antigo com tile 'passagem': converte pela mesma regra (não regrava o save: a regra é determinística)
   wgCoast(G);
   wgRanks(G);
   const h = nodes.find(n => n.home); G.inicio = h ? { id: h.id, ilha: h.ilha, tiles: G.ilhas[h.ilha].tiles, cidades: G.ilhas[h.ilha].cidades, porto: h.porto } : null;

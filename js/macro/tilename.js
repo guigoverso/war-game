@@ -12,7 +12,6 @@ function tileNameTry(n, rg) {
   if (T === 'vila') return rg.chance(K.villaPlain) ? 'Vila ' + rg.pick(TXT_NAME_VILLAGES) : santo() + ' ' + (n.costa && rg.chance(K.coast) ? costa() : terr());
   if (T === 'ponte') return B + ' ' + rg.pick(TXT_NAME_BRIDGE);
   if (T === 'mar') return rg.pick(TXT_NAME_SEA_BASE) + ' ' + rg.pick(TXT_NAME_SEA);
-  if (T === 'passagem') return B + ' ' + terr();
   // fazenda, mina, serraria, animais, fortaleza, ruínas: terreno ou dono; ruínas já traz o "de"
   const sufixo = rg.chance(K.terrain) ? terr() : dono();
   return T === 'ruinas' ? B + ' ' + sufixo.replace(/^de /, '') : B + ' ' + sufixo;

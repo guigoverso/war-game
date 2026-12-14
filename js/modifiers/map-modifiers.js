@@ -31,14 +31,14 @@ const tileTestOn = () => ['batalha', 'ia'].includes(new URLSearchParams(location
 // ---------- Etapa 4 do plano: tiles com tema (feature 8, docs/features/8_tiles-e-vilas.md; plano em 9_plano-implementacao-tiles.md) ----------
 // Lado do tile (mapa local), em blocos, igual para TODOS os tiles (múltiplo de 32). ?tam=N troca só para teste. Padrão: 384
 const TILE_SIZE = 384;
-// Temas de tile (o tema decide o POI principal e a composição). 'passagem' = tile sem tema, fora das rotas, sem vila nem comércio.
+// Temas de tile (o tema decide o POI principal e a composição). 'passagem' = tile sem tema; só existe no gerador sem grafo (cenários antigos), o grafo do mundo novo nunca a produz (feature 17).
 const TILE_THEMES = ['cidade', 'vila', 'fazenda', 'mina', 'serraria', 'animais', 'ponte', 'fortaleza', 'ruinas', 'passagem'];
 // Biomas em que cada tema nasce (0 planície, 1 floresta, 2 deserto, 3 neve, 4 rocha; lista vazia = qualquer; ponte = água). Padrão: tabela da rodada 2
 const TILE_THEME_BIOMES = { cidade: [], vila: [], fazenda: [0, 2], mina: [3, 4], serraria: [1], animais: [1], ponte: [], fortaleza: [], ruinas: [], passagem: [] };
 // Peso de cada tema ao sortear o tema de um tile temático (proporção inicial de um mundo de ~36 nós: 5 a 7 cidades, 7 a 9 vilas, ~10 de recurso,
 // 2 a 3 fortalezas, 2 a 3 pontes, 1 a 2 ruínas). Padrão: cidade 6, vila 8, fazenda 4, mina 3, serraria 3, animais 2, ponte 2.5, fortaleza 2.5, ruínas 1.5
 const TILE_THEME_WEIGHT = { cidade: 6, vila: 8, fazenda: 4, mina: 3, serraria: 3, animais: 2, ponte: 2.5, fortaleza: 2.5, ruinas: 1.5 };
-// Porcentagem de tiles COM tema (o resto é passagem) quando o jogador não escolhe. Opção da criação do mundo; por enquanto ?temas=N na URL. Limites 0 a 100. Padrão: 70
+// Porcentagem de tiles COM tema (o resto é passagem) SÓ no gerador sem grafo (tileThemeFor, cenários antigos ?cenario=tile); o mundo novo não tem passagem (feature 17) e não usa a opção. ?temas=N na URL. Limites 0 a 100. Padrão: 70
 const TILE_THEMED_PCT = { def: 94, min: 0, max: 100 };
 // Composição de POIs por tema (tabela aprovada da feature 8): principal, tema (min a max entre as opções) e ambiente (min a max entre as opções);
 // baús escondidos em todo tile. As opções são ids de POI (ou 'qualquer' = qualquer POI, com peso pelo terreno). Só dados: o gerador (4E) lê.
@@ -220,6 +220,8 @@ const WORLD_GRAPH = {
   // Adequação mínima "branda": se nenhum tile livre chega a minFit, o tema aceita o melhor acima deste valor em vez de deixar a cota vazia
   // (menos tiles de passagem). Padrão: 0.25
   softFit: 0.25,
+  // Fim da passagem (wgFillRest): tetos de ruína e fortaleza no preenchimento dos tiles que sobraram sem tema (ruína 1 a 2, fortaleza 2 a 3 no mundo todo). Padrão: 2 e 3
+  fillCaps: { ruinas: 2, fortaleza: 3 },
   // Peso que um vizinho do MESMO tema tira do tile (0 = livre, 1 = proíbe). Padrão: 0.5
   sameNeighbor: 0.5,
   // Ilha inicial: mínimo de tiles de terra e de cidades alcançáveis a pé; abaixo disso a cidade inicial vira porto (navio grátis). Padrão: 6 e 2
