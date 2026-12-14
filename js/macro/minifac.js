@@ -1,13 +1,13 @@
 'use strict';
 // ---------- Mini-facção local de cada tile neutro ou de bandidos (feature 17, T3; só no mundo novo). Camada macro: sem Three.js nem DOM ----------
-// Todo tile de terra (fora cidade, vila e capital) tem na ficha STATE.tiles['w'+id].mf: nome da mini-facção, nome do bando, personalidade (ind|mer|hos), requisito de
+// Todo tile de terra (fora cidade e capital; a vila entrou na T4) tem na ficha STATE.tiles['w'+id].mf: nome da mini-facção, nome do bando, personalidade (ind|mer|hos), requisito de
 // anexação (luta|tributo|favores), bandeira, e o sorteio dos POIs de bandidos (sd = semente do tile, rr = quantas vezes já trocou, pct = % de POIs secundários com
 // bandidos, nx = rodadas até a próxima troca). A ficha vale enquanto o tile é neutro ou dos bandidos;
 // a conversa, a guerra, o tributo, as missões e o cartão de anexar (T4) leem esta ficha. Números em MINIFAC (minifac-modifiers.js), nomes em minifac-texts.js.
 // Teste em Node: tests/macro/minifac.js.
 
-// Tile que pode ter mini-facção: terra, fora cidade, vila e capital.
-const mfLand = n => !!n && !n.mar && !n.ponteNode && !n.home && n.tema !== 'cidade' && n.tema !== 'vila';
+// Tile que pode ter mini-facção: terra, fora cidade e capital. A vila neutra também tem (T4: o prefeito é o líder); cidade neutra e capital não (facções NPC na 8.11).
+const mfLand = n => !!n && !n.mar && !n.ponteNode && !n.home && n.tema !== 'cidade';
 // Dono do tile que mantém a mini-facção ativa: neutro (null) ou bandidos.
 const mfActiveOwner = o => o === null || o === undefined || o === 'bandit';
 const mfFlagCount = () => (typeof FAC_FLAGS !== 'undefined' ? FAC_FLAGS.length : 20);

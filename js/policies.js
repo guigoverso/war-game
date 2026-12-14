@@ -146,7 +146,7 @@ function showPolicy(rev,force){
   const d=POL.byId[pd.pid];if(!d){STATE.pol.pending=null;return}
   const c=polCityOf(pd);
   if(!polWin)polWin=UI.window({title:'',width:600,z:50});
-  polWin.setTitle('📜 '+d.name+(c?' — '+c.name:''));
+  polWin.setTitle('📜 '+(d.title?polSafe(()=>d.title(c,pd.data),d.name):d.name)+(c?' — '+c.name:''));   // title: título calculado (ex.: o nome do tile no cartão de anexar)
   const b=polWin.body;b.innerHTML='';
   const nar=document.createElement('p');nar.style.cssText='font-style:italic;line-height:1.5';nar.textContent='“'+polSafe(()=>d.text(c,pd.data),'(os detalhes desta política não estão mais disponíveis)')+'”';b.appendChild(nar);
   if(d.extra){const ex=document.createElement('div');ex.innerHTML=polSafe(()=>d.extra(c,pd.data));b.appendChild(ex)}   // bloco em HTML depois do texto (ex.: tabela dos lados da rebelião)

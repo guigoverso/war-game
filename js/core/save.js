@@ -73,7 +73,8 @@ function migrateSave(d){
   if(d.v<34){d.v=34}   // v34 (etapa 8.9): state.wt.reb (rebelião do tile em curso) e wt.rebLast, state.tiles[chave].noReb, wt.dung[].done e portais com tower/tile/r (dungeon do tile); ausentes = sem rebelião, sem portal
   if(d.v<35){d.v=35}   // v35 (feature 17, T1): state.bat.list[].nome (nome do batalhão do jogador); ausente = nome padrão por ordem (batApply)
   if(d.v<36){d.v=36}   // v36 (feature 17, T3): state.tiles[chave].mf (mini-facção local do tile: nomes, personalidade, requisito, bandeira, sorteio dos POIs de bandidos); ausente = criada ao primeiro uso (mfEnsureAll)
-  // if(d.v<37){ ...ajustes...; d.v=37 }
+  if(d.v<37){d.v=37}   // v37 (feature 17, T4): state.wt.mfq (fila do cartão de anexar) e wt.mfAnx; na ficha mf: card, paid, fav, favLeft, favOk, war, shot; state.tiles[chave].ress e raidOf; missões src 'mf'. Ausentes = nada pendente
+  // if(d.v<38){ ...ajustes...; d.v=38 }
   return d;
 }
 

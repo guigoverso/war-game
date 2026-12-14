@@ -78,7 +78,7 @@ function battleAddGen(x, z, reserve, o) {
 }
 
 // Cor das bandeiras e dos uniformes do inimigo: a da facção rebelde no Ataque à cidade rebelde (BATTLE.geo.rebel), senão o vermelho de sempre.
-const battleFoeColor = () => BATTLE.geo && BATTLE.geo.rebel ? BATTLE.geo.rebel.color : 0xb02020;
+const battleFoeColor = () => BATTLE.geo && BATTLE.geo.rebel ? BATTLE.geo.rebel.color : BATTLE.geo && BATTLE.geo.uniform ? BATTLE.geo.uniform : 0xb02020;   // uniform: mini-facção (T4)
 // Tipo do próximo soldado inimigo: o padrão do modo ou, contra rebeldes, um sorteio pelos pesos de REBT.types (todos vestem o uniforme da cor deles).
 function battleFoeType() {
   if (!(BATTLE.geo && BATTLE.geo.rebel)) return BATTLE_MOD.enemyType;
@@ -274,7 +274,7 @@ function battleWin() {
   BATTLE.over = true; battleRecord('vitoria'); BATTLE.area.state = 'cleared';
   battleSquadStand();   // os soldados deixam de seguir o jogador e patrulham onde a batalha terminou
   if (BATTLE.real) tbWin();   // tile real: as contas vão para o macro
-  const reb = BATTLE.geo && BATTLE.geo.rebel;   // Ataque à cidade rebelde: texto próprio e os soldados vão embora, sem placar (tilebattle.js tbRebelDismiss)
+  const reb = BATTLE.geo && BATTLE.geo.rebel && !BATTLE.geo.rebel.mf;   // Ataque à cidade rebelde: texto próprio e os soldados vão embora, sem placar (tilebattle.js tbRebelDismiss); vila da mini-facção (mf) usa o de sempre
   toast(TXT_BATTLE_WIN.titulo + ': ' + (reb ? TXT_REBEL_WIN : (TXT_BATTLE_WIN[BATTLE.mode] || TXT_BATTLE_WIN.nucleo).replace('{fac}', facOf(0).name)), 8000);
   const t = $('toasts').lastChild; if (t) { t.style.background = 'rgba(20,90,40,.92)'; t.style.borderColor = '#2a8a3a'; t.style.color = '#b8ffc8'; }
   if (reb) tbRebelDismiss(); else battleHudDraw();
@@ -547,6 +547,7 @@ function battleStartAtaque(opts) {
   }
   battleConfig('ataque');
   if (BATTLE.geo && BATTLE.geo.rebel) BATTLE.area.uniform = BATTLE.geo.rebel.color;   // rebeldes vestem a cor da facção deles (entities.js buildEnemyModel)
+  else if (BATTLE.geo && BATTLE.geo.uniform) BATTLE.area.uniform = BATTLE.geo.uniform;   // defensores da mini-facção de creme (T4)
   BATTLE.base = A.base ? { x: A.base.x, z: A.base.z } : { x: A.start.x, z: A.start.z };   // a reposição do seu lado nasce num POI seu perto do alvo (tile real) ou na abertura da trilha (4B-11)
   const bat = !!BATTLE.geo || battleParam('batalhao', 1) !== 0, tot = battleEnemyTot(), base = BATTLE.geo ? Math.min(A.garrison, tot) : battleParam('guarnicao', A.garrison);
   const er = bat ? (BATTLE.geo ? tot - base : tot) : 0;   // no tile real o total do bando já inclui a guarnição (o resto é a reserva)
@@ -579,7 +580,8 @@ function battleStartAtaque(opts) {
 function battleAnnex(T) {
   T.captured = true; T.owner = 'player'; T.flag.material = mat(facColor(0) || 0x2a4a9a);
   if (T.gen.ring) { scene.remove(T.gen.ring); scene.remove(T.gen.leashRing); T.gen.ring = T.gen.leashRing = null; }
-  for (const p of mapMundoOn() ? (T.poi ? [T.poi] : []) : T.pois) if (typeof poiSetOwner === 'function') poiSetOwner(p, 'player');   // mundo novo: cada POI tem o seu dono, só o principal passa (e leva o tile)
+  const to = BATTLE.geo && BATTLE.geo.annexTo || 'player';   // T4: conquistar tile que não era seu deixa o principal neutro até o cartão de anexar
+  for (const p of mapMundoOn() ? (T.poi ? [T.poi] : []) : T.pois) if (typeof poiSetOwner === 'function') poiSetOwner(p, to);   // mundo novo: cada POI tem o seu dono, só o principal passa (e leva o tile)
 }
 
 // Ataque, a cada quadro: o POI é conquistado quando morre o último soldado da guarnição (os de reforço não contam). Se ainda há reserva ou reforços vivos, avisa
@@ -588,7 +590,7 @@ function battleTickAtaque() {
   const T = BATTLE.target; if (BATTLE.small || !T || T.captured || P.dead || BATTLE.area.enemies.some(e => e.alive && e.btl === T.gen)) return;
   battleAnnex(T);
   const more = BATTLE.area.aliveEnemies > 0 || BATTLE.gens.some(g => g.side === 'enemy' && g.reserve > 0);
-  if (more) toast(BATTLE.geo && BATTLE.geo.rebel ? txtRebelPrefeitura(BATTLE.geo.rebel.name) : txtBattleTomado(T.name), 6000);
+  if (more) toast(BATTLE.geo && BATTLE.geo.rebel && !BATTLE.geo.rebel.mf ? txtRebelPrefeitura(BATTLE.geo.rebel.name) : txtBattleTomado(T.name), 6000);
 }
 
 // ---------- Modo pequena (passo 7; ?cenario=batalha&modo=pequena; 4B-3, 4B-7 e 4B-16) ----------

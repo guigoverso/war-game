@@ -381,6 +381,7 @@ function facDueList(){
   ids.filter(id=>facRepOk(id)).forEach(id=>out.push({pid:'reparacao',city:-1,round:STATE.round,data:{fid:id}}));
   ids.filter(id=>R[id].allyHit&&!R[id].war&&facCities(id).length>0).forEach(id=>out.push({pid:'reparaliada',city:-1,round:STATE.round,data:{fid:id}}));
   if(typeof poiDueList==='function')out.push(...poiDueList());   // POIs limpos à espera de decisão (poigame.js)
+  if(typeof mfDueList==='function')out.push(...mfDueList());   // tiles prontos para anexar (feature 17 T4, ui/mftalk.js)
   return out;
 }
 definePolicy({id:'reparacao',name:'Pedido de reparação',city:false,noRoll:true,cool:0,

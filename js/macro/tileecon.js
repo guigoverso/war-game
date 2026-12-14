@@ -31,8 +31,10 @@ function wtIncome(G, lvl) {
   for (const id of wtOwnedIds(G, 'player')) {
     const n = G.nodes[id];
     if (n.tema === 'cidade') { out.cidades.push(id); continue }
-    if (n.tema === 'vila') { const g = TILE_TAX.base + TILE_TAX.perRank * (n.rank || 1); out.gold += g; out.tiles.push({ id, tema: n.tema, gold: g }); continue }
-    const p = tileProduction(n.tema, lvl), ks = Object.keys(p).filter(k => p[k] > 0);
+    const mul = typeof mfIncomeMul === 'function' ? mfIncomeMul(id) : 1;   // tile ressentido: renda pela metade (feature 17 T4)
+    if (n.tema === 'vila') { const g = Math.floor((TILE_TAX.base + TILE_TAX.perRank * (n.rank || 1)) * mul); out.gold += g; out.tiles.push({ id, tema: n.tema, gold: g }); continue }
+    const p0 = tileProduction(n.tema, lvl), p = {}; for (const k in p0) p[k] = Math.floor(p0[k] * mul);
+    const ks = Object.keys(p).filter(k => p[k] > 0);
     if (!ks.length) continue;
     for (const k of ks) out.res[k] = (out.res[k] || 0) + p[k];
     out.tiles.push({ id, tema: n.tema, res: p });
@@ -54,7 +56,9 @@ function wtIndependence(G) {
 // carregado ou -1) e as vilas que se tornaram independentes. Quem chama põe o ouro no saldo e os itens no armazém. Devolve {gold, res, tiles, freed}.
 function wtRoundEconomy(G, lvl, loaded) {
   const inc = wtIncome(G, lvl);
-  for (const id of inc.cidades) if (id !== loaded) { const g = tileCityFlat(); inc.gold += g; inc.tiles.push({ id, tema: 'cidade', gold: g }) }
+  for (const id of inc.cidades) if (id !== loaded) {
+    const g = Math.floor(tileCityFlat() * (typeof mfIncomeMul === 'function' ? mfIncomeMul(id) : 1)); inc.gold += g; inc.tiles.push({ id, tema: 'cidade', gold: g });
+  }
   inc.freed = wtIndependence(G);
   return inc;
 }

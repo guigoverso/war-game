@@ -120,6 +120,7 @@ const txtWm3Info = (n, d) => {
   let s = '<div class="wm3-head">' + d.nome + (n.home ? ' ★' : '') + (n.porto ? ' ⚓' : '') + '</div><div class="wm3-body"><div class="wm3-row"><i>📍</i><span>Lugar</span><b>' + TXT_WM3_THEME[n.tema] + '</b></div>';
   if (d.prod) s += '<div class="wm3-row"><i>⚒️</i><span>Produção</span><b>' + d.prod + '</b></div>';
   s += '<div class="wm3-row"><i>🏴</i><span>Facção</span><b>' + (d.owner ? (d.owner.flag ? '<img class="wm3-flag" src="' + d.owner.flag + '">' : '<span class="wm3-sw" style="background:' + d.owner.css + '"></span>') + d.owner.name : 'Neutro') + '</b></div>';
+  if (d.ress) s += '<div class="wm3-row"><i>😠</i><span>' + TXT_MF_RESENT + '</span><b title="' + d.ress + '" style="cursor:help;pointer-events:auto;border:1px solid #c9a24a;border-radius:50%;padding:0 6px">?</b></div>';   // tile ressentido (feature 17 T4): o "?" explica no hover
   if (d.aqui) s += '<div class="wm3-row"><i>🛡️</i><span>Seu batalhão está aqui</span></div>';
   else if (d.sem) s += '<div class="wm3-row"><i>🧭</i><span>Sem caminho até lá</span></div>';
   else if (d.cost) s += '<div class="wm3-row"><i>🧭</i><span>Caminho</span><b>' + d.cost.mov + ' de movimento • ' + d.cost.acoes + (d.cost.acoes === 1 ? ' ação' : ' ações') + (d.cost.mar ? ' • navio' : '') + '</b></div>';

@@ -153,7 +153,7 @@ function wtRaidResolve(G, a, rg) {
       out.mood = wtMoodShift(G, id, r.def ? RAID_MOOD.def : RAID_MOOD.sem); wtLog(txtRaidSacked(nome));
     }
   } else if (mine) {
-    wtAnnex(G, id, 'bandit'); out.kind = n.tema === 'vila' ? 'vila' : 'tile';
+    wtAnnex(G, id, 'bandit'); tileSt(wtKey(id)).raidOf = 'player'; out.kind = n.tema === 'vila' ? 'vila' : 'tile';   // raidOf: retomar devolve na hora (feature 17 T4)
     wtLog(n.tema === 'vila' ? txtRaidVilaFell(nome) : txtRaidTileTaken(nome));
   } else if (n.tema === 'vila') { wtFireSet(id); out.kind = 'vila' }
   return out;
@@ -211,7 +211,7 @@ function wtRaidFlee(G, e) {
 // Ataque (local/tilebattle.js). Vencer dá o tile ao jogador; fugir (sair do tile) só pausa: perdem-se os soldados já mortos e o tile segue dos bandidos.
 
 // Dá para começar o Ataque de retomada no tile `id`? Tile dos bandidos e algum batalhão seu nele com soldados.
-const wtRetakeOk = (G, id) => (wtOwnerOf(G, id) === 'bandit' || wtRebelOn(id)) && wtForces({ tile: id }).some(b => batTotal(b) > 0);   // rebelde: 8.9 (wtrebel.js)
+const wtRetakeOk = (G, id) => (wtOwnerOf(G, id) === 'bandit' || wtRebelOn(id) || mfWarOn(G, id)) && wtForces({ tile: id }).some(b => batTotal(b) > 0);   // rebelde: 8.9; mini-facção em guerra: T4
 // POI de onde saem os soldados do Ataque (pois = [{cx, cz, owner}], sem o principal): o seu mais perto do alvo (x, z) até `range`; sem ele, o dos bandidos mais
 // perto, que o jogo toma em silêncio (auto). Devolve {poi, auto} ou null (sem POI: saem de onde o comandante está).
 function wtRetakeExit(pois, x, z, range) {
@@ -219,13 +219,16 @@ function wtRetakeExit(pois, x, z, range) {
   const mine = near(pois.filter(p => p.owner === 'player' && d(p) <= range)); if (mine) return { poi: mine, auto: false };
   const foe = near(pois.filter(p => p.owner === 'bandit')); return foe ? { poi: foe, auto: true } : null;
 }
-// Fim do Ataque de retomada. venceu: o tile passa ao jogador (o texto vai ao relatório da rodada); fuga: o tile fica como está. Nos dois casos as baixas se dividem
-// entre os batalhões seus no tile. Devolve true se o tile mudou de dono.
+// Fim do Ataque de retomada. venceu: o tile SEU tomado por raid volta na hora (o texto vai ao relatório da rodada); tile dos bandidos ou da mini-facção vai para a
+// fila do cartão de anexar (feature 17 T4, mfConquered) e fica neutro até lá; fuga: o tile fica como está. Nos dois casos as baixas se dividem entre os batalhões
+// seus no tile. Devolve true se o tile mudou de dono para o jogador.
 function wtRetakeEnd(G, id, venceu, baixas) {
   wtLoseSplit(wtForces({ tile: id }), baixas || 0);
   if (wtRebelOn(id)) { if (!venceu) wtRebel().paused = true; return venceu && wtRebelWon(G) }   // rebelião (8.9): vencer devolve a cidade; fugir só pausa (a rebelião segue pendente)
   if (!venceu) return false;
-  tileOwnerSet(wtKey(id), 'player'); wtLog(txtRaidRetaken(wtName(G, id)));
   if (typeof msTileRetaken === 'function') msTileRetaken(id);   // missão de limpar este tile (missions.js, 8.8 T3)
+  const t = tileSt(wtKey(id));
+  if (t.raidOf !== 'player' && mfOf(G, id)) { mfConquered(G, id); return false }   // conquista: cartão no próximo turno do Líder
+  delete t.raidOf; tileOwnerSet(wtKey(id), 'player'); wtLog(txtRaidRetaken(wtName(G, id)));
   return true;
 }

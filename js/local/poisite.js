@@ -53,7 +53,9 @@ function mundoClearOwner() {
 function poiTileSync(p) {
   if (!mapMundoOn() || p.show || !p.main) return;
   const key = mundoTileKey(), o = p.owner; if (!key) return;
-  tileOwnerSet(key, o === 'player' ? 'player' : typeof o === 'number' ? o : o === 'bandit' ? 'bandit' : null);
+  const was = tileOwner(key, null), now = o === 'player' ? 'player' : typeof o === 'number' ? o : o === 'bandit' ? 'bandit' : null;
+  tileOwnerSet(key, now);
+  if (was === 'bandit' && now === null && typeof mfCardQueue === 'function') mfCardQueue(wtGraph(), wtNode(key), 'band', false);   // T4: tile dos bandidos limpo -> cartão
   if (typeof WM !== 'undefined') WM.key = null;   // o mapa mundi 3D refaz as bandeiras na próxima abertura
 }
 
