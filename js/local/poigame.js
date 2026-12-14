@@ -284,6 +284,7 @@ function poiRuinLoot(p){if(Math.random()<POIX.ruinRelic){const t=invGive([['reli
 function poiOwnerChanged(p,o){   // chamado por poiSetOwner (pois.js)
   if(!POI_READY||p.show)return;const X=poiX();if(!X.since)X.since={};
   if(o==='player'||typeof o==='number'){X.since[p.id]=X.conq[p.id]!==undefined?X.conq[p.id]:STATE.round;delete X.conq[p.id]}
+  else if(o==='free'&&mapMundoOn()&&X.conq[p.id]!==undefined)X.since[p.id]=X.conq[p.id];   // mundo novo: POI limpo que fica com a mini-facção também espera a rodada seguinte (conq fica: "Neutro (limpo)", C4-8)
   else delete X.since[p.id];
 }
 function poiCivRemove(p){if(!p.civ)return;for(const n of p.civ.npcs){n.alive=false;n.gone=true;scene.remove(n.group)}p.civ=null}
@@ -308,6 +309,7 @@ function poiCivSync(p){
   if(!ready||p.civ)return;
   const d=Object.assign({},POI_DEFS[p.type],{r:poiR(p)}),ring=(k,n,f)=>{const a=k*6.283/n+0.7,q=freeSpot(p.cx+Math.cos(a)*d.r*f,p.cz+Math.sin(a)*d.r*f,0.3,1.8,0.45);return{a,x:q[0],z:q[1]}};
   p.civ={id:2000+p.id,biome:p.biome,owner:o==='player'?'player':'enemy',fid,npcs:[],kind:'poiciv',cx:p.cx,cz:p.cz,half:12,enemies:[],state:'idle',walk:[]};
+  if(o==='free')p.civ.uniform=MINIFAC.uniform;   // guardas da mini-facção de creme, como os defensores do Ataque (C4-7)
   for(let k=0;k<6;k++){const w=ring(k,6,0.5);p.civ.walk.push({x:w.x,z:w.z})}   // pontos por onde os civis caminham
   const ng=POIX.guards[p.type]||POIX.guards.def;
   for(let i=0;i<ng;i++){const w=ring(i,ng,0.45);spawnNpc(p.civ,{role:'guard',x:w.x,z:w.z,y:p.y,yaw:w.a,stationary:true})}

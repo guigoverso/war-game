@@ -17,6 +17,16 @@ function mfCityTag(c) {
   const m = mfInfo(h.G2, h.id), n = h.G2.nodes[h.id], f = !m && typeof wm3OwnerName === 'function' ? wm3OwnerName(n) : null;
   return m ? txtCityTagMf(m.bandido ? m.band : m.nome) : f ? txtCityTagFac(f) : TXT_CITY_TAG.livre;
 }
+// Dono de uma cidade do tile carregado no hover do Mapa M (bookmap.js): a sua facção, a mini-facção ou o bando, a facção do tile ou "Neutro". null fora do
+// mundo novo (vale a facção da cidade). A vila neutra tem fid 0, que facOf leria como a sua facção (C4-6).
+function mfCityOwnerName(c) {
+  const h = mfHere(); if (!h) return null;
+  if (c.owner === 'player' || tileOwner(wtKey(h.id), null) === 'player') return facOf(0).name;
+  const m = mfInfo(h.G2, h.id), f = !m && typeof wm3OwnerName === 'function' ? wm3OwnerName(h.G2.nodes[h.id]) : null;
+  return m ? (m.bandido ? m.band : m.nome) : f || TXT_POI_DOM.neutro;
+}
+// Uniforme dos guardas da vila neutra do tile carregado (spawnNpc, entities.js): creme da mini-facção; null nos outros casos (C4-7).
+const mfGuardUniform = c => { const h = c && c.home && c.owner === 'neutral' ? mfHere() : null; return h && mfInfo(h.G2, h.id) ? MINIFAC.uniform : null };
 // Domínio do POI `p` de dono `o` no tile carregado (poiOwnerName, pois.js; hover do Mapa M): o bando (bandidos) ou a mini-facção (neutro); "neutro (limpo)" só no
 // POI que o jogador limpou (poiX().conq; mfFlip apaga ao sortear de novo). null fora do mundo novo ou para outros donos (C2-3).
 function mfPoiDomain(p, o) {

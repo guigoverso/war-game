@@ -295,7 +295,8 @@ function spawnNpc(c,o){
   if(!o.stationary&&o.role!=='guard'){const f=freeSpot(o.x,o.z,0.3,1.8,0.45);o.x=f[0];o.z=f[1]}
   const role=o.role||'civ',L=npcLook(rng,c.biome===BIO_ROCK?1:c.biome,role,c.owner);
   if(role==='hostage'){const fc=facColor(o.fid!==undefined?o.fid:(c.hostageFid!==undefined?c.hostageFid:0));if(fc)L.shirt=fc}   // refém: cores da facção que pediu ajuda (ou da sua, se for do acampamento comum)
-  if(role==='guard'&&c.fid!==undefined)L.shirt=facColor(c.fid)||L.shirt;   // uniforme do guarda = cor principal da facção dona da cidade
+  if(role==='guard'){const u=c.uniform!==undefined?c.uniform:typeof mfGuardUniform==='function'?mfGuardUniform(c):null;   // uniforme próprio (mini-facção, C4-7)
+    if(u!=null)L.shirt=u;else if(c.fid!==undefined)L.shirt=facColor(c.fid)||L.shirt}   // uniforme do guarda = cor principal da facção dona da cidade
   const m=buildHuman(L);
   const n={kind:'npc',role:L.roleOut,look:L,city:c,model:m,group:m.group,x:o.x,z:o.z,y:o.y!==undefined?o.y:tH(o.x,o.z),vy:0,ground:true,yaw:o.yaw||rng.range(0,6.28),state:'idle',timer:rng.range(0,4),
     hp:25,alive:true,eye:1.6*m.s,speed:rng.range(1.2,1.8)*(L.scale<0.8?1.1:1),fear:0,phase:rng.range(0,6),stationary:!!o.stationary||role==='guard',boxStep:0.45,r:0.3*m.s,hitR:0.3*m.s,hitH:2*m.s,lift:0,stuck:0,detour:0,detourT:0,sayT:0,bubble:null,def:{r:0.3*m.s,h:2*m.s,lift:0}};
