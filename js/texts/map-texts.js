@@ -122,7 +122,7 @@ const txtWm3Info = (n, d) => {
   s += '<div class="wm3-row"><i>🏴</i><span>Facção</span><b>' + (d.owner ? (d.owner.flag ? '<img class="wm3-flag" src="' + d.owner.flag + '">' : '<span class="wm3-sw" style="background:' + d.owner.css + '"></span>') + d.owner.name : (TXT_WM3_FREE[n.tema] || TXT_WM3_FREE.outro)) + '</b></div>';
   if (d.mfx) s += '<div class="wm3-row"><i>🛠</i><span>' + TXT_WM3_MFX.t + '</span><b>' + TXT_WM3_MFX.pers[d.mfx.pers] + ' • ' + TXT_WM3_MFX.req[d.mfx.req] + '</b></div>';   // criativo
   if (d.ress) s += '<div class="wm3-row"><i>😠</i><span>' + TXT_MF_RESENT + '</span><b title="' + d.ress + '" style="cursor:help;pointer-events:auto;border:1px solid #c9a24a;border-radius:50%;padding:0 6px">?</b></div>';   // tile ressentido (feature 17 T4): o "?" explica no hover
-  if (d.aqui) s += '<div class="wm3-row"><i>🛡️</i><span>Seu batalhão está aqui</span></div>';
+  if (d.aqui) s += '<div class="wm3-row"><i>🛡️</i><span>' + txtWm3Here(d.aqui) + '</span></div>';
   else if (d.sem) s += '<div class="wm3-row"><i>🧭</i><span>Sem caminho até lá</span></div>';
   else if (d.cost) s += '<div class="wm3-row"><i>🧭</i><span>Caminho</span><b>' + d.cost.mov + ' de movimento • ' + d.cost.acoes + (d.cost.acoes === 1 ? ' ação' : ' ações') + (d.cost.mar ? ' • navio' : '') + '</b></div>';
   return s + '</div>';
@@ -151,6 +151,8 @@ const txtWm3Speed = x => x + 'x';
 // Menu do batalhão selecionado (clique no tile dele): título e opções. ok = já funciona; as outras só existem por enquanto (etapas 7 e 8).
 // explorar, sair e soltar aparecem só quando cabem (explorar fora do tile, sair dentro dele); soltar tira a seleção do batalhão.
 const txtWm3MenuTitle = b => (b && b.nome) || 'Batalhão';   // título = nome (renomeável) do batalhão selecionado
+// Caixa do tile no mapa mundi: linha do tile onde está o batalhão ativo, com o nome dele (C3-2). nome vazio = texto antigo.
+const txtWm3Here = nome => (typeof nome === 'string' && nome ? nome : 'Seu batalhão') + ' está aqui';
 const TXT_WM3_MENU = [{ id: 'entrar', ic: '🚪', t: 'Entrar no tile', ok: true }, { id: 'explorar', ic: '🔍', t: 'Explorar o tile', ok: true },
   { id: 'sair', ic: '🚪', t: 'Sair do tile', ok: true }, { id: 'acampar', ic: '⛺', t: 'Acampar', ok: false },
   { id: 'soldados', ic: '🛡️', t: 'Soldados', ok: false }, { id: 'suprimentos', ic: '🎒', t: 'Suprimentos', ok: false },

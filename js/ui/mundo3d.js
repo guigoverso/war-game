@@ -709,7 +709,7 @@ function wm3Info(id) {
   const prod = n.tema === 'vila' || n.tema === 'cidade' ? 'imposto' : TILE_PROD.res[n.tema] || null;
   const mf = mapMundoOn() ? mfOwnerInfo(B.G, id) : null;   // tile neutro ou de bandidos: mini-facção local (nome e bandeira)
   return txtWm3Info(n, { nome: tileName(B.G, n), prod: prod && TXT_WM3_PROD[prod], owner: mf || (ow === null ? null : { name: wm3OwnerName(n), css: '#' + ow.toString(16).padStart(6, '0') }),
-    mfx: mf && G.creative ? mfOf(B.G, id) : null, aqui: id === WM.at, cost: p ? { mov: p.acoes, acoes: wtPlan(B.G, p), mar: p.mar } : null, sem: id !== WM.at && !p,
+    mfx: mf && G.creative ? mfOf(B.G, id) : null, aqui: id === WM.at && ((batGet(wtX().act) || {}).nome || true), cost: p ? { mov: p.acoes, acoes: wtPlan(B.G, p), mar: p.mar } : null, sem: id !== WM.at && !p,
     ress: mapMundoOn() && mfResent(id) ? txtMfResentWhy(TXT_MF_REQ_NAME[mfResent(id).why] || '', mfResentLeft(id)) : null });   // tile ressentido (feature 17 T4)
 }
 function wm3Select(id) {
@@ -1022,12 +1022,13 @@ function wm3Frame(dt) {
   const B = WM.built, K = WORLD3D, k = G.keys, sp = WORLD3D.panSpeed * WM.dist * dt, on = (a, b) => (k[a] || k[b] ? 1 : 0);
   wm3Pan((on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown')) * sp, (on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft')) * sp);
   if (k.KeyQ) WM.yaw -= dt * 1.4; if (k.KeyE) WM.yaw += dt * 1.4;
-  wm3EndMarch(dt);
+  wm3EndMarch(dt); if (!WM.open) return;   // a marcha fechou a rodada (wm3Close): wm3Cam não pode mexer mais na câmera do jogo (near 6 cortava o escritório; C3-1)
   if (B.missPin.visible) { B.missPin.position.y = B.missPinY + Math.sin(performance.now() / 350) * 0.5; B.missPin.rotation.y += dt * 1.2 }   // pin da missão: balança e gira
   for (const o of wm3TurnState.packs || []) { o.position.y = o.userData.y + Math.sin(performance.now() / 350) * 0.5; o.rotation.y += dt * 0.8 }   // ícones das matilhas: idem
   WM.hud.el.querySelector('[data-v="volta"]').style.display = !WM.standalone && !wm3Locked() ? '' : 'none';   // só para olhar: dá para voltar ao jogo
   if (document.pointerLockElement) document.exitPointerLock();   // o pedido de mouse travado do closePanel pode chegar depois de abrir o mapa: o mouse tem que ficar livre
   if (WM.walk) wm3WalkStep(dt); else if (B.token) B.token.position.y = B.tokenY + Math.abs(Math.sin(performance.now() / 700)) * 0.05;
+  if (!WM.open) return;   // o passo levou para dentro de um tile (o mapa fechou)
   wm3Cam(dt);
   WM.time += (wm3ClockLook() - WM.time) * (1 - Math.exp(-dt * 0.9));   // a luz da parte do dia (relógio único, DN); muda devagar
   wm3Env(); wm3Waves(performance.now() / 1000); wm3Life(dt, performance.now() / 1000);
@@ -1070,7 +1071,7 @@ window.addEventListener('mousemove', e => {
 });
 window.addEventListener('mouseup', e => {
   const d = WM.drag; if (!WM.open || !d) return; WM.drag = null;
-  if (d.moved || WM.walk || WM.seq) return;
+  if (d.moved || WM.walk || (WM.seq && !wm3SeqFlush())) return;   // marcha só de NPCs: o clique a termina e vale (C3-4)
   wm3MenuClose(); wm3EntClose(); wm3GearToggle(false);
   if (d.b !== 0 && d.b !== 2) return;
   const hero = wm3HeroAt(e.clientX, e.clientY), id = hero ? WM.at : wm3PickAt(e.clientX, e.clientY);

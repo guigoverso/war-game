@@ -135,6 +135,13 @@ function wm3TurnAnim(dt) {
   }
   if (!live) { for (const t of q.tw) if (t.o.h) t.o.h.legs.forEach(l => { l.rotation.x = 0 }); q.tw = null; wm3SeqNext() }
 }
+// Marcha só de NPCs (sair do tile, pular ação; não a do fim do turno): um clique no mapa a termina na hora, com cada NPC já no destino, para o
+// clique valer (antes ele era ignorado até o último NPC chegar, e depois de sair de um tile o batalhão parecia não selecionar mais; C3-4).
+function wm3SeqFlush() {
+  const q = WM.seq; if (!q || WM.endRound || WM.walk || q.steps.some(st => st.node !== undefined)) return false;
+  for (let n = 0; WM.seq && n < 200; n++) wm3TurnAnim(1e4);
+  return !WM.seq;
+}
 // Depois de a marcha acabar: marcadores, caixa de Ações e anel do batalhão selecionado.
 function wm3TurnAfter() {
   wm3TurnActors(); wm3TurnHud(); wm3ArmRing(); wm3TurnRoundGo(); wm3TollNext();
@@ -375,13 +382,13 @@ function wm3CaravanOwner(a) {
   const n = WM.built.G.nodes[a.route[0]], i = wm3OwnerIdx(n);
   return { name: wm3OwnerName(n) || TXT_WM3_YOURS, css: '#' + wm3FlagColor(n).toString(16).padStart(6, '0'), i };
 }
-const wm3EntLabel = (e, i) => e.k === 'bat' ? (e.b.dono === 'player' ? txtWtMenuMine(i, batTotal(e.b)) : txtWtMenuBat(wm3EntOwner(e.b.dono).name))
+const wm3EntLabel = (e, i) => e.k === 'bat' ? (e.b.dono === 'player' ? txtWtMenuMine(e.b, batTotal(e.b)) : txtWtMenuBat(wm3EntOwner(e.b.dono).name))
   : e.k === 'bandit' ? txtWtMenuBand(e.a.str) : txtWtMenuCaravan(wm3CaravanOwner(e.a).name);
 function wm3EntInfo(e, i) {
   const G2 = WM.built.G, nm = n => wm3TurnTile(n);
   if (e.k === 'bat') {
     const mine = e.b.dono === 'player', ow = wm3EntOwner(e.b.dono);
-    return txtWtEntInfo({ titulo: mine ? 'Seu batalhão ' + i + (e.b.id === wtX().act ? ' (ativo)' : '') : 'Batalhão', dono: ow, linhas: [['🪖', 'Soldados', batTotal(e.b)], ['📍', 'Em', nm(wtNode(e.b.tile))]] });
+    return txtWtEntInfo({ titulo: mine ? txtWtEntMine(e.b, e.b.id === wtX().act) : 'Batalhão', dono: ow, linhas: [['🪖', 'Soldados', batTotal(e.b)], ['📍', 'Em', nm(wtNode(e.b.tile))]] });
   }
   if (e.k === 'bandit') return txtWtEntInfo({ titulo: 'Bando de bandidos', dono: wm3EntOwner('bandit'), linhas: [['🪖', 'Homens', e.a.str], ['📍', 'Em', nm(e.a.tile)]] });
   const a = e.a, r = a.route, from = a.dir > 0 ? r[0] : r[r.length - 1], to = a.dir > 0 ? r[r.length - 1] : r[0];

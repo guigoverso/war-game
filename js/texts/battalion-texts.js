@@ -1,9 +1,9 @@
 'use strict';
-// ---------- Textos dos batalhões (aba ⚔ Batalhões do Livro, feature 17 T1). PROVISÓRIOS: o usuário ainda revisa ----------
+// ---------- Textos dos batalhões (aba 🛡 Batalhões do Livro, feature 17 T1). PROVISÓRIOS: o usuário ainda revisa ----------
 // Nome padrão de um batalhão novo (n = ordem de criação). Aparece na aba Batalhões e onde o batalhão é citado.
 const txtBatDefaultName = n => n + 'º Batalhão';
 // Título da aba no Livro.
-const TXT_BAT_TAB = '⚔ Batalhões';
+const TXT_BAT_TAB = '🛡️ Batalhões';   // 🛡 e não ⚔ (que é da Guerra; C3-3)
 // Botões e rótulos da aba.
 const TXT_BAT_NEW = 'Novo batalhão';
 const TXT_BAT_TRANSFER = 'Transferir';

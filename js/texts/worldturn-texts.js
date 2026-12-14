@@ -41,8 +41,10 @@ const TXT_WT_ENTER = '🚪 Entrar no tile';
 // Painel do tile no mapa mundi, parte do que foi escolhido no menu do tile (clique esquerdo). Cargas das caravanas por recurso.
 const TXT_WT_CARGO = { food: 'Comida', ore: 'Minério', wood: 'Madeira' };
 const TXT_WT_BANDITS = 'Bandidos';
-// Linha do menu do tile: seu batalhão, batalhão de outra facção, caravana (facção dona) e bando (homens).
-const txtWtMenuMine = (i, n) => '🛡️ Seu batalhão ' + i + ' (' + n + ')';
+// Linha do menu do tile: seu batalhão (nome renomeável e soldados; C3-2), batalhão de outra facção, caravana (facção dona) e bando (homens).
+const txtWtMenuMine = (b, n) => '🛡️ ' + ((b && b.nome) || 'Seu batalhão') + ' (' + n + ')';
+// Título da caixa de um batalhão seu escolhido no menu do tile: o nome; ativo = o que anda no turno do Comandante.
+const txtWtEntMine = (b, ativo) => ((b && b.nome) || 'Seu batalhão') + (ativo ? ' (ativo)' : '');
 const txtWtMenuBat = dono => '⚔ Batalhão — ' + dono;
 const txtWtMenuCaravan = dono => '🛒 Caravana — ' + dono;
 const txtWtMenuBand = n => '☠ Bando de bandidos (' + n + ')';
