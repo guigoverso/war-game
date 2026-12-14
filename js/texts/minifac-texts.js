@@ -129,11 +129,8 @@ const TXT_MF_CARD_NAME = 'Anexação';
 // Texto do cartão: requisito cumprido (ou vitória sobre a mini-facção) e tile de bandidos limpo.
 const txtMfCardReq = nome => 'Chegou um mensageiro de ' + nome + '. Dizem que estão prontos para ouvir a sua voz.';
 const txtMfCardBand = bando => 'As fogueiras dos ' + bando + ' se apagaram. O povo olha para a estrada, esperando para ver quem chega.';
-// Botões do cartão e o efeito resumido de cada um (o cartão do Líder sempre diz o que a opção faz).
+// Botões do cartão (sem texto de efeito: a escolha fala por si).
 const TXT_MF_CARD_OPT = { anexar: 'Anexar', deixar: 'Deixar' };
-const TXT_MF_CARD_EFF = { anexar: 'O tile passa a ser seu. Gasta 1 ação do Líder.', deixar: 'Você não toma o tile agora.' };
-// Motivo do botão Anexar apagado.
-const TXT_MF_CARD_NOACT = 'Sem ações do Líder.';
 
 // ---- ressentimento ----
 // Falas dos vendedores de um tile ressentido (sorteadas ao tentar negociar).

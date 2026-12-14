@@ -222,18 +222,14 @@ function wm3TurnHud() {
 function wm3LeadHud() {
   const el = WM.turnEl, G2 = WM.built.G, L = batList('player'), sel = WM.sel;
   let h = '<div><b>' + txtWtLeadTitle(L.length, batCountMax(wtLvl())) + '</b></div>';
-  L.forEach((b, i) => { h += '<div class="wm3-sub">' + txtWtLeadRow(i + 1, batTotal(b), wm3TurnTile(wtNode(b.tile))) + '</div>' });
+  L.forEach((b, i) => { h += '<div class="wm3-sub">' + txtWtLeadRow(b.nome, batTotal(b), wm3TurnTile(wtNode(b.tile))) + '</div>' });
   if (wtRebel() && wtRebel().stage === 'decide') h += '<button data-a="rebcard">' + TXT_REBEL_TILE + '</button>';   // reabre o cartão da rebelião (8.9)
   h += wm3CaravanHud(G2, sel) + wm3AnnexBtn(G2, sel);
   if (sel >= 0 && wtMine(G2, sel)) {
-    const c = wtCreateCheck(G2, sel), here = batAt(wtKey(sel)).filter(b => b.dono === 'player');
+    const c = wtCreateCheck(G2, sel);
     h += '<button data-a="lcreate"' + (c.why ? ' disabled' : '') + '>' + txtWtLeadCreate(c.cost, c.pt ? ECON.act.battalion : 0) + '</button>';
-    for (const a of here) for (const b of here) {
-      if (a === b || !batTotal(a) || batTotal(b) >= BAT.max) continue;
-      const ia = 1 + L.indexOf(a), ib = 1 + L.indexOf(b);
-      for (const n of [WT.donateStep, 0]) if (!n || batTotal(a) > n) h += '<button data-a="ldon:' + a.id + ':' + b.id + ':' + n + '">' + txtWtLeadDonate(ia, ib, n) + '</button>';
-    }
   }
+  if (L.length > 1) for (const b of L) h += '<button data-a="ltr:' + b.id + '">' + txtWtLeadDonate(b.nome) + '</button>';   // passar soldados entre quaisquer batalhões
   el.innerHTML = h; el.style.display = 'block';
 }
 // Caravanas no modo Líder (etapa 8.6): lista as suas (com recolher) e, com uma cidade sua sem caravana selecionada, "Marcar rota": o próximo clique numa cidade
@@ -269,11 +265,11 @@ function wm3CaravanAct(a) {
   else { wtCaravanDisband(G2, +a.slice(6)); wm3TurnSync() }
   wm3Select(WM.sel >= 0 ? WM.sel : -1);
 }
-// Clique de um botão do modo Líder: criar no tile selecionado ou doar (n = 0: todos).
+// Clique de um botão do modo Líder: criar no tile selecionado ou abrir a janela de passar soldados.
 function wm3LeadAct(a) {
   const G2 = WM.built.G;
   if (a === 'lcreate') { if (WM.sel >= 0) wtCreate(G2, WM.sel) }
-  else { const [, f, t, n] = a.split(':'); wtDonate(G2, +f, +t, +n || BAT.max) }
+  else if (a.indexOf('ltr:') === 0) { const b = batGet(+a.slice(4)); if (b) batTransferWin(G2, b, () => { wm3TurnSync(); wm3Select(WM.sel) }) }
   wm3TurnSync(); wm3Select(WM.sel);
 }
 // Cartão da rebelião (etapa 8.9, turno do Líder): lutar (o Ataque no tile) ou reconhecer a independência. Reabre pelo botão "Rebelião" do modo Líder enquanto não escolhe.
@@ -316,7 +312,7 @@ function wm3Annex(on, bandidos) {
 // (o contador de ações basta).
 function wm3TurnClick(a) {
   const G2 = WM.built.G; if (WM.walk || WM.seq) return;
-  if (a === 'lcreate' || (a && a.startsWith('ldon:'))) { wm3LeadAct(a); return }
+  if (a === 'lcreate' || (a && a.startsWith('ltr:'))) { wm3LeadAct(a); return }
   if (a && /^cv(start|no|go|del:)/.test(a)) { wm3CaravanAct(a); return }
   if (a === 'raidinv') { wtRaidSpawn(G2, WM.sel, wtRng(G2)); wm3TurnSync(); wm3Select(WM.sel); return }   // etapa 8.7: invocar raid (criativo)
   if (a === 'rebinv') { if (wtRebelStart(G2, WM.sel)) { const id = WM.sel; WM.key = null; wm3Close(); wm3Open(); wm3Select(id); wm3RebelCard() } return }   // etapa 8.9: rebelar a cidade (criativo)

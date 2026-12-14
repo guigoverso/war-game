@@ -930,7 +930,7 @@ function wm3Disarm() { WM.armed = false; wm3ArmRing(); wm3ShowPath(null) }
 // Menu do batalhão selecionado, ao lado dele (segue o boneco na tela). Só mostra o que cabe agora (explorar fora do tile, sair dentro dele).
 function wm3MenuOpen() {
   const w = wtX(), ok = { explorar: false, sair: w.inTile !== null && !w.enc, entrar: wm3CanExplore(), acampar: true, soldados: true, suprimentos: true, soltar: true, fechar: true };
-  WM.hud.menu.innerHTML = '<div class="wm3-head">' + TXT_WM3_MENU_TITLE + '</div>' + TXT_WM3_MENU.filter(o => ok[o.id]).map(o => '<button data-m="' + o.id + '"'
+  WM.hud.menu.innerHTML = '<div class="wm3-head">' + txtWm3MenuTitle(batGet(w.act)) + '</div>' + TXT_WM3_MENU.filter(o => ok[o.id]).map(o => '<button data-m="' + o.id + '"'
     + (o.ok ? '' : ' class="soon"') + '><i style="font-style:normal">' + o.ic + '</i>' + o.t + '</button>').join('');
   WM.menuOn = true; WM.hud.menu.style.display = 'block'; wm3MenuPlace();
 }
