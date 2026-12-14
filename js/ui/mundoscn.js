@@ -39,7 +39,8 @@ const MUNDO_SCN = [
   { id: 'ponte-bandidos', t: 'Ponte tomada por bandidos (500)', d: 'Bandidos seguram a ponte: o encontro oferece lutar ou pagar ◉500 e passar.', q: 'sitio=ponte&ped=bandido&bando=1&ouro=1000' },
   { id: 'fortaleza-neutra', t: 'Fortaleza neutra (pedágio 100)', d: 'Mesmo pedágio, no tile de fortaleza. Encerre ações várias vezes: bandidos soltos podem tomar a passagem (diário do turno).', q: 'sitio=fortaleza&ped=neutro&ouro=1000' },
   { id: 'torre', t: 'Torre de vigia nova', d: 'Dentro do tile, ao lado de uma torre sua. [E] na base ou no binóculo: 3 usos por rodada, 50% de falha; a dungeon achada aparece como cristal roxo no mapa mundi (J) só nesta rodada.', q: 'poi=tower&dono=player' },
-  { id: 'bandidos-inicio', t: 'Bandidos: começo do mundo', d: 'Partida normal da semente 11: a maioria dos tiles com prédio principal e sem dono é dos bandidos (cor deles no mapa mundi, J); passagem fica sem dono e poucos bandos andam. Encerre ações e veja-os indo atrás de caravana, vila e cidade.', q: 'bandidos=inicio' },
+  { id: 'sem-passagem', t: 'Mapa mundi sem tile de passagem', d: 'Partida normal de semente 11: abra o mapa mundi (J) e passe o mouse pelos tiles. Todo tile de terra tem um tema e um prédio principal (fazenda, mina, serraria, curral, ruína, forte, vila ou cidade); nenhum chama "Passo".', q: '' },
+  { id: 'bandidos-inicio', t: 'Bandidos: começo do mundo', d: 'Partida normal da semente 11: a maioria dos tiles com prédio principal e sem dono é dos bandidos (cor deles no mapa mundi, J); só os tiles neutros (fortaleza de pedágio, ponte) ficam sem dono e poucos bandos andam. Encerre ações e veja-os indo atrás de caravana, vila e cidade.', q: 'bandidos=inicio' },
   { id: 'bandidos-dominar', t: 'Bandidos dominam o tile (teste)', d: 'Uma fazenda dos bandidos ao lado do batalhão. No modo criativo, clique no tile neutro e use "Bandidos dominam o tile" para fazer o mesmo em outro.', q: 'sitio=fazenda&ped=bandido&ouro=1000' },
   { id: 'bau-fazenda', t: 'Baú de recompensa (fazenda de bandidos)', d: 'Fazenda com guarnição de bandidos e o baú trancado. Limpe os bandidos: o POI vira seu na hora e o baú abre (comida).', q: 'poi=farm&dono=bandit' },
   { id: 'bau-torre', t: 'Baú de recompensa (torre de bandidos)', d: 'Torre dominada por bandidos; o baú guarda munição. Se os bandidos a retomarem, o baú enche de novo.', q: 'poi=tower&dono=bandit' },
@@ -151,7 +152,7 @@ function mundoScnMissao(q) {
     msAdd(m);
   }
   if (k === 'matilha' || k === 'matilha-aqui') {   // T3: matilha aceita; o alvo é um vizinho de terra da capital (fora cidade/vila/ponte) ou o próprio tile
-    const wild = id => !G2.nodes[id].mar && !G2.nodes[id].ponteNode && !['cidade', 'vila', 'ponte', 'passagem'].includes(G2.nodes[id].tema);
+    const wild = id => !G2.nodes[id].mar && !G2.nodes[id].ponteNode && !['cidade', 'vila', 'ponte'].includes(G2.nodes[id].tema);
     const tgt = k === 'matilha-aqui' ? here : G2.adj[home].map(x => x.to).find(wild);
     const m = msBase('city', { type: 'pack', cityId: 0, tile: home, markTile: tgt, species: q.get('especie') || 'wolf', due: STATE.round + 3, tier: 1, gang: GANGS[0],
       cargo: CARGO[0], reward: { gold: 150 } });

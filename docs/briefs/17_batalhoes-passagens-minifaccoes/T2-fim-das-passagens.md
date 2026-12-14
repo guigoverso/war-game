@@ -2,7 +2,7 @@
 
 **Feature:** `docs/features/17_batalhoes-passagens-minifaccoes.md` (regra 2)
 **Objetivo:** não existe mais tile `passagem` no mundo novo; todo tile de terra tem tema e POI principal.
-**Estado:** pendente
+**Estado:** feita (2026-12-13; decisões T2-1 a T2-4 em `decisoes.md`)
 **Modelo:** sonnet. **Effort:** médio. **Paralela com:** T1 (worktree próprio; não toque em `book.js`, `worldturn.js` nem batalhões).
 
 ## O que muda no jogo

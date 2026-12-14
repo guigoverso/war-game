@@ -1,14 +1,14 @@
 'use strict';
 // ---------- Bandos soltos e tiles dominados (etapa 8.7, feature 14; regras 1 a 4). Camada macro: sem Three.js nem DOM ----------
-// No começo do mundo a maioria dos tiles livres COM prédio principal vira dos bandidos (dono 'bandit' na ficha do tile; a guarnição nasce do dono, 8.5); passagem e
+// No começo do mundo a maioria dos tiles livres COM prédio principal vira dos bandidos (dono 'bandit' na ficha do tile; a guarnição nasce do dono, 8.5); e
 // ponte nunca têm dono. Os bandos que andam (STATE.wt.actors, kind 'bandit') vão ao alvo mais perto: caravana, vila ou cidade (empate: nesta ordem, depois sorteio);
 // um passo por ação. Ao chegar ao lado de uma vila ou cidade o bando espera (a raid e o saque são da T2). Reaparecem de vez em quando, em silêncio.
 // Números: RAID_* (raid-modifiers.js). Teste em Node: tests/macro/raid.js.
 
-// Tile com prédio principal que um bando pode dominar: terra, fora cidade, vila, passagem, ponte e a capital.
+// Tile com prédio principal que um bando pode dominar: terra, fora cidade, vila, ponte e a capital.
 const wtDominable = (G, id) => {
   const n = G.nodes[id];
-  return !!n && !n.mar && !n.ponteNode && !n.home && n.tema !== 'passagem' && n.tema !== 'ponte' && n.tema !== 'cidade' && n.tema !== 'vila';
+  return !!n && !n.mar && !n.ponteNode && !n.home && n.tema !== 'ponte' && n.tema !== 'cidade' && n.tema !== 'vila';
 };
 // Entrega o tile aos bandidos (atalho criativo e começo do mundo). Falha se não tem prédio principal dominável.
 const wtDominate = (G, id) => wtDominable(G, id) && wtAnnex(G, id, 'bandit');
