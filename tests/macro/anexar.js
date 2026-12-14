@@ -19,7 +19,10 @@ ok(run('mfDueCards().length') === 2, 'rodada seguinte: 2 cartões (limite cheio)
 ok(!run(`mfCardQueue(G,${a},"req",false)`), 'o mesmo tile não entra duas vezes na fila');
 run(`mfAnnex(G,${a},"player",false,"luta"); mfCardDone(${a}); mfLeave(G,${b}); mfCardDone(${b})`);
 ok(run(`wtOwnerOf(G,${a})`) === 'player', 'Anexar: o tile é seu');
-ok(run('mfDueCards().length') === 0 && run('mfQueue().length') === 2, 'limite da rodada usado: o excedente fica na fila');
+ok(run('mfCardsUsed()') === 1 && run('mfDueCards().length') === 1, 'Deixar não ocupa vaga: 1 anexado, ainda cabe mais 1', String(run('mfCardsUsed()')));
+run(`mfAnnex(G,${c},"player",false,"luta"); mfCardDone(${c}); wtDetach(G,${c})`);   // segunda anexação (devolvida a neutro para o resto do teste)
+ok(run('mfCardsUsed()') === 2 && run('mfDueCards().length') === 0 && run('mfQueue().length') === 1, 'limite da rodada usado (2 anexações): o excedente fica na fila');
+run(`mfCardQueue(G,${c},"req",false)`); run('mfQueue().find(e=>e.tile===' + c + ').r=1');
 run('STATE.round=3');
 ok(run('mfDueCards().length') === 2, 'na rodada seguinte o excedente aparece');
 // Deixar: sem fronteira com facção volta à mini-facção; com fronteira, a facção com mais vizinhos anexa

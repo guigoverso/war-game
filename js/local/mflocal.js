@@ -60,7 +60,7 @@ function mfFavGive(h) {
   const pois = (WORLD.pois || []).filter(p => !p.show && !p.war && p.type !== 'ruins').map(p => ({ id: p.id, owner: p.owner, main: !!p.main, name: POI_DEFS[p.type].n }));
   const plan = mfFavPlan(h.G2, h.id, pois), f = mfInfo(h.G2, h.id); if (!plan.length) return 0;
   for (const s of plan) msAdd(msBase('mf', { type: 'mf' + s.kind, tile: h.id, markTile: h.id, poiId: s.poiId, poiName: s.poiName, who: s.who, mfName: f.nome,
-    band: f.band, cityId: 0, reward: {}, due: STATE.round + FAVOR_ROUNDS }));   // prazo (C2-9): vencido, msRoundEnd tira do livro
+    band: f.band, cityId: 0, reward: {}, due: STATE.round + FAVOR_ROUNDS - 1 }));   // prazo (C2-9): vencido, msRoundEnd tira do livro
   mfFavGiven(h.G2, h.id, plan.length); return plan.length;
 }
 // Um POI dos bandidos foi limpo (poiGarrisonCleared): cumpre a missão de favor "limpar" dele.
